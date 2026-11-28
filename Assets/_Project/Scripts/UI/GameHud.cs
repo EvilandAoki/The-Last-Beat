@@ -16,7 +16,8 @@ namespace TheLastBeat.UI
     /// Se actualiza por eventos (Health.HealthChanged, AbilityCaster.CooldownStarted/Finished, SongBuff.OnSongStateChanged
     /// y OnInterrupted, BuffReceiver.BuffChanged). Una corrutina solo corre mientras hay algo que animar (una recarga o el
     /// temporizador de la canción) y se apaga sola. El Canvas escala con la pantalla (referencia 1920x1080), así que se lee
-    /// igual a 1080p y a 720p: texto blanco con contorno negro sobre paneles oscuros.
+    /// igual a 1080p y a 720p: texto blanco con contorno oscuro sobre paneles oscuros. Con el tema de UI (UiTheme) el
+    /// panel de estado es de madera con filete dorado y los textos usan Anton y Fira Sans; sin tema se ve como antes.
     ///
     /// La canción se entiende sin leer texto: icono verde = canta; rojo con una X = interrumpida; ámbar con un temporizador
     /// en forma de tarta que se vacía = recuperándose.
@@ -322,19 +323,24 @@ namespace TheLastBeat.UI
 
         private void BuildStatusPanel(Transform root)
         {
-            RectTransform panel = Rect(root, "PanelEstado", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(700f, 172f));
-            Img(panel, "Fondo", HudSprites.Square, new Color(0f, 0f, 0f, 0.55f), Vector2.zero, Vector2.one);
+            RectTransform panel = Rect(root, "PanelEstado", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(62f, -62f), new Vector2(700f, 172f));
+
+            // El fondo (madera con filete dorado, 9-slice) sobresale del contenido para que el borde no lo tape.
+            RectTransform background = Rect(panel, "Fondo", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            background.offsetMin = new Vector2(-34f, -34f);
+            background.offsetMax = new Vector2(34f, 34f);
+            UiKit.Panel(background);
 
             // Caballero
-            Label(panel, "EtiquetaCaballero", "CABALLERO", 26, TextAnchor.UpperLeft, new Vector2(16f, -8f), new Vector2(300f, 32f));
-            Text badge = Label(panel, "Potenciado", "POTENCIADO", 22, TextAnchor.UpperRight, new Vector2(256f, -10f), new Vector2(280f, 30f));
+            Label(panel, "EtiquetaCaballero", "CABALLERO", 26, TextAnchor.UpperLeft, new Vector2(16f, -8f), new Vector2(300f, 32f), UiFont.Title);
+            Text badge = Label(panel, "Potenciado", "POTENCIADO", 22, TextAnchor.UpperRight, new Vector2(256f, -10f), new Vector2(280f, 30f), UiFont.Title);
             badge.color = buffColor;
             buffBadge = badge.gameObject;
             buffBadge.SetActive(false);
             knightFill = Bar(panel, "BarraCaballero", new Vector2(16f, -42f), knightColor, out knightValue);
 
             // Bardo
-            Label(panel, "EtiquetaBardo", "BARDO", 26, TextAnchor.UpperLeft, new Vector2(16f, -88f), new Vector2(300f, 32f));
+            Label(panel, "EtiquetaBardo", "BARDO", 26, TextAnchor.UpperLeft, new Vector2(16f, -88f), new Vector2(300f, 32f), UiFont.Title);
             bardFill = Bar(panel, "BarraBardo", new Vector2(16f, -122f), bardColor, out bardValue);
             if (bard == null) bardFill.transform.parent.gameObject.SetActive(false);
 
@@ -350,7 +356,7 @@ namespace TheLastBeat.UI
             songTimer.fillAmount = 1f;
             songCrossA = Cross(icon, "CruzA", 45f);
             songCrossB = Cross(icon, "CruzB", -45f);
-            Label(panel, "EtiquetaCancion", "CANCIÓN", 20, TextAnchor.UpperCenter, new Vector2(552f, -128f), new Vector2(120f, 30f));
+            Label(panel, "EtiquetaCancion", "CANCIÓN", 20, TextAnchor.UpperCenter, new Vector2(552f, -128f), new Vector2(120f, 30f), UiFont.Title);
             if (song == null) icon.gameObject.SetActive(false);
         }
 
@@ -371,8 +377,8 @@ namespace TheLastBeat.UI
                 view.overlay.fillOrigin = 2;
                 view.overlay.fillClockwise = true;
                 view.overlay.fillAmount = 0f;
-                view.seconds = Label(slot, "Segundos", string.Empty, 54, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(130f, 130f));
-                view.key = Label(slot, "Tecla", keys[i], 34, TextAnchor.UpperLeft, new Vector2(10f, -4f), new Vector2(60f, 40f));
+                view.seconds = Label(slot, "Segundos", string.Empty, 54, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(130f, 130f), UiFont.Number);
+                view.key = Label(slot, "Tecla", keys[i], 34, TextAnchor.UpperLeft, new Vector2(10f, -4f), new Vector2(60f, 40f), UiFont.Title);
                 view.abilityName = Label(slot, "Nombre", string.Empty, 22, TextAnchor.LowerCenter, new Vector2(-45f, 134f), new Vector2(220f, 30f));
             }
         }
@@ -409,22 +415,26 @@ namespace TheLastBeat.UI
             return image;
         }
 
-        private Text Label(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 position, Vector2 size)
+        private Text Label(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 position, Vector2 size,
+            UiFont role = UiFont.Body)
         {
+            UiTheme theme = UiTheme.Current;
+            Font themed = theme != null ? theme.FontFor(role) : null;
+
             // Anclado arriba a la izquierda del padre; los textos centrados usan toda la caja.
             RectTransform rect = Rect(parent, name, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), position, size);
             var label = rect.gameObject.AddComponent<Text>();
-            label.font = font;
+            label.font = themed != null ? themed : font;
             label.text = text;
             label.fontSize = fontSize;
-            label.fontStyle = FontStyle.Bold;
+            label.fontStyle = themed != null ? FontStyle.Normal : FontStyle.Bold; // las fuentes del tema ya traen su peso
             label.alignment = alignment;
             label.color = Color.white;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Overflow;
             label.raycastTarget = false;
             var outline = rect.gameObject.AddComponent<Outline>();
-            outline.effectColor = Color.black;
+            outline.effectColor = theme != null ? theme.outline : Color.black;
             outline.effectDistance = new Vector2(2f, -2f);
             return label;
         }
@@ -439,7 +449,7 @@ namespace TheLastBeat.UI
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillOrigin = 0;
             fill.fillAmount = 1f;
-            value = Label(bar, "Valor", string.Empty, 24, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(520f, 34f));
+            value = Label(bar, "Valor", string.Empty, 24, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(520f, 34f), UiFont.Number);
             return fill;
         }
 

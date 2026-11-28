@@ -67,7 +67,15 @@ AudioMixerController:
   m_SuspendThreshold: -80
   m_EnableSuspend: 1
   m_UpdateMode: 0
-  m_ExposedParameters: []
+  m_ExposedParameters:
+  - guid: 7a13cc1ca2f917e45b2b8b56859a77b4
+    name: VolMaster
+  - guid: bbc71ba201b34c74593946b49719e89c
+    name: VolMusica
+  - guid: 1f03809565bd547428aa01a5299014d1
+    name: VolEfectos
+  - guid: 144feb3a83490d049b5b796215e3dff2
+    name: VolAmbiente
   m_AudioMixerGroupViews: []
   m_CurrentViewIndex: 0
   m_TargetSnapshot: {fileID: 24500006}

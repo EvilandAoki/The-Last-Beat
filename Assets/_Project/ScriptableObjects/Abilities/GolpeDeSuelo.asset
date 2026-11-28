@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Abilities.ShockwaveAbilityData
   displayName: Golpe de suelo
   description: "Golpea el suelo delante del h\xE9roe y empuja a los enemigos."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: d85274c77774e8dfab7a6d0e260f98bc, type: 3}
   cooldown: 5
   damage: 35
   radius: 3
   knockback: 8
   animatorState: Heavy1
+  endAnimatorState: 
   upgrades:
   - title: "M\xE1s da\xF1o"
     description: "+25 % de da\xF1o."

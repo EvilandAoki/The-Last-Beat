@@ -87,8 +87,13 @@ namespace TheLastBeat.UI
             UiKit.Fill(root, new Color(0.03f, 0.02f, 0.06f, 0.82f), true); // tapa el juego y bloquea clics detrás
             screen = root.gameObject;
 
+            // Panel de madera detrás del texto y los botones, con el tema de UI. Sin tema no se crea y queda como antes.
+            if (UiTheme.Current != null && UiTheme.Current.panel != null)
+                UiKit.Panel(UiKit.Rect(root, "Panel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 60f), new Vector2(1180f, 680f)));
+
             title = UiKit.Label(UiKit.Rect(root, "Titulo", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 230f), new Vector2(-160f, 120f)), string.Empty, 72, TextAnchor.MiddleCenter, Color.white);
+                new Vector2(0f, 230f), new Vector2(-160f, 120f)), string.Empty, 72, TextAnchor.MiddleCenter, Color.white, UiFont.Title);
             subtitle = UiKit.Label(UiKit.Rect(root, "Subtitulo", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, 110f), new Vector2(-400f, 110f)), string.Empty, 34, TextAnchor.MiddleCenter, Color.white);
 

@@ -15,12 +15,13 @@ MonoBehaviour:
   displayName: "Giro con explosi\xF3n"
   description: "El caballero gira golpeando todo a su alrededor y termina con una
     explosi\xF3n en \xE1rea."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 019d967675d92a5968a8711ad77dfc55, type: 3}
   cooldown: 10
   damage: 8
   radius: 2.8
   knockback: 2
   animatorState: Spin
+  endAnimatorState: 
   upgrades:
   - title: "M\xE1s da\xF1o"
     description: "+25 % de da\xF1o en el giro y la explosi\xF3n."
@@ -49,4 +50,3 @@ MonoBehaviour:
   recovery: 0.4
   explosionState: Heavy1
   explosionStateOffset: 0.4
-  explosionEffect: {fileID: 0}
