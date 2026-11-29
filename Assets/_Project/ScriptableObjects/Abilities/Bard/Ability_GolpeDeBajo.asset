@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Golpe de bajo
   description: Pisa al ritmo y suelta una onda que empuja a los enemigos que tiene
     alrededor.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 624e1e2ec92f4c64825066d04710f70a, type: 3}
   cooldown: 9
   damage: 10
   radius: 4

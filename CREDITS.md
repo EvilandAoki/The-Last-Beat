@@ -25,6 +25,7 @@ terceros. Salvo los de la última fila de la tabla, están sintetizados por cód
 | Animaciones del soldado | #27 | Las del caballero (`Hero.fbx`), por retargeting Humanoid |
 | Animaciones del caballero (`Art/Models/Hero/Hero.fbx`) | #8, #25 | Originales del equipo, generadas con `Tools/Blender/build_hero.py` |
 | `Assets/_Project/Art/UI/**`, `Assets/_Project/Art/Environment/Pueblo/**`, `docs/arte/portada_*` | Pack de arte | Originales del equipo, generados con `Tools/Art/*.py` a partir del concept art del equipo |
+| `Assets/_Project/Art/UI/Icons/hab_golpe_de_bajo.png`, `hab_pista_de_baile.png` y sus versiones en `SinMarco/` | Pack de arte | Generados con IA (herramienta externa) a partir del concept art de la bardo y el caballero; recortados a esquinas redondeadas con transparencia por script |
 | `Assets/_Project/Art/Fonts/Anton-Regular.ttf` | Pack de arte | Anton, The Anton Project Authors · SIL OFL 1.1 |
 | `Assets/_Project/Art/Fonts/FiraSans-*.ttf` | Pack de arte | Fira Sans, The Mozilla Foundation y Telefonica S.A. · SIL OFL 1.1 |
 
