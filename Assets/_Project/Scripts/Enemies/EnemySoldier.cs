@@ -20,7 +20,8 @@ namespace TheLastBeat.Enemies
     /// Golpea con DamageInfo.Create(..., Team.Demons, ...) sobre las capas Player y Ally: a la bardo le corta la canción.
     ///
     /// Animación (tarea 28): si se asigna un Animator, escribe el float Speed y dispara los triggers Attack, Hit y Die.
-    /// Audio (tarea 32): AnyDamaged y AnyDied avisan de cualquier soldado sin tener que conocerlos uno por uno.
+    /// Audio (tarea 32): AnySpawned, AnyWindup, AnySwing, AnyDamaged y AnyDied avisan de cualquier soldado sin tener que
+    /// conocerlos uno por uno.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
     public class EnemySoldier : MonoBehaviour
@@ -99,6 +100,11 @@ namespace TheLastBeat.Enemies
         /// <summary>Cualquier soldado recibió daño (por ejemplo, para el sonido del impacto).</summary>
         public static event Action<EnemySoldier, DamageInfo> AnyDamaged;
 
+        /// <summary>Cualquier soldado apareció, empezó a preparar un golpe o lo lanzó.</summary>
+        public static event Action<EnemySoldier> AnySpawned;
+        public static event Action<EnemySoldier> AnyWindup;
+        public static event Action<EnemySoldier> AnySwing;
+
         /// <summary>Cualquier soldado murió.</summary>
         public static event Action<EnemySoldier> AnyDied;
 
@@ -123,6 +129,9 @@ namespace TheLastBeat.Enemies
         {
             AnyDamaged = null;
             AnyDied = null;
+            AnySpawned = null;
+            AnyWindup = null;
+            AnySwing = null;
         }
 
         private void Awake()
@@ -175,6 +184,8 @@ namespace TheLastBeat.Enemies
                 animator.Rebind();
                 animator.Update(0f);
             }
+
+            AnySpawned?.Invoke(this);
         }
 
         /// <summary>Lo deja aturdido: no se mueve ni ataca. Un aturdimiento más largo reemplaza al que tenga.</summary>
@@ -262,6 +273,7 @@ namespace TheLastBeat.Enemies
             SetState(SoldierState.Attack);
             if (attackIndicator != null) attackIndicator.SetActive(true);
             if (animator != null) animator.SetTrigger(AttackHash);
+            AnyWindup?.Invoke(this);
         }
 
         private void UpdateAttack(float dt)
@@ -269,6 +281,7 @@ namespace TheLastBeat.Enemies
             if (HeroTargets.IsAlive(target)) FaceTowards(target.transform.position, dt);
             if (stateTimer < windupTime) return;
 
+            AnySwing?.Invoke(this);
             Strike();
             SetState(SoldierState.Recover);
         }

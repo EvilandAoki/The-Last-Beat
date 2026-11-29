@@ -42,6 +42,10 @@ namespace TheLastBeat.EditorTools
             { "bassBoom", "BassDrop_Boom" }, { "danceFloorOpen", "DanceFloor_Open" },
             { "danceFloorClose", "DanceFloor_Close" }, { "healTick", "Heal_Tick" }, { "bardHurt", "Bard_Hurt" },
             { "bardDeath", "Bard_Death" },
+            { "knightDeath", "Knight_Death" }, { "dodge", "Dodge" }, { "buffOn", "Buff_On" }, { "buffOff", "Buff_Off" },
+            { "abilityReady", "Ability_Ready" }, { "soldierSpawn", "Soldier_Spawn" }, { "soldierWindup", "Soldier_Windup" },
+            { "soldierSwing", "Soldier_Swing" }, { "waveStart", "Wave_Start" }, { "waveCleared", "Wave_Cleared" },
+            { "victory", "Victory" }, { "defeat", "Defeat" },
         };
 
         // Campo de MusicLayerController → archivo en Audio/Music.

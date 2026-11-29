@@ -48,6 +48,8 @@ namespace TheLastBeat.Companions
         [SerializeField, Min(0.1f)] private float fleeSpeed = 6.5f;
         [Tooltip("Cuánto prefiere huir hacia el caballero (0 = directo lejos del enemigo, 1 = muy hacia el caballero).")]
         [SerializeField, Range(0f, 2f)] private float leaderBias = 0.5f;
+        [Tooltip("Lo más lejos del caballero que puede huir.")]
+        [SerializeField, Min(1f)] private float leashRadius = 7f;
         [Tooltip("Capas de los enemigos. Vacío = capa Enemy.")]
         [SerializeField] private LayerMask enemyMask;
 
@@ -200,8 +202,15 @@ namespace TheLastBeat.Companions
 
             agent.speed = fleeSpeed;
             agent.isStopped = false;
-            if (!MoveTo(transform.position + direction * fleeDistance))
-                MoveTo(transform.position + direction * fleeDistance * 0.5f);
+            if (!MoveTo(Leashed(transform.position + direction * fleeDistance)))
+                MoveTo(Leashed(transform.position + direction * fleeDistance * 0.5f));
+        }
+
+        /// <summary>Recorta un destino de huida para que no se aleje más que leashRadius del caballero.</summary>
+        private Vector3 Leashed(Vector3 destination)
+        {
+            Vector3 fromLeader = Flat(destination - leader.position);
+            return fromLeader.magnitude > leashRadius ? leader.position + fromLeader.normalized * leashRadius : destination;
         }
 
         private bool MoveTo(Vector3 target)

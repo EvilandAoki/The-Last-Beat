@@ -3,6 +3,7 @@ using TheLastBeat.Abilities;
 using TheLastBeat.Buffs;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,6 +19,9 @@ namespace TheLastBeat.UI
     /// temporizador de la canción) y se apaga sola. El Canvas escala con la pantalla (referencia 1920x1080), así que se lee
     /// igual a 1080p y a 720p: texto blanco con contorno oscuro sobre paneles oscuros. Con el tema de UI (UiTheme) el
     /// panel de estado es de madera con filete dorado y los textos usan Anton y Fira Sans; sin tema se ve como antes.
+    ///
+    /// Las barras dejan una estela clara que baja con retraso, para que se lea cuánto daño entró. Abajo a la derecha van
+    /// las recargas de las dos habilidades de la bardo (las lanza su IA: no tienen tecla).
     ///
     /// La canción se entiende sin leer texto: icono verde = canta; rojo con una X = interrumpida; ámbar con un temporizador
     /// en forma de tarta que se vacía = recuperándose.
@@ -47,6 +51,25 @@ namespace TheLastBeat.UI
             public int shownSeconds = -1;
         }
 
+        private class Trail
+        {
+            public Image ghost;
+            public float holdUntil;
+        }
+
+        private class BardSlotView
+        {
+            public Image overlay;
+            public Text name, seconds;
+            public int shownSeconds = -1;
+        }
+
+        private const float TrailHold = 0.35f;
+        private const float TrailSpeed = 0.8f; // barras por segundo
+
+        private readonly Trail knightTrail = new Trail(), bardTrail = new Trail();
+        private readonly BardSlotView[] bardSlots = { new BardSlotView(), new BardSlotView() };
+        private BardAbilityCaster bardCaster;
         private Health knightHealth, bardHealth;
         private BuffReceiver knightBuffs;
         private AbilityCaster abilities;
@@ -80,6 +103,7 @@ namespace TheLastBeat.UI
             {
                 bardHealth = bard.GetComponent<Health>();
                 song = bard.GetComponent<SongBuff>();
+                bardCaster = bard.GetComponent<BardAbilityCaster>();
             }
 
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -101,6 +125,8 @@ namespace TheLastBeat.UI
                 abilities.CooldownFinished += OnCooldownFinished;
             }
 
+            if (bardCaster != null) bardCaster.AbilityUsed += OnBardAbilityUsed;
+
             if (song != null)
             {
                 song.OnSongStateChanged += OnSongState;
@@ -120,6 +146,8 @@ namespace TheLastBeat.UI
                 abilities.CooldownFinished -= OnCooldownFinished;
             }
 
+            if (bardCaster != null) bardCaster.AbilityUsed -= OnBardAbilityUsed;
+
             if (song != null)
             {
                 song.OnSongStateChanged -= OnSongState;
@@ -131,8 +159,9 @@ namespace TheLastBeat.UI
         /// <summary>Vuelve a leer todo (por ejemplo tras cambiar la habilidad de una ranura o reiniciar el nivel).</summary>
         public void RefreshAll()
         {
-            if (knightHealth != null) UpdateBar(knightFill, knightValue, knightHealth);
-            if (bardHealth != null) UpdateBar(bardFill, bardValue, bardHealth);
+            if (knightHealth != null) UpdateBar(knightFill, knightValue, knightTrail, knightHealth);
+            if (bardHealth != null) UpdateBar(bardFill, bardValue, bardTrail, bardHealth);
+            for (int i = 0; i < bardSlots.Length; i++) TickBardSlot(i);
             if (buffBadge != null) buffBadge.SetActive(knightBuffs != null && knightBuffs.IsBuffed);
             for (int i = 0; i < slots.Length; i++) RefreshSlot(i);
             if (song != null) ApplySongState(song.State);
@@ -141,8 +170,19 @@ namespace TheLastBeat.UI
 
         // ---------------------------------------------------------------- Eventos
 
-        private void OnKnightHealth(Health health) => UpdateBar(knightFill, knightValue, health);
-        private void OnBardHealth(Health health) => UpdateBar(bardFill, bardValue, health);
+        private void OnKnightHealth(Health health)
+        {
+            UpdateBar(knightFill, knightValue, knightTrail, health);
+            EnsureTicker();
+        }
+
+        private void OnBardHealth(Health health)
+        {
+            UpdateBar(bardFill, bardValue, bardTrail, health);
+            EnsureTicker();
+        }
+
+        private void OnBardAbilityUsed(int slot) => EnsureTicker();
         private void OnKnightBuffChanged(bool buffed) => buffBadge.SetActive(buffed);
 
         private void OnCooldownStarted(int slot, float duration)
@@ -188,6 +228,10 @@ namespace TheLastBeat.UI
         {
             if (song != null && song.isActiveAndEnabled && !song.IsSinging) return true;
             if (Time.time < songPopUntil) return true;
+            if (Trailing(knightTrail, knightFill) || Trailing(bardTrail, bardFill)) return true;
+            if (bardCaster != null)
+                for (int i = 0; i < bardSlots.Length; i++)
+                    if (bardCaster.GetCooldownRemaining(i) > 0f || bardSlots[i].shownSeconds >= 0) return true;
             if (abilities == null) return false;
             for (int i = 0; i < slots.Length; i++)
                 if (abilities.CooldownRemaining(i) > 0f) return true;
@@ -198,6 +242,10 @@ namespace TheLastBeat.UI
         {
             while (NeedsTick())
             {
+                TickTrail(knightTrail, knightFill);
+                TickTrail(bardTrail, bardFill);
+                for (int i = 0; i < bardSlots.Length; i++) TickBardSlot(i);
+
                 if (abilities != null)
                     for (int i = 0; i < slots.Length; i++) TickSlot(i);
 
@@ -232,10 +280,39 @@ namespace TheLastBeat.UI
 
         // ---------------------------------------------------------------- Actualizar elementos
 
-        private static void UpdateBar(Image fill, Text value, Health health)
+        private static bool Trailing(Trail trail, Image fill) =>
+            trail.ghost != null && fill != null && trail.ghost.fillAmount > fill.fillAmount;
+
+        private static void TickTrail(Trail trail, Image fill)
+        {
+            if (!Trailing(trail, fill) || Time.unscaledTime < trail.holdUntil) return;
+            trail.ghost.fillAmount = Mathf.MoveTowards(trail.ghost.fillAmount, fill.fillAmount, TrailSpeed * Time.unscaledDeltaTime);
+        }
+
+        private void TickBardSlot(int index)
+        {
+            BardSlotView view = bardSlots[index];
+            if (bardCaster == null || view.overlay == null) return;
+
+            float remaining = bardCaster.GetCooldownRemaining(index);
+            view.overlay.fillAmount = bardCaster.GetCooldown01(index);
+            int seconds = remaining > 0f ? Mathf.CeilToInt(remaining) : -1;
+            if (seconds == view.shownSeconds) return;
+            view.shownSeconds = seconds;
+            view.seconds.text = seconds < 0 ? string.Empty : seconds.ToString();
+        }
+
+        private static void UpdateBar(Image fill, Text value, Trail trail, Health health)
         {
             if (fill == null) return;
+            float before = fill.fillAmount;
             fill.fillAmount = health.MaxHealth > 0f ? health.CurrentHealth / health.MaxHealth : 0f;
+            if (trail.ghost != null)
+            {
+                if (fill.fillAmount >= trail.ghost.fillAmount) trail.ghost.fillAmount = fill.fillAmount; // curación: sin estela
+                else if (fill.fillAmount < before) trail.holdUntil = Time.unscaledTime + TrailHold;
+            }
+
             value.text = $"{Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.CeilToInt(health.MaxHealth)}";
         }
 
@@ -319,6 +396,30 @@ namespace TheLastBeat.UI
 
             BuildStatusPanel(root);
             BuildAbilityBar(root);
+            BuildBardBar(root);
+        }
+
+        private void BuildBardBar(Transform root)
+        {
+            if (bardCaster == null) return;
+            for (int i = 0; i < bardSlots.Length; i++)
+            {
+                BardSlotView view = bardSlots[i];
+                RectTransform slot = Rect(root, "HabilidadBardo" + (i + 1), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                    new Vector2(1f, 0f), new Vector2(-70f - (bardSlots.Length - 1 - i) * 190f, 40f), new Vector2(96f, 96f));
+                Img(slot, "Borde", HudSprites.Square, bardColor, Vector2.zero, Vector2.one);
+                Img(slot, "Fondo", HudSprites.Square, new Color(0.08f, 0.09f, 0.12f, 0.95f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
+                view.overlay = Img(slot, "Recarga", HudSprites.Square, new Color(1f, 1f, 1f, 0.18f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
+                view.overlay.type = Image.Type.Filled;
+                view.overlay.fillMethod = Image.FillMethod.Radial360;
+                view.overlay.fillOrigin = 2;
+                view.overlay.fillClockwise = true;
+                view.overlay.fillAmount = 0f;
+                view.seconds = Label(slot, "Segundos", string.Empty, 40, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(96f, 96f), UiFont.Number);
+                BardAbility ability = bardCaster.GetAbility(i);
+                string title = ability != null && ability.Data != null ? ability.Data.displayName : "—";
+                view.name = Label(slot, "Nombre", title, 20, TextAnchor.LowerCenter, new Vector2(-47f, 100f), new Vector2(190f, 28f));
+            }
         }
 
         private void BuildStatusPanel(Transform root)
@@ -337,11 +438,11 @@ namespace TheLastBeat.UI
             badge.color = buffColor;
             buffBadge = badge.gameObject;
             buffBadge.SetActive(false);
-            knightFill = Bar(panel, "BarraCaballero", new Vector2(16f, -42f), knightColor, out knightValue);
+            knightFill = Bar(panel, "BarraCaballero", new Vector2(16f, -42f), knightColor, out knightValue, knightTrail);
 
             // Bardo
             Label(panel, "EtiquetaBardo", "BARDO", 26, TextAnchor.UpperLeft, new Vector2(16f, -88f), new Vector2(300f, 32f), UiFont.Title);
-            bardFill = Bar(panel, "BarraBardo", new Vector2(16f, -122f), bardColor, out bardValue);
+            bardFill = Bar(panel, "BarraBardo", new Vector2(16f, -122f), bardColor, out bardValue, bardTrail);
             if (bard == null) bardFill.transform.parent.gameObject.SetActive(false);
 
             // Icono de la canción: disco de color + aura + X + temporizador.
@@ -440,10 +541,15 @@ namespace TheLastBeat.UI
         }
 
         /// <summary>Barra de vida (fondo + relleno horizontal + valor numérico). Devuelve el relleno.</summary>
-        private Image Bar(Transform parent, string name, Vector2 position, Color color, out Text value)
+        private Image Bar(Transform parent, string name, Vector2 position, Color color, out Text value, Trail trail)
         {
             RectTransform bar = Rect(parent, name, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), position, new Vector2(520f, 34f));
             Img(bar, "Fondo", HudSprites.Square, new Color(0.12f, 0.12f, 0.14f, 0.95f), Vector2.zero, Vector2.one);
+            trail.ghost = Img(bar, "Estela", HudSprites.Square, new Color(1f, 0.93f, 0.8f, 0.85f), new Vector2(0.006f, 0.1f), new Vector2(0.994f, 0.9f));
+            trail.ghost.type = Image.Type.Filled;
+            trail.ghost.fillMethod = Image.FillMethod.Horizontal;
+            trail.ghost.fillOrigin = 0;
+            trail.ghost.fillAmount = 1f;
             Image fill = Img(bar, "Relleno", HudSprites.Square, color, new Vector2(0.006f, 0.1f), new Vector2(0.994f, 0.9f));
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;

@@ -3302,6 +3302,7 @@ MonoBehaviour:
   bpm: 120
   beatsPerBar: 4
   tapeStopTime: 0.6
+  melodyReturnBars: 2
   volume: 0.8
   melodyBetweenWaves: 0
   fadeIn: 1.5
@@ -3455,6 +3456,80 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d992500c96cbe77419b1149082ff76e7, type: 3}
     volume: 1
     pitchVariation: 0.05
+    minInterval: 0.05
+  knightDeath:
+    clips:
+    - {fileID: 8300000, guid: a8442a05974fb2246b919b92b009092a, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.05
+  dodge:
+    clips:
+    - {fileID: 8300000, guid: eb2349e0ac9851c498d981411f8f97f2, type: 3}
+    volume: 1
+    pitchVariation: 0.06
+    minInterval: 0.05
+  buffOn:
+    clips:
+    - {fileID: 8300000, guid: ea8e5f2ab66919b478de63ac3e4faa7e, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.5
+  buffOff:
+    clips:
+    - {fileID: 8300000, guid: 81677bc2a7754354ba09e0e2d563175a, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.5
+  abilityReady:
+    clips:
+    - {fileID: 8300000, guid: db088f9f63305974b868e34825ae4379, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.05
+  soldierSpawn:
+    clips:
+    - {fileID: 8300000, guid: b4813cb0dace1964cac0a11b62139ee9, type: 3}
+    volume: 0.7
+    pitchVariation: 0.08
+    minInterval: 0.1
+  soldierWindup:
+    clips:
+    - {fileID: 8300000, guid: 78f0b4ad0cd805a4d9aae5963f6f67ab, type: 3}
+    - {fileID: 8300000, guid: ec96d5f17dccebe47a1bed548121778c, type: 3}
+    volume: 0.7
+    pitchVariation: 0.08
+    minInterval: 0.12
+  soldierSwing:
+    clips:
+    - {fileID: 8300000, guid: c9c851a673f1dca42acfff31419aa3f0, type: 3}
+    - {fileID: 8300000, guid: f7ea1145ad0999749a01915d15dffac1, type: 3}
+    volume: 0.7
+    pitchVariation: 0.08
+    minInterval: 0.08
+  waveStart:
+    clips:
+    - {fileID: 8300000, guid: 2bbcedc05ebdafa498437663de6288a8, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.05
+  waveCleared:
+    clips:
+    - {fileID: 8300000, guid: c33de6b264e8ed545b8c4d1e63405ecf, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.05
+  victory:
+    clips:
+    - {fileID: 8300000, guid: ed7b7f63a5159b04ca2dfa1467b95009, type: 3}
+    volume: 1
+    pitchVariation: 0
+    minInterval: 0.05
+  defeat:
+    clips:
+    - {fileID: 8300000, guid: aef2840dc69a42341a1741179542e1b2, type: 3}
+    volume: 1
+    pitchVariation: 0
     minInterval: 0.05
 --- !u!114 &588132143
 MonoBehaviour:

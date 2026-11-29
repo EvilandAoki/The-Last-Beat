@@ -16,6 +16,7 @@ namespace TheLastBeat.Audio
     ///    cortan al instante; recuperándose = vuelven con un fundido que dura lo que falta para que vuelva a cantar.
     ///  - Al cortarse, una copia de las capas de la bardo se frena como una cinta (el tono baja hasta cero). Las capas
     ///    reales solo se callan, así vuelven en sincronía con el combate.
+    ///  - Al volver de un corte entra primero el laúd; la melodía se suma unos compases después, en un inicio de compás.
     ///  - Beat avisa de cada tiempo del compás para que los efectos latan con la música (BeatPulse).
     ///  - Victoria: todas las capas arriba. Derrota: todo se apaga en Defeat Fade segundos.
     /// Antes del combate no suena música (el pueblo en silencio: de eso se encarga AmbiencePlayer).
@@ -50,6 +51,9 @@ namespace TheLastBeat.Audio
         [Tooltip("Segundos que tarda en frenarse la canción de la bardo cuando un golpe la corta.")]
         [SerializeField, Min(0.05f)] private float tapeStopTime = 0.6f;
 
+        [Tooltip("Compases que tarda la melodía en volver después del laúd. 0 = vuelven juntos.")]
+        [SerializeField, Min(0)] private int melodyReturnBars = 2;
+
         [Header("Mezcla")]
         [SerializeField, Range(0f, 1f)] private float volume = 0.8f;
         [Tooltip("Volumen de la melodía de combate entre una horda y la siguiente (0 = callada).")]
@@ -70,6 +74,8 @@ namespace TheLastBeat.Audio
         private bool subscribed;
         private double startDsp;
         private long lastBeat = -1;
+        private double melodyReturnsAt;    // dspTime en el que vuelve la melodía de la bardo (0 = no hay regreso pendiente)
+        private bool returning;            // la canción se cortó y todavía no ha vuelto entera
 
         public bool IsPlaying => started;
 
@@ -132,6 +138,12 @@ namespace TheLastBeat.Audio
         {
             if (!started) return;
             TickBeat();
+            if (melodyReturnsAt > 0.0 && AudioSettings.dspTime >= melodyReturnsAt)
+            {
+                melodyReturnsAt = 0.0;
+                SetTarget(bardMelodyLayer, 1f, 0.5f);
+            }
+
             float dt = Time.unscaledDeltaTime;
             for (int i = 0; i < layers.Length; i++)
             {
@@ -196,6 +208,8 @@ namespace TheLastBeat.Audio
 
         private void HandleLevelState(GameState state)
         {
+            if (state == GameState.Victory || state == GameState.Defeat) melodyReturnsAt = 0.0;
+
             switch (state)
             {
                 case GameState.Combat:
@@ -245,6 +259,8 @@ namespace TheLastBeat.Audio
             double startAt = AudioSettings.dspTime + 0.1;
             startDsp = startAt;
             lastBeat = -1;
+            melodyReturnsAt = 0.0;
+            returning = false;
             for (int i = 0; i < layers.Length; i++)
             {
                 Layer layer = layers[i];
@@ -266,15 +282,30 @@ namespace TheLastBeat.Audio
             switch (state)
             {
                 case SongState.Singing:
-                    SetBard(1f, 0.5f);
+                    SetTarget(luteLayer, 1f, 0.5f);
+                    if (returning && melodyReturnBars > 0) melodyReturnsAt = NextBar(melodyReturnBars);
+                    else SetTarget(bardMelodyLayer, 1f, 0.5f);
+                    returning = false;
                     break;
                 case SongState.Interrupted:
+                    returning = true;
+                    melodyReturnsAt = 0.0;
                     SetBard(0f, cutTime);
                     break;
                 case SongState.Recovering:
-                    SetBard(1f, Mathf.Max(0.25f, song.StateTimeRemaining));
+                    melodyReturnsAt = 0.0;
+                    SetTarget(luteLayer, 1f, Mathf.Max(0.25f, song.StateTimeRemaining));
+                    if (!returning || melodyReturnBars == 0) SetTarget(bardMelodyLayer, 1f, Mathf.Max(0.25f, song.StateTimeRemaining));
                     break;
             }
+        }
+
+        /// <summary>Momento (dspTime) del inicio de compás que llega "bars" compases adelante.</summary>
+        private double NextBar(int bars)
+        {
+            double bar = beatsPerBar * 60.0 / bpm;
+            double done = System.Math.Floor(System.Math.Max(0.0, AudioSettings.dspTime - startDsp) / bar);
+            return startDsp + (done + bars) * bar;
         }
 
         private void SetBard(float target, float seconds)
