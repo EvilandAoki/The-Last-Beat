@@ -86,6 +86,8 @@ namespace TheLastBeat.EditorTools
             ("GiroConExplosion", "hab_giro"),
             ("GolpeDeSuelo", "hab_golpe_suelo"),
             ("OndaGiratoria", "hab_onda_giratoria"),
+            ("Bard/Ability_GolpeDeBajo", "hab_golpe_de_bajo"),
+            ("Bard/Ability_PistaDeBaile", "hab_pista_de_baile"),
         };
 
         // nombre, textura, metros que cubre una repetición, suavidad
