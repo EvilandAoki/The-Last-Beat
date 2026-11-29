@@ -12,7 +12,8 @@ namespace TheLastBeat.Dialogue
     /// dorado y el texto apareciendo letra a letra. Espacio, Enter o el botón sur del mando completan la línea y luego
     /// pasan a la siguiente. Mientras dura, el juego queda en pausa (timeScale 0) y el control del caballero apagado.
     /// Uso: yield return DialogueRunner.Play("llegada"); (las escenas salen de docs/DIALOGOS.md).
-    /// Arma su propio Canvas por código con el tema de la interfaz (UiTheme), como LevelBannerUI.
+    /// Arma su propio Canvas por código con el tema de la interfaz (UiTheme), como LevelBannerUI. Detrás del cuadro va una
+    /// franja oscura de lado a lado (como el modo cinemático de Warcraft) que tapa el HUD de abajo mientras se habla.
     /// </summary>
     public class DialogueRunner : MonoBehaviour
     {
@@ -127,15 +128,26 @@ namespace TheLastBeat.Dialogue
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            panel = Box(canvasGo.transform, "Marco", theme != null ? theme.panel : null, new Color(0.12f, 0.08f, 0.05f, 0.94f));
-            var pr = panel.GetComponent<RectTransform>();
+            panel = new GameObject("Dialogo", typeof(RectTransform));
+            panel.transform.SetParent(canvasGo.transform, false);
+            Stretch((RectTransform)panel.transform, 0f);
+            // Franja cinemática: tapa las habilidades del HUD (abajo) sin tocar las barras de vida ni el minimapa (arriba).
+            var band = Box(panel.transform, "Franja", null, new Color(0.03f, 0.02f, 0.01f, 0.9f));
+            var bandRect = band.GetComponent<RectTransform>();
+            bandRect.anchorMin = Vector2.zero;
+            bandRect.anchorMax = new Vector2(1f, 0f);
+            bandRect.pivot = new Vector2(0.5f, 0f);
+            bandRect.anchoredPosition = Vector2.zero;
+            bandRect.sizeDelta = new Vector2(0f, 330f);
+            var box = Box(panel.transform, "Marco", theme != null ? theme.panel : null, new Color(0.12f, 0.08f, 0.05f, 0.94f));
+            var pr = box.GetComponent<RectTransform>();
             pr.anchorMin = new Vector2(0.08f, 0.03f);
             pr.anchorMax = new Vector2(0.92f, 0.03f);
             pr.pivot = new Vector2(0.5f, 0f);
             pr.sizeDelta = new Vector2(0f, 250f);
 
             // Retrato: marco oscuro con borde dorado a la izquierda.
-            var frame = Box(panel.transform, "Retrato", null, theme != null ? theme.gold : new Color(0.9f, 0.76f, 0.3f));
+            var frame = Box(box.transform, "Retrato", null, theme != null ? theme.gold : new Color(0.9f, 0.76f, 0.3f));
             Place(frame.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(206f, 206f), new Vector2(0f, 0.5f));
             var back = Box(frame.transform, "Fondo", null, theme != null ? theme.darkWood : new Color(0.12f, 0.07f, 0.03f));
             Stretch(back.GetComponent<RectTransform>(), 5f);
@@ -145,15 +157,15 @@ namespace TheLastBeat.Dialogue
             initial = MakeText(back.transform, "Inicial", theme, UiFont.Title, 110, TextAnchor.MiddleCenter, theme != null ? theme.gold : Color.yellow);
             Stretch(initial.rectTransform, 0f);
 
-            nameText = MakeText(panel.transform, "Nombre", theme, UiFont.Title, 42, TextAnchor.UpperLeft, theme != null ? theme.gold : Color.yellow);
+            nameText = MakeText(box.transform, "Nombre", theme, UiFont.Title, 42, TextAnchor.UpperLeft, theme != null ? theme.gold : Color.yellow);
             Place(nameText.rectTransform, new Vector2(0f, 1f), new Vector2(262f, -22f), new Vector2(900f, 56f), new Vector2(0f, 1f));
-            bodyText = MakeText(panel.transform, "Texto", theme, UiFont.Body, 34, TextAnchor.UpperLeft, new Color(0.98f, 0.94f, 0.86f));
+            bodyText = MakeText(box.transform, "Texto", theme, UiFont.Body, 34, TextAnchor.UpperLeft, new Color(0.98f, 0.94f, 0.86f));
             var br = bodyText.rectTransform;
             br.anchorMin = new Vector2(0f, 0f);
             br.anchorMax = new Vector2(1f, 1f);
             br.offsetMin = new Vector2(262f, 46f);
             br.offsetMax = new Vector2(-40f, -84f);
-            hint = MakeText(panel.transform, "Continuar", theme, UiFont.Body, 22, TextAnchor.LowerRight, new Color(0.98f, 0.94f, 0.86f, 0.75f));
+            hint = MakeText(box.transform, "Continuar", theme, UiFont.Body, 22, TextAnchor.LowerRight, new Color(0.98f, 0.94f, 0.86f, 0.75f));
             Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(-64f, 20f), new Vector2(420f, 34f), new Vector2(1f, 0f));
             hint.text = "Espacio  »";
             hint.enabled = false;
