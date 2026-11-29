@@ -97,6 +97,8 @@ namespace TheLastBeat.EditorTools
             ("Mat_Madera", "madera_tablones", 3f, 0.15f),
             ("Mat_MuroPiedra", "muro_piedra", 2f, 0.1f),
             ("Mat_Tejas", "techo_tejas", 2.5f, 0.25f),
+            ("Mat_Yeso", "yeso_pared", 3f, 0.1f),   // casas del Nivel 1 v2 (docs/arte/kits/kit_casas.json)
+            ("Mat_Agua", "agua_rio", 3f, 0.85f),    // río del Nivel 1 v2
         };
 
         [MenuItem("The Last Beat/Arte/Todo (íconos, materiales, pueblo y menú)")]
