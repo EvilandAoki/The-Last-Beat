@@ -109,29 +109,48 @@ namespace TheLastBeat.Audio
 
             if (flow != null)
             {
-                if (on) flow.StateChanged += HandleLevelState;
-                else flow.StateChanged -= HandleLevelState;
-            }
-
-            if (spawner != null)
-            {
                 if (on)
                 {
-                    spawner.OnWaveStarted += HandleWaveStarted;
-                    spawner.OnWaveCleared += HandleWaveCleared;
+                    flow.StateChanged += HandleLevelState;
+                    flow.SpawnerChanged += ChangeSpawner;
                 }
                 else
                 {
-                    spawner.OnWaveStarted -= HandleWaveStarted;
-                    spawner.OnWaveCleared -= HandleWaveCleared;
+                    flow.StateChanged -= HandleLevelState;
+                    flow.SpawnerChanged -= ChangeSpawner;
                 }
             }
+
+            SubscribeSpawner(on);
 
             if (song != null)
             {
                 if (on) song.OnSongStateChanged += HandleSongState;
                 else song.OnSongStateChanged -= HandleSongState;
             }
+        }
+
+        private void SubscribeSpawner(bool on)
+        {
+            if (spawner == null) return;
+            if (on)
+            {
+                spawner.OnWaveStarted += HandleWaveStarted;
+                spawner.OnWaveCleared += HandleWaveCleared;
+            }
+            else
+            {
+                spawner.OnWaveStarted -= HandleWaveStarted;
+                spawner.OnWaveCleared -= HandleWaveCleared;
+            }
+        }
+
+        /// <summary>Con varias arenas (Nivel 1 v2), la música sigue al spawner que va saliendo.</summary>
+        private void ChangeSpawner(WaveSpawner next)
+        {
+            SubscribeSpawner(false);
+            spawner = next;
+            SubscribeSpawner(subscribed);
         }
 
         private void Update()

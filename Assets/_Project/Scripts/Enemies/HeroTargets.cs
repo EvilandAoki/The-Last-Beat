@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Player;
@@ -20,6 +21,7 @@ namespace TheLastBeat.Enemies
         private static Health knight;
         private static Health bard;
         private static float nextSearch;
+        private static readonly List<Health> allies = new List<Health>();
 
         public static Health Knight
         {
@@ -45,11 +47,27 @@ namespace TheLastBeat.Enemies
             knight = null;
             bard = null;
             nextSearch = 0f;
+            allies.Clear();
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => nextSearch = 0f;
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            nextSearch = 0f;
+            allies.Clear();
+        }
+
+        /// <summary>
+        /// Un aliado extra que los demonios también atacan (el demonio tanque del Nivel 1). Sin aliados registrados,
+        /// el resultado es el mismo que antes: solo el caballero y la bardo.
+        /// </summary>
+        public static void RegisterAlly(Health ally)
+        {
+            if (ally != null && !allies.Contains(ally)) allies.Add(ally);
+        }
+
+        public static void UnregisterAlly(Health ally) => allies.Remove(ally);
 
         /// <summary>
         /// El mejor objetivo para un demonio en <paramref name="from"/>: la bardo si está viva y a menos de
@@ -62,10 +80,34 @@ namespace TheLastBeat.Enemies
             bool bardAlive = IsAlive(bard);
 
             if (bardAlive && FlatDistance(from, bard.transform.position) <= bardPriorityRadius) return bard;
+
+            Health best;
             if (knightAlive && bardAlive)
-                return FlatDistance(from, knight.transform.position) <= FlatDistance(from, bard.transform.position) ? knight : bard;
-            if (knightAlive) return knight;
-            return bardAlive ? bard : null;
+                best = FlatDistance(from, knight.transform.position) <= FlatDistance(from, bard.transform.position) ? knight : bard;
+            else if (knightAlive) best = knight;
+            else best = bardAlive ? bard : null;
+
+            // Los aliados extra compiten por distancia con el héroe más cercano (la bardo conserva su prioridad de arriba).
+            float bestDistance = best != null ? FlatDistance(from, best.transform.position) : float.MaxValue;
+            for (int i = allies.Count - 1; i >= 0; i--)
+            {
+                Health ally = allies[i];
+                if (ally == null)
+                {
+                    allies.RemoveAt(i);
+                    continue;
+                }
+
+                if (!IsAlive(ally)) continue;
+                float distance = FlatDistance(from, ally.transform.position);
+                if (distance < bestDistance)
+                {
+                    best = ally;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>Distancia horizontal al héroe vivo más cercano (las hordas no hacen aparecer demonios encima de él).</summary>
@@ -75,6 +117,8 @@ namespace TheLastBeat.Enemies
             float best = float.MaxValue;
             if (IsAlive(knight)) best = Mathf.Min(best, FlatDistance(from, knight.transform.position));
             if (IsAlive(bard)) best = Mathf.Min(best, FlatDistance(from, bard.transform.position));
+            for (int i = 0; i < allies.Count; i++)
+                if (IsAlive(allies[i])) best = Mathf.Min(best, FlatDistance(from, allies[i].transform.position));
             return best;
         }
 
