@@ -332,9 +332,9 @@ namespace TheLastBeat.EditorTools.Kit
             foreach (var it in frontItems)
             {
                 if (smallVariant && Overlaps(it, hole)) continue; // Interpretación: el boquete destruyó esa ventana
-                Opening(parts["Aberturas"], Front(W, D), it, false, rectsFront);
+                Opening(parts["Aberturas"], Front(W, D), it, false, rectsFront, zh);
             }
-            foreach (var it in lateralItems) Opening(parts["Aberturas"], Lateral(W, D), it, smallVariant, rectsLateral);
+            foreach (var it in lateralItems) Opening(parts["Aberturas"], Lateral(W, D), it, smallVariant, rectsLateral, zh);
 
             var entramado = Obj(h, "entramado");
             if (entramado != null)
@@ -422,8 +422,10 @@ namespace TheLastBeat.EditorTools.Kit
         /// <summary>
         /// Puerta o ventana: marco que sobresale 3 cm, hoja o vidrio 2 cm por detrás del marco, parteluz en las ventanas,
         /// dos tablas cruzadas en las tapiadas y refuerzo en X en las puertas que lo piden. 'u' es el centro.
+        /// Si la abertura baja hasta el zócalo (que sobresale 3 cm del muro), todo va 3,5 cm más afuera: si no, la hoja
+        /// queda detrás de las piedras, la cruz por delante y el marco en el mismo plano que el zócalo (parpadea).
         /// </summary>
-        private static void Opening(KitGeo g, Face f, Dictionary<string, object> it, bool boardAll, List<Rect> rects)
+        private static void Opening(KitGeo g, Face f, Dictionary<string, object> it, bool boardAll, List<Rect> rects, float plinth = 0f)
         {
             string tipo = S(it, "tipo");
             bool door = tipo.StartsWith("puerta");
@@ -432,15 +434,16 @@ namespace TheLastBeat.EditorTools.Kit
             Material frame = M("marco");
             float u0 = u - w / 2f, u1 = u + w / 2f;
             rects.Add(Rect.MinMaxRect(u0 - fr, door ? v : v - fr, u1 + fr, v + ht + fr));
+            float o = (door ? v : v - fr) < plinth ? 0.035f : 0f;
 
-            FaceBox(g, frame, f, u0 - fr, u0, v, v + ht + fr, 0.005f, 0.05f);
-            FaceBox(g, frame, f, u1, u1 + fr, v, v + ht + fr, 0.005f, 0.05f);
-            FaceBox(g, frame, f, u0 - fr, u1 + fr, v + ht, v + ht + fr, 0.005f, 0.05f);
-            if (!door) FaceBox(g, frame, f, u0 - fr, u1 + fr, v - fr, v, 0.005f, 0.05f);
+            FaceBox(g, frame, f, u0 - fr, u0, v, v + ht + fr, 0.005f + o, 0.05f);
+            FaceBox(g, frame, f, u1, u1 + fr, v, v + ht + fr, 0.005f + o, 0.05f);
+            FaceBox(g, frame, f, u0 - fr, u1 + fr, v + ht, v + ht + fr, 0.005f + o, 0.05f);
+            if (!door) FaceBox(g, frame, f, u0 - fr, u1 + fr, v - fr, v, 0.005f + o, 0.05f);
 
             bool boarded = boardAll || B(it, "tapiada");
-            FaceQuad(g, door || boarded ? M("puerta") : M("vidrio"), f, u0, u1, v, v + ht, 0.01f);
-            if (door && B(it, "doble")) FaceBox(g, frame, f, u - 0.03f, u + 0.03f, v, v + ht, 0.015f, 0.02f);
+            FaceQuad(g, door || boarded ? M("puerta") : M("vidrio"), f, u0, u1, v, v + ht, 0.01f + o);
+            if (door && B(it, "doble")) FaceBox(g, frame, f, u - 0.03f, u + 0.03f, v, v + ht, 0.015f + o, 0.02f);
             if (door && B(it, "refuerzo_en_X"))
             {
                 int leaves = B(it, "doble") ? 2 : 1;
@@ -448,20 +451,20 @@ namespace TheLastBeat.EditorTools.Kit
                 for (int k = 0; k < leaves; k++)
                 {
                     float a0 = u0 + lw * k + 0.08f, a1 = u0 + lw * (k + 1) - 0.08f;
-                    g.Beam(frame, f.P(a0, v + 0.08f, 0.025f), f.P(a1, v + ht - 0.08f, 0.025f), 0.14f, 0.03f, f.normal);
-                    g.Beam(frame, f.P(a1, v + 0.08f, 0.025f), f.P(a0, v + ht - 0.08f, 0.025f), 0.14f, 0.03f, f.normal);
+                    g.Beam(frame, f.P(a0, v + 0.08f, 0.025f + o), f.P(a1, v + ht - 0.08f, 0.025f + o), 0.14f, 0.03f, f.normal);
+                    g.Beam(frame, f.P(a1, v + 0.08f, 0.025f + o), f.P(a0, v + ht - 0.08f, 0.025f + o), 0.14f, 0.03f, f.normal);
                 }
             }
             if (!door && !boarded)
             {
-                FaceBox(g, frame, f, u - 0.03f, u + 0.03f, v, v + ht, 0.015f, 0.03f);
-                FaceBox(g, frame, f, u0, u1, v + ht / 2f - 0.03f, v + ht / 2f + 0.03f, 0.015f, 0.03f);
+                FaceBox(g, frame, f, u - 0.03f, u + 0.03f, v, v + ht, 0.015f + o, 0.03f);
+                FaceBox(g, frame, f, u0, u1, v + ht / 2f - 0.03f, v + ht / 2f + 0.03f, 0.015f + o, 0.03f);
             }
             if (boarded)
             {
                 Material tabla = M("madera_tablones");
-                g.Beam(tabla, f.P(u0 - 0.05f, v + 0.1f, 0.035f), f.P(u1 + 0.05f, v + ht - 0.1f, 0.035f), 0.2f, 0.04f, f.normal);
-                g.Beam(tabla, f.P(u1 + 0.05f, v + 0.1f, 0.04f), f.P(u0 - 0.05f, v + ht - 0.1f, 0.04f), 0.2f, 0.04f, f.normal);
+                g.Beam(tabla, f.P(u0 - 0.05f, v + 0.1f, 0.035f + o), f.P(u1 + 0.05f, v + ht - 0.1f, 0.035f + o), 0.2f, 0.04f, f.normal);
+                g.Beam(tabla, f.P(u1 + 0.05f, v + 0.1f, 0.04f + o), f.P(u0 - 0.05f, v + ht - 0.1f, 0.04f + o), 0.2f, 0.04f, f.normal);
             }
         }
 
