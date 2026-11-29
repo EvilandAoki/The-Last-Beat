@@ -5,7 +5,7 @@ grabaciones de terceros (ver `CREDITS.md`).
 
 | Script | Tarea | Genera |
 |---|---|---|
-| `musica.py` | #29, #30 | `Assets/_Project/Audio/Music/`: canción de la bardo, música de combate por capas y ambiente del pueblo |
+| `musica.py` | #29, #30, #61 | `Assets/_Project/Audio/Music/`: canción de la bardo, música de combate por capas, ambiente del pueblo, música del jefe y tema del pueblo liberado |
 | `sfx.py` | #31 | `Assets/_Project/Audio/SFX/`: golpes, impactos, habilidades, daño, muerte del soldado y canción interrumpida |
 | `chiptune.py` | — | Sintetizador de 8 bits compartido (pulso, triángulo, ruido LFSR, envolventes y filtros) |
 
@@ -33,6 +33,11 @@ es un bucle exacto: el final empalma con el principio.
 | `Combate_Base.ogg`, `_Percusion`, `_Melodia` | Música de combate por capas |
 | `Combate_Completa.ogg` | Las tres capas de combate juntas (referencia para escuchar) |
 | `Ambiente_Pueblo.ogg` | Pueblo en silencio: viento y pasos lejanos (48 s, bucle) |
+| `Jefe.ogg` | El teniente (#61): batería más densa, bajo en semicorcheas, golpes de acorde saturados en 3+3+2, la melodía de combate una octava abajo y la campana del ayuntamiento cada dos compases |
+| `Pueblo_Liberado.ogg` | El final (#61), la versión más completa: la canción de la bardo entera, una segunda voz una tercera abajo (el pueblo canta con ella), colchón de acordes y campanas de fiesta |
+
+`Jefe.ogg` y `Pueblo_Liberado.ogg` son temas enteros (no capas), con las mismas reglas: arrancan junto a las capas y
+se cruzan con ellas. Su RMS es el de la pelea (combate + bardo) más 1 dB y 1,5 dB, con pico máximo en −1 dBFS.
 
 **Niveles:** las 7 capas (4 de la bardo y 3 de combate) tienen una sola ganancia común. Sonando todas a volumen 1 al
 mismo tiempo, el pico queda en −1 dBFS: ninguna combinación satura.
@@ -51,6 +56,10 @@ Sugerencia; quien integra decide:
      campo `Interrupt Clip` de `SongInterruptFeedback` en `Bardo.prefab`.
    - `Recovering`: vuelven con un fundido de la duración de la recuperación (`recoveryDuration`, 3 s por defecto).
 4. Fuera de combate: `Ambiente_Pueblo` en su propio grupo del AudioMixer.
+5. Jefe y final (#65, ya integrado en `MusicLayerController`): `Jefe` arranca con las capas en silencio y sube cuando
+   empieza la arena del teniente, en lugar de las capas de combate (la bardo sigue encima); con
+   `Nivel1Director.FinaleStarted` sube `Pueblo_Liberado` en 3 s y todo lo demás baja. Silencio al llegar, música
+   completa al final.
 
 En la importación de Unity conviene **Load Type: Streaming** para la música y el ambiente.
 

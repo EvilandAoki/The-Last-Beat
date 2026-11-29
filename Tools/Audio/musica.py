@@ -6,6 +6,8 @@ Música de The Last Beat (tareas 29 y 30). Genera, en Assets/_Project/Audio/Musi
   Tarea 30, música de combate por capas y ambiente del pueblo:
     Combate_{Base,Percusion,Melodia}.ogg, Combate_Completa.ogg (las tres juntas, de referencia)
     Ambiente_Pueblo.ogg (viento y pasos lejanos)
+  Tarea 61, jefe y final:
+    Jefe.ogg (el teniente: el combate más pesado) y Pueblo_Liberado.ogg (el tema completo del final)
 
 Todo comparte tempo (120 BPM), tonalidad (La menor), acordes (Am F C G, un acorde por compás) y duración
 (16 compases = 32 s), así que cualquier combinación de capas suena a tempo y en armonía. Cada archivo es un
@@ -227,6 +229,124 @@ def combate_melodia(p):
     p.buf = eco(p.buf, 2 * MPP / SR, realim=0.4, mezcla=0.18)
 
 
+# ------------------------------------------------------------------------------------------- tarea 61: jefe y pueblo liberado
+BLANCAS = ["C", "D", "E", "F", "G", "A", "B"]          # La menor natural = las teclas blancas
+
+
+def diatonica(nota, grados):
+    """Mueve la nota `grados` pasos dentro de La menor natural (2 = una tercera arriba, -2 = una tercera abajo)."""
+    i = int(nota[-1]) * 7 + BLANCAS.index(nota[:-1]) + grados
+    return BLANCAS[i % 7] + str(i // 7)
+
+
+def octava(nota, k):
+    return nota[:-1] + str(int(nota[-1]) + k)
+
+
+def campanada(nota, segundos=2.4):
+    """Campana: parciales inarmónicos que se apagan a distinto ritmo (los agudos primero)."""
+    n = int(segundos * SR)
+    f = hz(midi(nota))
+    parciales = [(0.5, 0.35, 1.0), (1.0, 1.0, 0.8), (1.19, 0.45, 0.5), (1.5, 0.35, 0.45), (2.0, 0.5, 0.35),
+                 (2.74, 0.25, 0.2), (4.07, 0.12, 0.12)]
+    x = sum(a * seno(f * r, n) * decae(n, segundos * 0.3 * d) for r, a, d in parciales)
+    return x * (1 - decae(n, 0.002))                    # sin clic al empezar
+
+
+def golpe_acorde(a, pasos):
+    """Acorde de potencia (raíz, quinta y octava) en pulso ancho y saturado: el peso del teniente."""
+    m = midi(RAIZ[a] + ("3" if a == "C" else "2"))
+    n = int(pasos * MPP * 0.85)
+    env = adsr(n, a=0.002, d=0.12, s=0.55, r=0.03)
+    x = sum(pulso(hz(m + k), len(env), 0.5) for k in (0, 7, 12)) * env
+    return pasa_bajos(np.tanh(2.5 * x), 5000)
+
+
+GOLPES_33_2 = [(0, 3), (3, 3), (6, 2)]               # el 3+3+2 del dembow de la bardo, ahora en contra
+
+
+def jefe_percusion(p):
+    for c in range(COMPASES * 2):
+        base = c * 16
+        if c % 4 == 0:
+            p.poner(base, platillo(semilla=60 + c % 8), 0.6)
+        for s in (0, 4, 8, 12, 14):
+            p.poner(base + s, bombo(), 1.0)
+        for s in (4, 12):
+            p.poner(base + s, caja(semilla=70 + s), 1.0)
+        for s in (7, 15):
+            p.poner(base + s, caja(semilla=80 + s, tono=1.1), 0.3)         # notas fantasma
+        for s in range(16):
+            p.poner(base + s, charles(semilla=90 + s), 0.3 if s % 4 == 2 else 0.14)
+        if c % 4 == 3:                                                     # redoble de toms más largo
+            for s, nota in [(8, "A3"), (10, "F3"), (12, "D3"), (13, "D3"), (14, "A2"), (15, "A2")]:
+                p.poner(base + s, tom(nota), 0.85)
+
+
+def jefe_bajo(p):
+    """Semicorcheas de la raíz con saltos de octava y un filo de pulso fino en los acentos del 3+3+2."""
+    acentos = (0, 3, 6, 8, 11, 14)
+    for c in range(COMPASES * 2):
+        a = acorde(c)
+        r, r_oct = RAIZ[a] + "2", RAIZ[a] + "3"
+        for s in range(16):
+            p.poner(c * 16 + s, bajo_tri(r_oct if s % 4 == 2 else r, 1, legato=0.8), 1.0 if s in acentos else 0.6)
+        for s in acentos:
+            p.poner(c * 16 + s, voz_pulso(r_oct, 2, ancho=0.125, legato=0.6, sostenido=0.5), 0.3)
+
+
+def jefe_golpes(p):
+    for c in range(COMPASES * 2):
+        for s, dur in GOLPES_33_2:
+            p.poner(c * 16 + s, golpe_acorde(acorde(c), dur))
+
+
+def jefe_melodia(p):
+    """La melodía de combate una octava abajo, doblada arriba en pulso fino: la misma pelea, más oscura."""
+    for c in range(COMPASES * 2):
+        for s, nota, dur in MELODIA_COMBATE[c % COMPASES]:
+            vib = 0.3 if dur >= 4 else 0.0
+            p.poner(c * 16 + s, voz_pulso(octava(nota, -1), dur, ancho=0.25, vibrato=vib, sostenido=0.85))
+            p.poner(c * 16 + s, voz_pulso(nota, dur, ancho=0.125, vibrato=vib, sostenido=0.85), 0.35)
+    p.buf = eco(p.buf, 3 * MPP / SR, realim=0.35, mezcla=0.15)
+
+
+def jefe_campana(p):
+    """La campana del ayuntamiento, de donde sale el teniente: dobla cada dos compases."""
+    for c in range(0, COMPASES * 2, 2):
+        p.poner(c * 16, campanada(RAIZ[acorde(c)] + "3", 3.2))
+
+
+def pueblo_segunda(p):
+    """Segunda voz de la canción de la bardo, una tercera abajo: el pueblo canta con ella."""
+    for c in range(COMPASES * 2):
+        for s, nota, dur in MELODIA_BARDO[c % COMPASES]:
+            p.poner(c * 16 + s, voz_pulso(diatonica(nota, -2), dur, ancho=0.5, vibrato=0.2 if dur >= 4 else 0.0))
+    p.buf = eco(p.buf, 3 * MPP / SR, realim=0.4, mezcla=0.2)
+
+
+def pueblo_colchon(p):
+    """Colchón de acordes largos (pulso ancho con trémolo), como el de combate pero con las cuatro notas."""
+    for c in range(COMPASES * 2):
+        for nota in TONOS[acorde(c)][1:]:
+            n = 16 * MPP
+            env = adsr(n, a=0.12, d=0.3, s=0.7, r=0.2)
+            t = np.arange(len(env)) / SR
+            tremolo = 1 - 0.2 * (0.5 + 0.5 * np.sin(2 * np.pi * 2 * t))
+            p.poner(c * 16, pulso(hz(midi(nota)), len(env), 0.5) * env * tremolo, 0.15)
+
+
+def pueblo_campanas(p):
+    """Campanas de fiesta: un arpegio del acorde en cada tiempo, y en la segunda mitad también a contratiempo."""
+    for c in range(COMPASES * 2):
+        tonos = [octava(x, 2) for x in TONOS[acorde(c)]]
+        pasos = (0, 4, 8, 12) if (c % COMPASES) < COMPASES // 2 else (0, 4, 6, 8, 12, 14)
+        for k, s in enumerate(pasos):
+            p.poner(c * 16 + s, campanada(tonos[k % 4], 1.4), 1.0 if s % 8 == 0 else 0.6)
+        if c % 8 == 0:
+            p.poner(c * 16, platillo(semilla=100 + c % 16), 0.8)
+
+
 # ------------------------------------------------------------------------------------------- render por capas
 def render(capas, niveles_db, paneos):
     """Cada capa se renderiza dos ciclos seguidos y se toma el segundo, y se iguala en RMS a su nivel
@@ -307,6 +427,30 @@ def principal():
         mezcla = sum(capas.values()) * master
         guardar(os.path.join(salida, f"{prefijo}_Completa.ogg"), mezcla)
         print(f"{prefijo}: {N / SR:.1f} s, pico {db(pico(mezcla)):.1f} dBFS, RMS {db(np.sqrt(np.mean(mezcla ** 2))):.1f} dBFS")
+
+    # Tarea 61: temas enteros (no capas). Mismo tempo, acordes y duración, así que arrancan en sincronía con las capas
+    # y se pueden cruzar con ellas. Volumen: el RMS de lo que suena en la pelea (combate + bardo) más un poco, para
+    # que el jefe y el final se sientan más grandes sin saltar de golpe; el pico nunca pasa de -1 dBFS.
+    en_pelea = (sum(combate.values()) + bardo["Melodia"] + bardo["Laud"]) * master
+    rms_pelea = np.sqrt(np.mean(en_pelea ** 2))
+    jefe = render(
+        {"Percusion": jefe_percusion, "Bajo": jefe_bajo, "Golpes": jefe_golpes, "Melodia": jefe_melodia,
+         "Campana": jefe_campana},
+        {"Percusion": 0, "Bajo": -2, "Golpes": -7, "Melodia": -2, "Campana": -9},
+        {"Percusion": 0, "Bajo": 0, "Golpes": 0, "Melodia": 0.1, "Campana": -0.3})
+    pueblo = render(
+        {"Bateria": bardo_bateria, "Bajo": bardo_bajo, "Laud": bardo_laud, "Melodia": bardo_melodia,
+         "Segunda": pueblo_segunda, "Colchon": pueblo_colchon, "Campanas": pueblo_campanas},
+        {"Bateria": 0, "Bajo": -2, "Laud": -8, "Melodia": -2, "Segunda": -8, "Colchon": -11, "Campanas": -9},
+        {"Bateria": 0, "Bajo": 0, "Laud": 0.35, "Melodia": -0.15, "Segunda": 0.2, "Colchon": 0, "Campanas": -0.35})
+    for nombre, capas, extra_db in (("Jefe", jefe, 1.0), ("Pueblo_Liberado", pueblo, 1.5)):
+        x = sum(capas.values())
+        g = rms_pelea * 10 ** (extra_db / 20) / np.sqrt(np.mean(x ** 2))
+        g = min(g, 10 ** (-1 / 20) / pico(x))
+        x = x * g
+        guardar(os.path.join(salida, f"{nombre}.ogg"), x)
+        print(f"{nombre}: {N / SR:.1f} s, pico {db(pico(x)):.1f} dBFS, RMS {db(np.sqrt(np.mean(x ** 2))):.1f} dBFS"
+              f" (pelea {db(rms_pelea):.1f})")
 
     amb = ambiente_pueblo()
     guardar(os.path.join(salida, "Ambiente_Pueblo.ogg"), amb)
