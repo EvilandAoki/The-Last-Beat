@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using TheLastBeat.Combat;
 using UnityEngine;
 using UnityEngine.Pool;
 using UnityEngine.UI;
@@ -35,8 +36,30 @@ namespace TheLastBeat.Feedback
         private Coroutine loop;
         private ImpactSettings settings;
 
+        private static readonly Color HealColor = new Color(0.4f, 1f, 0.45f);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => instance = null;
+
+        // Las curaciones llegan por evento y pueden ocurrir antes del primer golpe, así que se escuchan desde el inicio.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void ListenHeals()
+        {
+            CombatEvents.Healed -= OnHealed;
+            CombatEvents.Healed += OnHealed;
+        }
+
+        private static void OnHealed(Health target, float amount)
+        {
+            ImpactSettings s = ImpactFeedback.Settings;
+            if (!s.showDamageNumbers || target == null) return;
+            Prepare(s);
+            instance.Add(target.transform.position + Vector3.up * 1.8f, amount, false);
+            Entry e = instance.active[instance.active.Count - 1];
+            e.color = HealColor;
+            e.text.color = HealColor;
+            e.text.text = "+" + e.text.text;
+        }
 
         internal static void Prepare(ImpactSettings settings)
         {

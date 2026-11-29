@@ -48,6 +48,12 @@ namespace TheLastBeat.Feedback
             if (Settings.showDamageNumbers) DamageNumberDisplay.Prepare(Settings);
         }
 
+        /// <summary>Solo el número de daño, sin pausa ni sacudida.</summary>
+        public static void Number(Vector3 point, float damage)
+        {
+            if (Settings.showDamageNumbers) DamageNumberDisplay.Show(point, damage, false, Settings);
+        }
+
         /// <summary>Un golpe conectó en un punto con cierto daño.</summary>
         public static void Hit(Vector3 point, float damage, ImpactKind kind)
         {

@@ -11,7 +11,8 @@ namespace TheLastBeat.Companions
     ///  - Singing (bool): SongBuff cantando. Con ella quieta y cantando toca el laúd (Sing).
     ///  - Hit (trigger): recibió daño y sigue viva.
     ///  - Die (trigger): murió. Al revivir (BardCompanion.Revive) el Animator se reinicia.
-    ///  - Attack (trigger): reservado; la bardo no ataca, pero el parámetro existe por el contrato de la tarea 28.
+    ///  - Attack (trigger): reservado por el contrato de la tarea 28. La Nota y las habilidades usan los triggers
+    ///    Note, BassDrop y DanceFloor en las capas "Ataque" y "Habilidades" (BardCombatSetup).
     /// No toca la lógica de la bardo: solo la escucha.
     /// </summary>
     [RequireComponent(typeof(BardCompanion))]
@@ -91,6 +92,7 @@ namespace TheLastBeat.Companions
         {
             dead = true;
             if (animator == null) return;
+            SetActionLayers(0f); // que ninguna habilidad a medias tape la animación de morir
             animator.SetBool(SingingHash, false);
             animator.SetFloat(SpeedHash, 0f);
             animator.SetTrigger(DieHash);
@@ -101,7 +103,14 @@ namespace TheLastBeat.Companions
             // Revive() deja a la bardo en Following: se vuelve a la pose inicial y se limpia lo que quedó pendiente.
             if (!dead || state == BardCompanion.CompanionState.Dead) return;
             dead = false;
-            if (animator != null) animator.Rebind();
+            if (animator == null) return;
+            animator.Rebind();
+            SetActionLayers(1f);
+        }
+
+        private void SetActionLayers(float weight)
+        {
+            for (int i = 1; i < animator.layerCount; i++) animator.SetLayerWeight(i, weight);
         }
     }
 }

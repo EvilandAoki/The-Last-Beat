@@ -62,6 +62,9 @@ namespace TheLastBeat.EditorTools
             AnimatorController controller = SetupController();
             if (controller == null) return;
             SetupPrefab(controller);
+            // Rehacer el controller quita los triggers del combate: se vuelve a instalar si ya estaba.
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath).GetComponent<BardBasicAttack>() != null)
+                BardCombatSetup.InstallBard();
             Debug.Log("[BardModelSetup] Listo. Abre Test_Combo y dale Play: la bardo corre, toca el laúd al cantar y reacciona a golpes (O en SongDebugHud).");
         }
 
@@ -185,7 +188,7 @@ namespace TheLastBeat.EditorTools
             controller.AddParameter("Singing", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger); // reservado (tarea 28): la bardo no ataca
+            controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger); // reservado (tarea 28): el combate usa Note, BassDrop y DanceFloor
 
             AnimatorState Add(string name, Vector3 position)
             {

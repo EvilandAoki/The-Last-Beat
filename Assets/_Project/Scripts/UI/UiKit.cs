@@ -228,6 +228,7 @@ namespace TheLastBeat.UI
 
             UiTheme theme = UiTheme.Current;
             if (theme != null) StyleButton(button, theme.buttonNormal, theme.buttonHover, null, 40);
+            button.gameObject.AddComponent<ButtonSfx>();
             return button;
         }
 

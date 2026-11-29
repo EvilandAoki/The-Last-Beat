@@ -24,4 +24,6 @@ MonoBehaviour:
   stone: {r: 0.78, g: 0.706, b: 0.561, a: 1}
   darkWood: {r: 0.118, g: 0.071, b: 0.031, a: 1}
   outline: {r: 0.118, g: 0.071, b: 0.031, a: 1}
+  uiHover: {fileID: 8300000, guid: aefe0a99b107d8b4290af1e7b36a4725, type: 3}
+  uiClick: {fileID: 8300000, guid: ff812f7ef9ace1a4eb3209c1227a6fd7, type: 3}
   mixer: {fileID: 24100000, guid: 3978b9e73b845c641912a8612c4b9eca, type: 2}

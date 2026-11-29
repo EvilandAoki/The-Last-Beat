@@ -36,6 +36,9 @@ namespace TheLastBeat.Combat
         /// <summary>Golpe especial (tercer golpe del combo, explosión) para efectos más fuertes.</summary>
         public bool IsHeavy;
 
+        /// <summary>Golpe discreto (la Nota de la bardo): muestra su número sin pausa de impacto ni sacudida.</summary>
+        public bool Quiet;
+
         public static DamageInfo Create(float amount, GameObject source, Team sourceTeam,
                                         Vector3 hitPoint, Vector3 direction,
                                         float knockback = 0f, bool interrupts = true, bool isHeavy = false)

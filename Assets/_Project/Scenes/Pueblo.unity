@@ -3299,6 +3299,9 @@ MonoBehaviour:
   combatMelody: {fileID: 8300000, guid: 21b49a6c6c6bf440fb95fc3982d3af32, type: 3}
   bardMelody: {fileID: 8300000, guid: 7272b5ddf67b34f5a8302d4602ca1930, type: 3}
   bardLute: {fileID: 8300000, guid: e85f2a5b57ae64e39a13e3fce17d621e, type: 3}
+  bpm: 120
+  beatsPerBar: 4
+  tapeStopTime: 0.6
   volume: 0.8
   melodyBetweenWaves: 0
   fadeIn: 1.5
@@ -3391,6 +3394,65 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 81b3d7d53c7484e7aa6bc3424316963f, type: 3}
     - {fileID: 8300000, guid: 01be83415e7e648e3af56d06a3606534, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  bardNote:
+    clips:
+    - {fileID: 8300000, guid: d2edec06ae219f646bb0258163b2e76e, type: 3}
+    - {fileID: 8300000, guid: 31538feaa1932b94baf7920f79b42c64, type: 3}
+    - {fileID: 8300000, guid: 23352f3fbf37ef243b509cd46add3308, type: 3}
+    - {fileID: 8300000, guid: 1d920724e0c719848948a582dd388eae, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  noteImpact:
+    clips:
+    - {fileID: 8300000, guid: 72915c9172875d44da9b87ff0f2df5ea, type: 3}
+    - {fileID: 8300000, guid: 7be84a98e12a9934d87506af9058c842, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  bassCharge:
+    clips:
+    - {fileID: 8300000, guid: 81bff1da06b39d4458be22bb933aa577, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  bassBoom:
+    clips:
+    - {fileID: 8300000, guid: 4fa194f0094828e4a864f0a9156e5dd8, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  danceFloorOpen:
+    clips:
+    - {fileID: 8300000, guid: 0a40ebc00db676347a8d4f5d3976845d, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  danceFloorClose:
+    clips:
+    - {fileID: 8300000, guid: d9a1cba384f24df47b9f38ca59a79a41, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  healTick:
+    clips:
+    - {fileID: 8300000, guid: 4f98752b9241ac143ae0b1ca041f8c5a, type: 3}
+    volume: 0.6
+    pitchVariation: 0.05
+    minInterval: 0.05
+  bardHurt:
+    clips:
+    - {fileID: 8300000, guid: f57f3b06105dea34c93336c910255e24, type: 3}
+    - {fileID: 8300000, guid: 2be77c31e69c37040b8a60571805bc7e, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  bardDeath:
+    clips:
+    - {fileID: 8300000, guid: d992500c96cbe77419b1149082ff76e7, type: 3}
     volume: 1
     pitchVariation: 0.05
     minInterval: 0.05

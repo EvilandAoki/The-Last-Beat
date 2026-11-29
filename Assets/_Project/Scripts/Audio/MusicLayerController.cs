@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using TheLastBeat.Companions;
 using TheLastBeat.Level;
 using UnityEngine;
@@ -12,6 +14,9 @@ namespace TheLastBeat.Audio
     ///  - La base y la percusión de combate suenan todo el combate; la melodía de combate, solo mientras hay una horda.
     ///  - La melodía y el laúd de la bardo siguen a SongBuff.OnSongStateChanged: cantando = arriba; interrumpida = se
     ///    cortan al instante; recuperándose = vuelven con un fundido que dura lo que falta para que vuelva a cantar.
+    ///  - Al cortarse, una copia de las capas de la bardo se frena como una cinta (el tono baja hasta cero). Las capas
+    ///    reales solo se callan, así vuelven en sincronía con el combate.
+    ///  - Beat avisa de cada tiempo del compás para que los efectos latan con la música (BeatPulse).
     ///  - Victoria: todas las capas arriba. Derrota: todo se apaga en Defeat Fade segundos.
     /// Antes del combate no suena música (el pueblo en silencio: de eso se encarga AmbiencePlayer).
     /// Usa tiempo real porque la derrota congela el juego. Sale por el grupo Música del Audio Mixer.
@@ -39,6 +44,12 @@ namespace TheLastBeat.Audio
         [SerializeField] private AudioClip bardMelody;
         [SerializeField] private AudioClip bardLute;
 
+        [Header("Ritmo y corte")]
+        [SerializeField, Min(30f)] private float bpm = 120f;
+        [SerializeField, Min(1)] private int beatsPerBar = 4;
+        [Tooltip("Segundos que tarda en frenarse la canción de la bardo cuando un golpe la corta.")]
+        [SerializeField, Min(0.05f)] private float tapeStopTime = 0.6f;
+
         [Header("Mezcla")]
         [SerializeField, Range(0f, 1f)] private float volume = 0.8f;
         [Tooltip("Volumen de la melodía de combate entre una horda y la siguiente (0 = callada).")]
@@ -57,8 +68,13 @@ namespace TheLastBeat.Audio
         private bool started;
         private bool waveActive;
         private bool subscribed;
+        private double startDsp;
+        private long lastBeat = -1;
 
         public bool IsPlaying => started;
+
+        /// <summary>Un tiempo de la música. El número es el tiempo dentro del compás: 0 es el primero.</summary>
+        public event Action<int> Beat;
 
         private void Awake()
         {
@@ -115,6 +131,7 @@ namespace TheLastBeat.Audio
         private void Update()
         {
             if (!started) return;
+            TickBeat();
             float dt = Time.unscaledDeltaTime;
             for (int i = 0; i < layers.Length; i++)
             {
@@ -123,6 +140,56 @@ namespace TheLastBeat.Audio
                 layer.level = Mathf.MoveTowards(layer.level, layer.target, layer.speed * dt);
                 layer.source.volume = layer.level * volume;
             }
+        }
+
+        private void TickBeat()
+        {
+            double elapsed = AudioSettings.dspTime - startDsp;
+            if (elapsed < 0.0) return;
+            long beat = (long)(elapsed * bpm / 60.0);
+            if (beat == lastBeat) return;
+            lastBeat = beat;
+            Beat?.Invoke((int)(beat % beatsPerBar));
+        }
+
+        // ---------------------------------------------------------------- Corte como cinta
+
+        /// <summary>Copia lo que suena de una capa y frena la copia; la capa real se calla al instante.</summary>
+        private void TapeStop(Layer layer)
+        {
+            if (layer == null || layer.source == null || !layer.source.isPlaying || layer.level <= 0.01f) return;
+
+            var holder = new GameObject("Cinta_" + layer.source.clip.name);
+            holder.transform.SetParent(transform, false);
+            AudioSource copy = holder.AddComponent<AudioSource>();
+            copy.clip = layer.source.clip;
+            copy.outputAudioMixerGroup = layer.source.outputAudioMixerGroup;
+            copy.spatialBlend = 0f;
+            copy.dopplerLevel = 0f;
+            copy.priority = 0;
+            copy.volume = layer.source.volume;
+            copy.timeSamples = layer.source.timeSamples;
+            copy.Play();
+            StartCoroutine(SlowDown(copy));
+
+            layer.level = 0f;
+            layer.source.volume = 0f;
+        }
+
+        private IEnumerator SlowDown(AudioSource copy)
+        {
+            float startVolume = copy.volume;
+            float t = 0f;
+            while (t < tapeStopTime)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / tapeStopTime);
+                copy.pitch = Mathf.Max(0.02f, 1f - k);
+                copy.volume = startVolume * (1f - k * k);
+                yield return null;
+            }
+
+            Destroy(copy.gameObject);
         }
 
         // ---------------------------------------------------------------- Eventos
@@ -158,6 +225,12 @@ namespace TheLastBeat.Audio
         private void HandleSongState(SongState state)
         {
             if (!started) return;
+            if (state == SongState.Interrupted)
+            {
+                TapeStop(bardMelodyLayer);
+                TapeStop(luteLayer);
+            }
+
             ApplySong(state);
         }
 
@@ -170,6 +243,8 @@ namespace TheLastBeat.Audio
 
             // Todas a la vez, en el mismo instante del reloj de audio: así quedan alineadas para siempre.
             double startAt = AudioSettings.dspTime + 0.1;
+            startDsp = startAt;
+            lastBeat = -1;
             for (int i = 0; i < layers.Length; i++)
             {
                 Layer layer = layers[i];

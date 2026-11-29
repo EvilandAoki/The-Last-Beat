@@ -2,6 +2,7 @@ using System.Collections;
 using TheLastBeat.Abilities;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Enemies;
 using TheLastBeat.Player;
 using UnityEngine;
@@ -16,6 +17,8 @@ namespace TheLastBeat.Audio
     ///  - Giro, su explosión al terminar y Embestida (AbilityCaster.Cast). La explosión no tiene evento propio: suena
     ///    spinDuration + explosionDelay segundos después del Giro, con los valores del asset de la habilidad.
     ///  - Daño al caballero (Health.Damaged) y canción interrumpida (SongBuff.OnInterrupted, también con golpes repetidos).
+    ///  - Bardo: la Nota (al salir y al acertar), el Golpe de bajo (carga y golpe), la Pista de baile (al abrirse y
+    ///    cerrarse), cada curación, y su daño y su muerte.
     /// Todo pasa por SfxPlayer, con variantes y variación de tono. Va en el objeto Audio de la escena.
     /// </summary>
     public class GameSfx : MonoBehaviour
@@ -41,12 +44,25 @@ namespace TheLastBeat.Audio
 
         [Header("Bardo")]
         [SerializeField] private SfxCue songInterrupted = new SfxCue();
+        [SerializeField] private SfxCue bardNote = new SfxCue();
+        [SerializeField] private SfxCue noteImpact = new SfxCue();
+        [SerializeField] private SfxCue bassCharge = new SfxCue();
+        [SerializeField] private SfxCue bassBoom = new SfxCue();
+        [SerializeField] private SfxCue danceFloorOpen = new SfxCue();
+        [SerializeField] private SfxCue danceFloorClose = new SfxCue();
+        [SerializeField] private SfxCue healTick = new SfxCue { volume = 0.6f };
+        [SerializeField] private SfxCue bardHurt = new SfxCue();
+        [SerializeField] private SfxCue bardDeath = new SfxCue();
 
         private PlayerCombat combat;
         private AbilityCaster caster;
         private Health knightHealth;
         private SongBuff song;
         private Coroutine pendingExplosion;
+        private Health bardHealth;
+        private BardBasicAttack bardAttack;
+        private BassDropAbility bassDrop;
+        private DanceFloorAbility danceFloor;
 
         private void Awake()
         {
@@ -59,9 +75,17 @@ namespace TheLastBeat.Audio
                 knightHealth = knight.GetComponent<Health>();
             }
 
-            if (bard != null) song = bard.GetComponent<SongBuff>();
+            if (bard != null)
+            {
+                song = bard.GetComponent<SongBuff>();
+                bardHealth = bard.GetComponent<Health>();
+                bardAttack = bard.GetComponent<BardBasicAttack>();
+                bassDrop = bard.GetComponent<BassDropAbility>();
+                danceFloor = bard.GetComponent<DanceFloorAbility>();
+            }
 
-            SfxCue[] all = { comboLight, comboHeavy, spin, spinExplosion, charge, knightHurt, impactLight, impactHeavy, soldierDeath, songInterrupted };
+            SfxCue[] all = { comboLight, comboHeavy, spin, spinExplosion, charge, knightHurt, impactLight, impactHeavy, soldierDeath, songInterrupted,
+                bardNote, noteImpact, bassCharge, bassBoom, danceFloorOpen, danceFloorClose, healTick, bardHurt, bardDeath };
             for (int i = 0; i < all.Length; i++) all[i].Preload();
         }
 
@@ -71,6 +95,26 @@ namespace TheLastBeat.Audio
             if (caster != null) caster.Cast += HandleCast;
             if (knightHealth != null) knightHealth.Damaged += HandleKnightDamaged;
             if (song != null) song.OnInterrupted += HandleSongInterrupted;
+            if (bardHealth != null)
+            {
+                bardHealth.Damaged += HandleBardDamaged;
+                bardHealth.Died += HandleBardDied;
+            }
+
+            if (bardAttack != null) bardAttack.Fired += HandleNoteFired;
+            if (bassDrop != null)
+            {
+                bassDrop.Started += HandleBassStarted;
+                bassDrop.Dropped += HandleBassDropped;
+            }
+
+            if (danceFloor != null)
+            {
+                danceFloor.Opened += HandleFloorOpened;
+                danceFloor.Closed += HandleFloorClosed;
+            }
+
+            CombatEvents.Healed += HandleHealed;
             EnemySoldier.AnyDamaged += HandleEnemyDamaged;
             EnemySoldier.AnyDied += HandleEnemyDied;
         }
@@ -81,6 +125,26 @@ namespace TheLastBeat.Audio
             if (caster != null) caster.Cast -= HandleCast;
             if (knightHealth != null) knightHealth.Damaged -= HandleKnightDamaged;
             if (song != null) song.OnInterrupted -= HandleSongInterrupted;
+            if (bardHealth != null)
+            {
+                bardHealth.Damaged -= HandleBardDamaged;
+                bardHealth.Died -= HandleBardDied;
+            }
+
+            if (bardAttack != null) bardAttack.Fired -= HandleNoteFired;
+            if (bassDrop != null)
+            {
+                bassDrop.Started -= HandleBassStarted;
+                bassDrop.Dropped -= HandleBassDropped;
+            }
+
+            if (danceFloor != null)
+            {
+                danceFloor.Opened -= HandleFloorOpened;
+                danceFloor.Closed -= HandleFloorClosed;
+            }
+
+            CombatEvents.Healed -= HandleHealed;
             EnemySoldier.AnyDamaged -= HandleEnemyDamaged;
             EnemySoldier.AnyDied -= HandleEnemyDied;
             pendingExplosion = null;
@@ -110,8 +174,17 @@ namespace TheLastBeat.Audio
         }
 
         private void HandleKnightDamaged(Health health, DamageInfo info) => SfxPlayer.Play(knightHurt);
-        private void HandleEnemyDamaged(EnemySoldier soldier, DamageInfo info) => SfxPlayer.Play(info.IsHeavy ? impactHeavy : impactLight);
+        private void HandleEnemyDamaged(EnemySoldier soldier, DamageInfo info) =>
+            SfxPlayer.Play(info.Quiet ? noteImpact : info.IsHeavy ? impactHeavy : impactLight);
         private void HandleEnemyDied(EnemySoldier soldier) => SfxPlayer.Play(soldierDeath);
         private void HandleSongInterrupted(bool restarted) => SfxPlayer.Play(songInterrupted);
+        private void HandleBardDamaged(Health health, DamageInfo info) => SfxPlayer.Play(bardHurt);
+        private void HandleBardDied(Health health, DamageInfo info) => SfxPlayer.Play(bardDeath);
+        private void HandleNoteFired(Vector3 origin, Vector3 direction, float range, float speed) => SfxPlayer.Play(bardNote);
+        private void HandleBassStarted(BardAbility ability) => SfxPlayer.Play(bassCharge);
+        private void HandleBassDropped(Vector3 center, float radius) => SfxPlayer.Play(bassBoom);
+        private void HandleFloorOpened(Vector3 center, float radius, float seconds) => SfxPlayer.Play(danceFloorOpen);
+        private void HandleFloorClosed() => SfxPlayer.Play(danceFloorClose);
+        private void HandleHealed(Health target, float amount) => SfxPlayer.Play(healTick);
     }
 }

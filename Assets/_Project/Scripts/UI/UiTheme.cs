@@ -41,6 +41,10 @@ namespace TheLastBeat.UI
         public Color outline = new Color(0.118f, 0.071f, 0.031f);
 
         [Header("Audio")]
+        [Tooltip("Sonido al pasar por un botón o seleccionarlo (Audio/SFX/UI_Hover.wav).")]
+        public AudioClip uiHover;
+        [Tooltip("Sonido al pulsar un botón (Audio/SFX/UI_Click.wav).")]
+        public AudioClip uiClick;
         [Tooltip("MainMixer con los parámetros VolMaster, VolMusica, VolEfectos y VolAmbiente expuestos.")]
         public AudioMixer mixer;
 

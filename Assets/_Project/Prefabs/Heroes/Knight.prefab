@@ -18,6 +18,8 @@ GameObject:
   - component: {fileID: 6657648185946256521}
   - component: {fileID: 9102391453387266590}
   - component: {fileID: 692045524125256358}
+  - component: {fileID: 7795488136700798749}
+  - component: {fileID: 6857095057031534736}
   m_Layer: 6
   m_Name: Knight
   m_TagString: Untagged
@@ -252,6 +254,46 @@ MonoBehaviour:
   startHeight: 2.4
   rise: 1
   fontSize: 30
+--- !u!114 &7795488136700798749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1138230949336321400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9ea58cbad95d7446ad7fc08460aa741, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Feedback.HitFlash
+  renderers: []
+  flashColor: {r: 1, g: 0.2, b: 0.2, a: 1}
+  brightness: 1.5
+  duration: 0.08
+--- !u!114 &6857095057031534736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1138230949336321400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9eda53462f13f5448a5b287e2d4c6b1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Audio.Footsteps
+  steps:
+    clips:
+    - {fileID: 8300000, guid: 6d0850a365e0508428dec32b26c0a3a2, type: 3}
+    - {fileID: 8300000, guid: 5fac39833c54ed54ca5b6e2503ccc66d, type: 3}
+    - {fileID: 8300000, guid: f5f82a6d2fd21024f84eaa163c252b1b, type: 3}
+    - {fileID: 8300000, guid: 8814503231182fe42ab961a575a0c3c1, type: 3}
+    volume: 0.4
+    pitchVariation: 0.08
+    minInterval: 0.12
+  stride: 1.5
+  minSpeed: 1
+  maxSpeed: 12
 --- !u!1 &2670568548348616413
 GameObject:
   m_ObjectHideFlags: 0
