@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Pista de baile
   description: "Proyecta en el piso una pista de luces. Los aliados que est\xE1n
     dentro se curan poco a poco."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 0b160d1b2b9e443882282a252e8f7d28, type: 3}
   cooldown: 16
   damage: 0
   radius: 3.5
