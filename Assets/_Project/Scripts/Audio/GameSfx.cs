@@ -1,9 +1,11 @@
 using System.Collections;
 using TheLastBeat.Abilities;
+using TheLastBeat.Buffs;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Enemies;
+using TheLastBeat.Level;
 using TheLastBeat.Player;
 using UnityEngine;
 
@@ -19,6 +21,9 @@ namespace TheLastBeat.Audio
     ///  - Daño al caballero (Health.Damaged) y canción interrumpida (SongBuff.OnInterrupted, también con golpes repetidos).
     ///  - Bardo: la Nota (al salir y al acertar), el Golpe de bajo (carga y golpe), la Pista de baile (al abrirse y
     ///    cerrarse), cada curación, y su daño y su muerte.
+    ///  - Caballero, además: muerte, esquiva, potenciación que entra y sale, y habilidad lista.
+    ///  - Soldados: aparecen, preparan el golpe y lo lanzan.
+    ///  - Nivel: empieza una horda, horda superada, victoria y derrota.
     /// Todo pasa por SfxPlayer, con variantes y variación de tono. Va en el objeto Audio de la escena.
     /// </summary>
     public class GameSfx : MonoBehaviour
@@ -54,6 +59,28 @@ namespace TheLastBeat.Audio
         [SerializeField] private SfxCue bardHurt = new SfxCue();
         [SerializeField] private SfxCue bardDeath = new SfxCue();
 
+        [Header("Caballero: estado")]
+        [SerializeField] private SfxCue knightDeath = new SfxCue { pitchVariation = 0f };
+        [SerializeField] private SfxCue dodge = new SfxCue { pitchVariation = 0.06f };
+        [SerializeField] private SfxCue buffOn = new SfxCue { pitchVariation = 0f, minInterval = 0.5f };
+        [SerializeField] private SfxCue buffOff = new SfxCue { pitchVariation = 0f, minInterval = 0.5f };
+        [SerializeField] private SfxCue abilityReady = new SfxCue { pitchVariation = 0f };
+
+        [Header("Soldados")]
+        [SerializeField] private SfxCue soldierSpawn = new SfxCue { volume = 0.7f, pitchVariation = 0.08f, minInterval = 0.1f };
+        [SerializeField] private SfxCue soldierWindup = new SfxCue { volume = 0.7f, pitchVariation = 0.08f, minInterval = 0.12f };
+        [SerializeField] private SfxCue soldierSwing = new SfxCue { volume = 0.7f, pitchVariation = 0.08f, minInterval = 0.08f };
+
+        [Header("Nivel")]
+        [SerializeField] private SfxCue waveStart = new SfxCue { pitchVariation = 0f };
+        [SerializeField] private SfxCue waveCleared = new SfxCue { pitchVariation = 0f };
+        [SerializeField] private SfxCue victory = new SfxCue { pitchVariation = 0f };
+        [SerializeField] private SfxCue defeat = new SfxCue { pitchVariation = 0f };
+
+        private BuffReceiver knightBuffs;
+        private KnightAutoDodge knightDodge;
+        private LevelFlow flow;
+        private WaveSpawner spawner;
         private PlayerCombat combat;
         private AbilityCaster caster;
         private Health knightHealth;
@@ -73,7 +100,13 @@ namespace TheLastBeat.Audio
                 combat = knight.GetComponent<PlayerCombat>();
                 caster = knight.GetComponent<AbilityCaster>();
                 knightHealth = knight.GetComponent<Health>();
+                knightBuffs = knight.GetComponent<BuffReceiver>();
+                knightDodge = knight.GetComponent<KnightAutoDodge>();
             }
+
+            flow = FindFirstObjectByType<LevelFlow>();
+            spawner = flow != null ? flow.Spawner : null;
+            if (spawner == null) spawner = FindFirstObjectByType<WaveSpawner>();
 
             if (bard != null)
             {
@@ -85,7 +118,9 @@ namespace TheLastBeat.Audio
             }
 
             SfxCue[] all = { comboLight, comboHeavy, spin, spinExplosion, charge, knightHurt, impactLight, impactHeavy, soldierDeath, songInterrupted,
-                bardNote, noteImpact, bassCharge, bassBoom, danceFloorOpen, danceFloorClose, healTick, bardHurt, bardDeath };
+                bardNote, noteImpact, bassCharge, bassBoom, danceFloorOpen, danceFloorClose, healTick, bardHurt, bardDeath,
+                knightDeath, dodge, buffOn, buffOff, abilityReady, soldierSpawn, soldierWindup, soldierSwing,
+                waveStart, waveCleared, victory, defeat };
             for (int i = 0; i < all.Length; i++) all[i].Preload();
         }
 
@@ -114,6 +149,20 @@ namespace TheLastBeat.Audio
                 danceFloor.Closed += HandleFloorClosed;
             }
 
+            if (knightHealth != null) knightHealth.Died += HandleKnightDied;
+            if (knightDodge != null) knightDodge.Dodged += HandleDodged;
+            if (knightBuffs != null) knightBuffs.BuffChanged += HandleBuffChanged;
+            if (caster != null) caster.CooldownFinished += HandleAbilityReady;
+            if (spawner != null)
+            {
+                spawner.OnWaveStarted += HandleWaveStarted;
+                spawner.OnWaveCleared += HandleWaveCleared;
+            }
+
+            if (flow != null) flow.StateChanged += HandleLevelState;
+            EnemySoldier.AnySpawned += HandleEnemySpawned;
+            EnemySoldier.AnyWindup += HandleEnemyWindup;
+            EnemySoldier.AnySwing += HandleEnemySwing;
             CombatEvents.Healed += HandleHealed;
             EnemySoldier.AnyDamaged += HandleEnemyDamaged;
             EnemySoldier.AnyDied += HandleEnemyDied;
@@ -144,6 +193,20 @@ namespace TheLastBeat.Audio
                 danceFloor.Closed -= HandleFloorClosed;
             }
 
+            if (knightHealth != null) knightHealth.Died -= HandleKnightDied;
+            if (knightDodge != null) knightDodge.Dodged -= HandleDodged;
+            if (knightBuffs != null) knightBuffs.BuffChanged -= HandleBuffChanged;
+            if (caster != null) caster.CooldownFinished -= HandleAbilityReady;
+            if (spawner != null)
+            {
+                spawner.OnWaveStarted -= HandleWaveStarted;
+                spawner.OnWaveCleared -= HandleWaveCleared;
+            }
+
+            if (flow != null) flow.StateChanged -= HandleLevelState;
+            EnemySoldier.AnySpawned -= HandleEnemySpawned;
+            EnemySoldier.AnyWindup -= HandleEnemyWindup;
+            EnemySoldier.AnySwing -= HandleEnemySwing;
             CombatEvents.Healed -= HandleHealed;
             EnemySoldier.AnyDamaged -= HandleEnemyDamaged;
             EnemySoldier.AnyDied -= HandleEnemyDied;
@@ -173,12 +236,40 @@ namespace TheLastBeat.Audio
             if (knightHealth == null || !knightHealth.IsDead) SfxPlayer.Play(spinExplosion);
         }
 
-        private void HandleKnightDamaged(Health health, DamageInfo info) => SfxPlayer.Play(knightHurt);
+        // En el golpe mortal suena solo la muerte.
+        private void HandleKnightDamaged(Health health, DamageInfo info)
+        {
+            if (health.CurrentHealth > 0f) SfxPlayer.Play(knightHurt);
+        }
+
+        private void HandleKnightDied(Health health, DamageInfo info) => SfxPlayer.Play(knightDeath);
+        private void HandleDodged(DamageInfo info) => SfxPlayer.Play(dodge);
+        private void HandleBuffChanged(bool buffed) => SfxPlayer.Play(buffed ? buffOn : buffOff);
+        private void HandleAbilityReady(int slot) => SfxPlayer.Play(abilityReady);
+        private void HandleEnemySpawned(EnemySoldier soldier) => SfxPlayer.Play(soldierSpawn);
+        private void HandleEnemyWindup(EnemySoldier soldier) => SfxPlayer.Play(soldierWindup);
+        private void HandleEnemySwing(EnemySoldier soldier) => SfxPlayer.Play(soldierSwing);
+        private void HandleWaveStarted(int index, Wave wave) => SfxPlayer.Play(waveStart);
+
+        // La última horda no suena como "superada": enseguida llega la victoria.
+        private void HandleWaveCleared(int index)
+        {
+            if (index < spawner.WaveCount - 1) SfxPlayer.Play(waveCleared);
+        }
+
+        private void HandleLevelState(GameState state)
+        {
+            if (state == GameState.Victory) SfxPlayer.Play(victory);
+            else if (state == GameState.Defeat) SfxPlayer.Play(defeat);
+        }
         private void HandleEnemyDamaged(EnemySoldier soldier, DamageInfo info) =>
             SfxPlayer.Play(info.Quiet ? noteImpact : info.IsHeavy ? impactHeavy : impactLight);
         private void HandleEnemyDied(EnemySoldier soldier) => SfxPlayer.Play(soldierDeath);
         private void HandleSongInterrupted(bool restarted) => SfxPlayer.Play(songInterrupted);
-        private void HandleBardDamaged(Health health, DamageInfo info) => SfxPlayer.Play(bardHurt);
+        private void HandleBardDamaged(Health health, DamageInfo info)
+        {
+            if (health.CurrentHealth > 0f) SfxPlayer.Play(bardHurt);
+        }
         private void HandleBardDied(Health health, DamageInfo info) => SfxPlayer.Play(bardDeath);
         private void HandleNoteFired(Vector3 origin, Vector3 direction, float range, float speed) => SfxPlayer.Play(bardNote);
         private void HandleBassStarted(BardAbility ability) => SfxPlayer.Play(bassCharge);

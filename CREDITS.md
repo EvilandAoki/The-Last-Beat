@@ -10,7 +10,7 @@ terceros. Salvo los de la última fila de la tabla, están sintetizados por cód
 | `Assets/_Project/Audio/Music/Bardo_Cancion_*.ogg` | #29 | Equipo The Last Beat (línea C) | Original del proyecto |
 | `Assets/_Project/Audio/Music/Combate_*.ogg`, `Ambiente_Pueblo.ogg` | #30 | Equipo The Last Beat (línea C) | Original del proyecto |
 | `Assets/_Project/Audio/SFX/*.wav` | #31 | Equipo The Last Beat (línea C) | Original del proyecto |
-| `Assets/_Project/Audio/SFX/Bard_*`, `Hit_Note_*`, `BassDrop_*`, `DanceFloor_*`, `Heal_Tick`, `Footstep_*`, `UI_*` (`.wav`) | #31, #32 | Kevin Aristizabal (repositorio `kev405/The-Last-Beat`), sintetizados por código con ayuda de Claude (Anthropic) | Original del proyecto |
+| `Assets/_Project/Audio/SFX/Bard_*`, `Hit_Note_*`, `BassDrop_*`, `DanceFloor_*`, `Heal_Tick`, `Footstep_*`, `UI_*`, `Ability_Ready`, `Buff_*`, `Dodge`, `Knight_Death`, `Soldier_*`, `Wave_*`, `Victory`, `Defeat` (`.wav`) | #31, #32 | Kevin Aristizabal (repositorio `kev405/The-Last-Beat`), sintetizados por código con ayuda de Claude (Anthropic) | Original del proyecto |
 
 ## Arte
 
@@ -20,6 +20,8 @@ terceros. Salvo los de la última fila de la tabla, están sintetizados por cód
 | `Assets/_Project/Art/Models/Caballero/Espadon.fbx` y `Espadon_Color.jpg` | #22 | Generado con Tripo3D (plan de pago) desde el concept art del espadón |
 | `Assets/_Project/Art/Models/Soldado/Soldado.fbx`, `Soldado_Color.jpg`, `Cimitarra.fbx` y `Cimitarra_Color.jpg` | #24 | Generados con Tripo3D (plan de pago) desde el concept art; esqueleto con el autorig de Mixamo (Adobe) |
 | Animaciones de la Nota, el Golpe de bajo y la Pista de baile (`Art/Models/Bard/Clips/`), y texturas de `VFX/Bard/` | #26, #33 | Originales del equipo (Kevin Aristizabal): animadas en Blender y generadas por código |
+| Materiales y texturas de `VFX/Knight/` | #33 | Originales del equipo (Kevin Aristizabal), generados por código |
+| Reacciones al golpe del caballero (`Art/Models/Hero/Clips/`) | #25 | Animaciones de Mixamo (Adobe), tomadas del repositorio de Kevin |
 | Animaciones del soldado | #27 | Las del caballero (`Hero.fbx`), por retargeting Humanoid |
 | Animaciones del caballero (`Art/Models/Hero/Hero.fbx`) | #8, #25 | Originales del equipo, generadas con `Tools/Blender/build_hero.py` |
 | `Assets/_Project/Art/UI/**`, `Assets/_Project/Art/Environment/Pueblo/**`, `docs/arte/portada_*` | Pack de arte | Originales del equipo, generados con `Tools/Art/*.py` a partir del concept art del equipo |

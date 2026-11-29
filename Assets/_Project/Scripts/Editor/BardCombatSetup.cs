@@ -35,6 +35,7 @@ namespace TheLastBeat.EditorTools
         private const string ThemePath = "Assets/_Project/Resources/UiTheme.asset";
         private const string SfxFolder = "Assets/_Project/Audio/SFX/";
 
+        private const string PlayLayer = "Tocar";           // lo sube BardAnimator mientras canta y se mueve
         private const string AttackLayer = "Ataque";        // los mismos nombres que lee BardActionMoments
         private const string AbilityLayer = "Habilidades";
         private const string RestState = "Sin accion";
@@ -99,32 +100,52 @@ namespace TheLastBeat.EditorTools
 
             // Las capas se rehacen en cada ejecución.
             for (int i = controller.layers.Length - 1; i > 0; i--)
-                if (controller.layers[i].name == AttackLayer || controller.layers[i].name == AbilityLayer)
+                if (controller.layers[i].name == PlayLayer || controller.layers[i].name == AttackLayer ||
+                    controller.layers[i].name == AbilityLayer)
                     controller.RemoveLayer(i);
 
-            AnimatorStateMachine attack = AddLayer(controller, AttackLayer, mask);
+            // Tocar mientras camina o huye: el mismo clip Sing de la capa base, solo en el tren superior. Va antes que
+            // las capas de ataque para que la Nota y las habilidades lo tapen.
+            Motion sing = controller.layers[0].stateMachine.states
+                .Where(s => s.state.name == "Sing").Select(s => s.state.motion).FirstOrDefault();
+            if (sing != null)
+            {
+                AnimatorStateMachine play = AddLayer(controller, PlayLayer, mask, 0f);
+                AnimatorState playing = play.AddState("Sing");
+                playing.motion = sing;
+                play.defaultState = playing;
+            }
+            else Debug.LogWarning($"[{Tag}] Bard.controller no tiene el estado Sing: no se crea la capa {PlayLayer}.");
+
+            AnimatorStateMachine attack = AddRestLayer(controller, AttackLayer, mask);
             AddAction(attack, "Note", note, NoteSpeed);
 
-            AnimatorStateMachine ability = AddLayer(controller, AbilityLayer, null);
+            AnimatorStateMachine ability = AddRestLayer(controller, AbilityLayer, null);
             AddAction(ability, "BassDrop", bassDrop, BassDropSpeed);
             AddAction(ability, "DanceFloor", danceFloor, DanceFloorSpeed);
 
             EditorUtility.SetDirty(controller);
         }
 
-        private static AnimatorStateMachine AddLayer(AnimatorController controller, string name, AvatarMask mask)
+        private static AnimatorStateMachine AddRestLayer(AnimatorController controller, string name, AvatarMask mask)
+        {
+            AnimatorStateMachine machine = AddLayer(controller, name, mask, 1f);
+            machine.defaultState = machine.AddState(RestState); // vacío: deja ver las capas de abajo
+            return machine;
+        }
+
+        private static AnimatorStateMachine AddLayer(AnimatorController controller, string name, AvatarMask mask, float weight)
         {
             var machine = new AnimatorStateMachine { name = name, hideFlags = HideFlags.HideInHierarchy };
             AssetDatabase.AddObjectToAsset(machine, controller);
             controller.AddLayer(new AnimatorControllerLayer
             {
                 name = name,
-                defaultWeight = 1f,
+                defaultWeight = weight,
                 blendingMode = AnimatorLayerBlendingMode.Override,
                 avatarMask = mask,
                 stateMachine = machine,
             });
-            machine.defaultState = machine.AddState(RestState); // vacío: deja ver las capas de abajo
             return machine;
         }
 

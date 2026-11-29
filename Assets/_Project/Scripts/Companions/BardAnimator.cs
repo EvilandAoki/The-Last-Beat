@@ -13,6 +13,8 @@ namespace TheLastBeat.Companions
     ///  - Die (trigger): murió. Al revivir (BardCompanion.Revive) el Animator se reinicia.
     ///  - Attack (trigger): reservado por el contrato de la tarea 28. La Nota y las habilidades usan los triggers
     ///    Note, BassDrop y DanceFloor en las capas "Ataque" y "Habilidades" (BardCombatSetup).
+    /// La capa "Tocar" (tren superior, la crea BardCombatSetup) sube mientras canta y se mueve: así sigue tocando
+    /// cuando huye. Quieta ya toca con el estado Sing de la capa base.
     /// No toca la lógica de la bardo: solo la escucha.
     /// </summary>
     [RequireComponent(typeof(BardCompanion))]
@@ -33,6 +35,8 @@ namespace TheLastBeat.Companions
         private NavMeshAgent agent;
         private SongBuff song;
         private bool dead;
+        private const string PlayLayer = "Tocar";
+        private const float PlayFade = 0.2f;
 
         private void Awake() => CacheReferences();
 
@@ -80,7 +84,13 @@ namespace TheLastBeat.Companions
 
             float speed = agent.enabled && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
             animator.SetFloat(SpeedHash, speed, speedDamping, Time.deltaTime);
-            animator.SetBool(SingingHash, song != null && song.isActiveAndEnabled && song.IsSinging);
+            bool singing = song != null && song.isActiveAndEnabled && song.IsSinging;
+            animator.SetBool(SingingHash, singing);
+
+            int layer = animator.GetLayerIndex(PlayLayer);
+            if (layer < 0) return;
+            float target = singing && speed > 0.1f ? 1f : 0f;
+            animator.SetLayerWeight(layer, Mathf.MoveTowards(animator.GetLayerWeight(layer), target, Time.deltaTime / PlayFade));
         }
 
         private void OnDamaged(Health source, DamageInfo info)
