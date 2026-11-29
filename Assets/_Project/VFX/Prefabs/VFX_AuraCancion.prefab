@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5645848971840335689}
   - component: {fileID: 248072403423673655}
   - component: {fileID: 4777198648566816187}
+  - component: {fileID: 3567969889998918808}
   m_Layer: 0
   m_Name: VFX_AuraCancion
   m_TagString: Untagged
@@ -4849,3 +4850,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 265fff6d87735401787e453af47cd92c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.VFX.PooledEffect
+--- !u!114 &3567969889998918808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5171447730796627349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c94d7b02c1af566468cf824895170d2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Feedback.BeatPulse
+  amount: 0.03
+  downbeatExtra: 0.03
+  settleTime: 0.22
+  flat: 1

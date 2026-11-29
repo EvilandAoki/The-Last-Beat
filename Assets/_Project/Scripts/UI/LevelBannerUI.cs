@@ -134,20 +134,21 @@ namespace TheLastBeat.UI
             // Franja central para los mensajes.
             RectTransform band = UiKit.Rect(root, "Mensaje", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, 220f), new Vector2(0f, 110f));
-            UiKit.Fill(band, new Color(0f, 0f, 0f, 0.45f));
+            UiTheme theme = UiTheme.Current;
+            UiKit.Fill(band, theme != null ? new Color(theme.darkWood.r, theme.darkWood.g, theme.darkWood.b, 0.6f) : new Color(0f, 0f, 0f, 0.45f));
             bannerGroup = band.gameObject.AddComponent<CanvasGroup>();
             bannerGroup.alpha = 0f;
             bannerGroup.blocksRaycasts = false;
-            bannerText = UiKit.Label(UiKit.Stretch(band, "Texto"), string.Empty, 56, TextAnchor.MiddleCenter, Color.white);
+            bannerText = UiKit.Label(UiKit.Stretch(band, "Texto"), string.Empty, 56, TextAnchor.MiddleCenter, Color.white, UiFont.Title);
 
             // Panel de hordas, arriba a la derecha (el HUD ocupa arriba a la izquierda y abajo al centro).
             RectTransform panel = UiKit.Rect(root, "Hordas", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-32f, -32f), new Vector2(420f, 110f));
-            UiKit.Fill(panel, UiKit.PanelColor);
+                new Vector2(-32f, -32f), new Vector2(460f, 150f));
+            UiKit.Panel(panel);
             waveText = UiKit.Label(UiKit.Rect(panel, "Horda", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -10f), new Vector2(-32f, 52f)), string.Empty, 40, TextAnchor.MiddleCenter, waveColor);
+                new Vector2(0f, -28f), new Vector2(-80f, 52f)), string.Empty, 40, TextAnchor.MiddleCenter, waveColor, UiFont.Title);
             enemiesText = UiKit.Label(UiKit.Rect(panel, "Enemigos", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 10f), new Vector2(-32f, 40f)), string.Empty, 28, TextAnchor.MiddleCenter, Color.white);
+                new Vector2(0f, 26f), new Vector2(-80f, 40f)), string.Empty, 28, TextAnchor.MiddleCenter, Color.white, UiFont.Number);
             wavePanel = panel.gameObject;
             wavePanel.SetActive(false);
         }

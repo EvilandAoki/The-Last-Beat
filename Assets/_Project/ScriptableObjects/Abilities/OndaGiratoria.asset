@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Abilities.ShockwaveAbilityData
   displayName: Onda giratoria
   description: "Onda alrededor del h\xE9roe que alcanza a todos los que lo rodean."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 3dfc7ae8f849d9101bc072457fce9a0d, type: 3}
   cooldown: 8
   damage: 25
   radius: 4.5
   knockback: 6
   animatorState: Heavy2
+  endAnimatorState: 
   upgrades:
   - title: "M\xE1s da\xF1o"
     description: "+30 % de da\xF1o."

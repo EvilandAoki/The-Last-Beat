@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace TheLastBeat.Companions
@@ -32,7 +33,9 @@ namespace TheLastBeat.Companions
         private void Awake()
         {
             song = GetComponent<SongBuff>();
-            renderers = GetComponentsInChildren<Renderer>();
+            // Solo el cuerpo: las partículas y los quads de los efectos (VFX_...) no parpadean.
+            renderers = Array.FindAll(GetComponentsInChildren<Renderer>(),
+                r => (r is SkinnedMeshRenderer || r is MeshRenderer) && !IsEffect(r.transform));
             originalColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++)
             {
@@ -41,6 +44,13 @@ namespace TheLastBeat.Companions
             }
 
             block = new MaterialPropertyBlock();
+        }
+
+        private bool IsEffect(Transform t)
+        {
+            for (; t != null && t != transform; t = t.parent)
+                if (t.name.StartsWith("VFX_", StringComparison.Ordinal)) return true;
+            return false;
         }
 
         private void OnEnable() => song.OnInterrupted += OnInterrupted;

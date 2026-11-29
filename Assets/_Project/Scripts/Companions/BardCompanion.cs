@@ -57,8 +57,15 @@ namespace TheLastBeat.Companions
         [Tooltip("Si el caballero está más lejos que esto, se teletransporta junto a él.")]
         [SerializeField, Min(5f)] private float teleportDistance = 25f;
 
+        [Header("Apuntar")]
+        [Tooltip("Grados por segundo a los que gira hacia su objetivo al disparar.")]
+        [SerializeField, Min(0f)] private float aimTurnSpeed = 720f;
+
         private NavMeshAgent agent;
         private Health health;
+        private int moveLocks;
+        private Vector3 aimPoint;
+        private float aimTimer;
         private readonly Collider[] overlaps = new Collider[16];
         private float nextRepath;
         private float stuckTimer;
@@ -66,6 +73,45 @@ namespace TheLastBeat.Companions
         public CompanionState State { get; private set; } = CompanionState.Following;
         public Health Health => health;
         public bool IsDead => State == CompanionState.Dead;
+        public bool IsMoveLocked => moveLocks > 0;
+
+        /// <summary>Radio en el que considera que un enemigo es peligro y huye. La IA de combate usa el mismo.</summary>
+        public float DangerRadius => dangerRadius;
+
+        /// <summary>
+        /// La deja clavada en el sitio (mientras dura una habilidad): suelta la ruta y no decide a dónde ir.
+        /// Cada AddMoveLock necesita su RemoveMoveLock.
+        /// </summary>
+        public void AddMoveLock()
+        {
+            moveLocks++;
+            if (moveLocks == 1 && agent.enabled && agent.isOnNavMesh)
+            {
+                agent.ResetPath();
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+            }
+        }
+
+        public void RemoveMoveLock()
+        {
+            if (moveLocks == 0) return;
+            moveLocks--;
+            if (moveLocks > 0 || IsDead) return;
+            if (agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+            stuckTimer = 0f;
+            nextRepath = 0f; // decide de inmediato qué hacer
+        }
+
+        /// <summary>
+        /// Gira hacia ese punto durante esos segundos, aunque esté caminando hacia otro lado (la Nota). Al acabar,
+        /// el NavMeshAgent vuelve a girarla hacia donde camina.
+        /// </summary>
+        public void AimAt(Vector3 point, float seconds)
+        {
+            aimPoint = point;
+            aimTimer = Mathf.Max(aimTimer, seconds);
+        }
 
         /// <summary>Se lanza al cambiar de estado (por ejemplo para animación o interfaz).</summary>
         public event Action<CompanionState> StateChanged;
@@ -104,6 +150,9 @@ namespace TheLastBeat.Companions
                 Recover();
                 return;
             }
+
+            UpdateAim(Time.deltaTime);
+            if (moveLocks > 0) return; // clavada por una habilidad
 
             // Estado: huir con histéresis (entra en dangerRadius, sale en safeRadius).
             bool threatened = FindThreat(State == CompanionState.Fleeing ? safeRadius : dangerRadius, out Vector3 threat);
@@ -183,6 +232,28 @@ namespace TheLastBeat.Companions
             return found;
         }
 
+        private void UpdateAim(float dt)
+        {
+            if (aimTimer <= 0f)
+            {
+                agent.updateRotation = true;
+                return;
+            }
+
+            aimTimer -= dt;
+            agent.updateRotation = false; // mientras apunta, el giro es suyo y no del NavMeshAgent
+            Vector3 direction = Flat(aimPoint - transform.position);
+            if (direction.sqrMagnitude > 0.0001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), aimTurnSpeed * dt);
+        }
+
+        private void ResetActions()
+        {
+            moveLocks = 0;
+            aimTimer = 0f;
+            if (agent.enabled) agent.updateRotation = true;
+        }
+
         // ---------------------------------------------------------------- Atascos y recolocación
 
         private void CheckStuck()
@@ -229,6 +300,8 @@ namespace TheLastBeat.Companions
         {
             health.ResetHealth();
             agent.enabled = true;
+            GetComponent<Abilities.BardAbilityCaster>()?.ResetForRestart();
+            ResetActions();
             if (NavMesh.SamplePosition(position, out NavMeshHit hit, 4f, NavMesh.AllAreas)) position = hit.position;
             transform.position = position;
             if (agent.isOnNavMesh)
@@ -257,6 +330,7 @@ namespace TheLastBeat.Companions
         private void OnHealthDied(Health source, DamageInfo info)
         {
             SetState(CompanionState.Dead);
+            ResetActions();
             if (agent.isOnNavMesh) agent.isStopped = true;
             agent.enabled = false;
             Debug.Log("[BardCompanion] La bardo cayó: derrota.", this);

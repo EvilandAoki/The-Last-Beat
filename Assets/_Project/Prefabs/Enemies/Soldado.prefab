@@ -284,6 +284,7 @@ GameObject:
   - component: {fileID: 6779661537541143902}
   - component: {fileID: 2619822215731633786}
   - component: {fileID: 5815277848523783521}
+  - component: {fileID: 6039005792140327968}
   m_Layer: 8
   m_Name: Soldado
   m_TagString: Untagged
@@ -419,6 +420,22 @@ MonoBehaviour:
   pushTime: 0.12
   maxDistance: 3
   resistance: 0
+--- !u!114 &6039005792140327968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5254157159956993578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9ea58cbad95d7446ad7fc08460aa741, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Feedback.HitFlash
+  renderers: []
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  brightness: 1.5
+  duration: 0.08
 --- !u!1 &7048197982893317379
 GameObject:
   m_ObjectHideFlags: 0

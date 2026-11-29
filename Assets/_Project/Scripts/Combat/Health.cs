@@ -77,13 +77,14 @@ namespace TheLastBeat.Combat
             return true;
         }
 
-        /// <summary>Cura sin pasar del máximo. No revive a una entidad muerta.</summary>
-        public void Heal(float amount)
+        /// <summary>Cura sin pasar del máximo. No revive a una entidad muerta. Devuelve la vida recuperada.</summary>
+        public float Heal(float amount)
         {
-            if (isDead || amount <= 0f) return;
+            if (isDead || amount <= 0f) return 0f;
             float previous = currentHealth;
             currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
             if (!Mathf.Approximately(previous, currentHealth)) HealthChanged?.Invoke(this);
+            return currentHealth - previous;
         }
 
         /// <summary>Deja la vida al máximo y revive. Usado al sacar un enemigo del pool.</summary>

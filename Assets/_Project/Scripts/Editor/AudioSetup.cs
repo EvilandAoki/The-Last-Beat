@@ -38,6 +38,10 @@ namespace TheLastBeat.EditorTools
             { "spin", "Giro" }, { "spinExplosion", "Explosion" }, { "charge", "Embestida" },
             { "knightHurt", "Dano_Recibido" }, { "impactLight", "Impacto_Debil" }, { "impactHeavy", "Impacto_Fuerte" },
             { "soldierDeath", "Soldado_Muerte" }, { "songInterrupted", "Cancion_Interrumpida" },
+            { "bardNote", "Bard_Note" }, { "noteImpact", "Hit_Note" }, { "bassCharge", "BassDrop_Charge" },
+            { "bassBoom", "BassDrop_Boom" }, { "danceFloorOpen", "DanceFloor_Open" },
+            { "danceFloorClose", "DanceFloor_Close" }, { "healTick", "Heal_Tick" }, { "bardHurt", "Bard_Hurt" },
+            { "bardDeath", "Bard_Death" },
         };
 
         // Campo de MusicLayerController → archivo en Audio/Music.
