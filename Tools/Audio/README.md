@@ -6,7 +6,7 @@ grabaciones de terceros (ver `CREDITS.md`).
 | Script | Tarea | Genera |
 |---|---|---|
 | `musica.py` | #29, #30, #61 | `Assets/_Project/Audio/Music/`: canción de la bardo, música de combate por capas, ambiente del pueblo, música del jefe y tema del pueblo liberado |
-| `sfx.py` | #31 | `Assets/_Project/Audio/SFX/`: golpes, impactos, habilidades, daño, muerte del soldado y canción interrumpida |
+| `sfx.py` | #31, #62 | `Assets/_Project/Audio/SFX/`: golpes, impactos, habilidades, daño, muerte del soldado, canción interrumpida; bruto, teniente, fuego, tierra, flechas, voces de demonio e interfaz |
 | `chiptune.py` | — | Sintetizador de 8 bits compartido (pulso, triángulo, ruido LFSR, envolventes y filtros) |
 
 ## Regenerar
@@ -81,3 +81,22 @@ máximo en −1 dBFS.
 | `Cancion_Interrumpida_01..02` | Golpean a la bardo | Campo `Interrupt Clip` de `SongInterruptFeedback` (sin código) |
 
 La variación de tono que pide #32 (±5 % en `AudioSource.pitch`) se suma bien a estas variantes.
+
+### Efectos de la tarea 62
+
+Semilla propia (62): regenerar no cambia los de la tarea 31. Los avisos quedan un poco por encima del combate (−12 a
+−15 dBFS de RMS máximo) porque son lo que deja esquivar.
+
+| Archivos | Dónde suenan |
+|---|---|
+| `Bruto_Aviso_01..02`, `Bruto_Golpe_01..02`, `Bruto_Muerte_01` | `Bruto.prefab` (componente `EnemySounds`): gruñido que sube antes del golpe al suelo |
+| `Teniente_Aviso_01..02`, `Teniente_Golpe_01..02`, `Teniente_Grito_01`, `Teniente_Muerte_01` | `Teniente.prefab`: espada que se desenvaina, tajo, rugido al aparecer y muerte con la armadura cayendo |
+| `Demonio_Grunido_01..03` | Voz de los demonios al aparecer (`Soldado.prefab`; el bruto usa el más grave) |
+| `Fuego_Aviso/Bola/Impacto_01..02` | Listos para la bruja (#41): llama que se carga, bola y estallido |
+| `Tierra_Aviso/Golpe_01..02` | Listos para el golpe al suelo del demonio tanque: retumbo y suelo que se parte |
+| `Flecha_Aviso/Disparo/Impacto_01..02` | Listos para el arquero: arco que se tensa, disparo y flecha que se clava |
+| `UI_Dialogo_01..02`, `UI_Objetivo_01`, `UI_Volver_01` | Listos para pasar línea de diálogo (#59), el checkpoint del minimapa y volver en los menús: se conectan cuando esas ramas estén en `main` |
+
+`EnemySounds` se arma con **The Last Beat > Audio > Sonidos de enemigos (tarea 62)**. `GameSfx` usa el sonido del
+enemigo si lo tiene y, si no, el genérico del soldado. Para un enemigo nuevo basta con ponerle `EnemySounds` a su
+prefab con su aviso.

@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using TheLastBeat.Abilities;
 using TheLastBeat.Buffs;
 using TheLastBeat.Combat;
@@ -246,9 +248,9 @@ namespace TheLastBeat.Audio
         private void HandleDodged(DamageInfo info) => SfxPlayer.Play(dodge);
         private void HandleBuffChanged(bool buffed) => SfxPlayer.Play(buffed ? buffOn : buffOff);
         private void HandleAbilityReady(int slot) => SfxPlayer.Play(abilityReady);
-        private void HandleEnemySpawned(EnemySoldier soldier) => SfxPlayer.Play(soldierSpawn);
-        private void HandleEnemyWindup(EnemySoldier soldier) => SfxPlayer.Play(soldierWindup);
-        private void HandleEnemySwing(EnemySoldier soldier) => SfxPlayer.Play(soldierSwing);
+        private void HandleEnemySpawned(EnemySoldier soldier) => SfxPlayer.Play(ForEnemy(soldier, s => s.spawn, soldierSpawn));
+        private void HandleEnemyWindup(EnemySoldier soldier) => SfxPlayer.Play(ForEnemy(soldier, s => s.windup, soldierWindup));
+        private void HandleEnemySwing(EnemySoldier soldier) => SfxPlayer.Play(ForEnemy(soldier, s => s.swing, soldierSwing));
         private void HandleWaveStarted(int index, Wave wave) => SfxPlayer.Play(waveStart);
 
         // La última horda no suena como "superada": enseguida llega la victoria.
@@ -264,7 +266,25 @@ namespace TheLastBeat.Audio
         }
         private void HandleEnemyDamaged(EnemySoldier soldier, DamageInfo info) =>
             SfxPlayer.Play(info.Quiet ? noteImpact : info.IsHeavy ? impactHeavy : impactLight);
-        private void HandleEnemyDied(EnemySoldier soldier) => SfxPlayer.Play(soldierDeath);
+        private void HandleEnemyDied(EnemySoldier soldier) => SfxPlayer.Play(ForEnemy(soldier, s => s.death, soldierDeath));
+
+        // Tarea 62: el sonido propio del enemigo (EnemySounds en su prefab) o, si no tiene, el genérico del soldado.
+        // Los enemigos de un mismo prefab comparten un solo SfxCue (por su primer clip): así el intervalo mínimo y el
+        // "no repetir la variante anterior" valen para toda la horda y no para cada demonio por separado.
+        private readonly Dictionary<AudioClip, SfxCue> enemyCues = new Dictionary<AudioClip, SfxCue>();
+
+        private SfxCue ForEnemy(EnemySoldier soldier, Func<EnemySounds, SfxCue> field, SfxCue fallback)
+        {
+            EnemySounds sounds = soldier != null ? soldier.GetComponent<EnemySounds>() : null;
+            SfxCue cue = sounds != null ? field(sounds) : null;
+            if (cue == null || cue.IsEmpty || cue.clips[0] == null) return fallback;
+            if (!enemyCues.TryGetValue(cue.clips[0], out SfxCue shared))
+            {
+                enemyCues[cue.clips[0]] = shared = cue;
+                shared.Preload();
+            }
+            return shared;
+        }
         private void HandleSongInterrupted(bool restarted) => SfxPlayer.Play(songInterrupted);
         private void HandleBardDamaged(Health health, DamageInfo info)
         {

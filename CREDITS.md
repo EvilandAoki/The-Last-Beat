@@ -11,7 +11,8 @@ terceros. Salvo los de la última fila de la tabla, están sintetizados por cód
 | `Assets/_Project/Audio/Music/Combate_*.ogg`, `Ambiente_Pueblo.ogg` | #30 | Equipo The Last Beat (línea C) | Original del proyecto |
 | `Assets/_Project/Audio/Music/Jefe.ogg`, `Pueblo_Liberado.ogg` | #61 | Equipo The Last Beat (línea C) | Original del proyecto |
 | `Assets/_Project/Audio/SFX/*.wav` | #31 | Equipo The Last Beat (línea C) | Original del proyecto |
-| `Assets/_Project/Audio/SFX/Bard_*`, `Hit_Note_*`, `BassDrop_*`, `DanceFloor_*`, `Heal_Tick`, `Footstep_*`, `UI_*`, `Ability_Ready`, `Buff_*`, `Dodge`, `Knight_Death`, `Soldier_*`, `Wave_*`, `Victory`, `Defeat` (`.wav`) | #31, #32 | Kevin Aristizabal (repositorio `kev405/The-Last-Beat`), sintetizados por código con ayuda de Claude (Anthropic) | Original del proyecto |
+| `Assets/_Project/Audio/SFX/Bruto_*`, `Teniente_*`, `Fuego_*`, `Tierra_*`, `Flecha_*`, `Demonio_Grunido_*`, `UI_Dialogo_*`, `UI_Objetivo_*`, `UI_Volver_*` (`.wav`) | #62 | Equipo The Last Beat (línea C), sintetizados por código (`Tools/Audio/sfx.py`) | Original del proyecto |
+| `Assets/_Project/Audio/SFX/Bard_*`, `Hit_Note_*`, `BassDrop_*`, `DanceFloor_*`, `Heal_Tick`, `Footstep_*`, `UI_Click*`, `UI_Hover*`, `Ability_Ready`, `Buff_*`, `Dodge`, `Knight_Death`, `Soldier_*`, `Wave_*`, `Victory`, `Defeat` (`.wav`) | #31, #32 | Kevin Aristizabal (repositorio `kev405/The-Last-Beat`), sintetizados por código con ayuda de Claude (Anthropic) | Original del proyecto |
 
 ## Arte
 
