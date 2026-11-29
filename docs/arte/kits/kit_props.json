@@ -1,0 +1,551 @@
+{
+  "_convenciones": {
+    "unidades": "metros",
+    "pivote": "centro de la planta, a ras de suelo (y = 0)",
+    "ejes": "x = ancho (W), z = fondo (D), y = alto. La fachada principal (puerta) mira a +Z local.",
+    "fachada_frontal": "pared en z = +D/2. Cada item lleva 'u' = distancia desde la esquina x = -W/2 (x_local = -W/2 + u) y 'v' = altura del borde inferior.",
+    "lateral": "pared con gablete en x = +W/2. 'u' se mide desde la esquina z = +D/2 hacia -Z (z_local = D/2 - u). La pared x = -W/2 es igual pero sin items.",
+    "tejado": "a dos aguas, cumbrera paralela a X a la altura muro + alto_tejado, alero 'alero' m hacia fuera en los 4 lados. Gabletes en x = ±W/2.",
+    "uvs": "en metros de mundo (proyección por cara). Los materiales del pack ya tienen tiling = 1 / tile_m.",
+    "texturas": "Assets/_Project/Art/Environment/Pueblo/Textures/<nombre>.png (+ _normal.png si existe)",
+    "props": "pivote en el centro de la base; 'caja' = [x, y, z]; el frente de cada prop mira a +Z salvo que se diga otra cosa"
+  },
+  "materiales": {
+    "yeso_pared": {
+      "textura": "yeso_pared",
+      "tile_m": 3.0,
+      "material": "Mat_Yeso (nuevo)"
+    },
+    "muro_piedra": {
+      "textura": "muro_piedra",
+      "tile_m": 2.0,
+      "material": "Mat_MuroPiedra"
+    },
+    "madera_tablones": {
+      "textura": "madera_tablones",
+      "tile_m": 3.0,
+      "material": "Mat_Madera"
+    },
+    "techo_tejas": {
+      "textura": "techo_tejas",
+      "tile_m": 2.5,
+      "material": "Mat_Tejas"
+    },
+    "techo_tejas_madera": {
+      "textura": "techo_tejas",
+      "tile_m": 2.5,
+      "tinte": "#7A5230",
+      "material": "Mat_Tejas_Madera (nuevo, tinte 35 %)"
+    },
+    "plaza_empedrado": {
+      "textura": "plaza_empedrado",
+      "tile_m": 4.0,
+      "material": "Mat_Empedrado"
+    },
+    "agua_rio": {
+      "textura": "agua_rio",
+      "tile_m": 3.0,
+      "material": "Mat_Agua (nuevo, smoothness 0.85)"
+    },
+    "viga": {
+      "color": "#5A3818",
+      "material": "Mat_Kit_Viga (color)"
+    },
+    "marco": {
+      "color": "#3A2410",
+      "material": "Mat_Kit_Marco (color)"
+    },
+    "puerta": {
+      "color": "#6E4524",
+      "material": "Mat_Kit_Puerta (color)"
+    },
+    "vidrio": {
+      "color": "#9FC8DA",
+      "smoothness": 0.8,
+      "material": "Mat_Kit_Vidrio (color)"
+    },
+    "hueco": {
+      "color": "#1E140E",
+      "material": "Mat_Kit_Hueco (color, sin brillo)"
+    },
+    "rojo_rey": {
+      "color": "#A81E22",
+      "material": "Mat_Kit_RojoRey"
+    },
+    "negro_rey": {
+      "color": "#181010",
+      "material": "Mat_Kit_NegroRey"
+    },
+    "oro": {
+      "color": "#E7C14B",
+      "metallic": 0.6,
+      "material": "Mat_Kit_Oro"
+    },
+    "tela_crema": {
+      "color": "#ECD6A6",
+      "material": "Mat_Kit_TelaCrema"
+    },
+    "follaje": {
+      "color": "#5C8C30",
+      "material": "Mat_Kit_Follaje"
+    },
+    "tronco": {
+      "color": "#6B4A2A",
+      "material": "Mat_Kit_Tronco"
+    },
+    "llama": {
+      "color": "#FFC450",
+      "emision": "#FF9A3C",
+      "material": "Mat_Kit_Llama (emisivo)"
+    },
+    "heroe_azul": {
+      "color": "#3B82F6"
+    },
+    "heroe_morado": {
+      "color": "#B266E6"
+    },
+    "heroe_rojo": {
+      "color": "#C0392B"
+    },
+    "heroe_oro": {
+      "color": "#F6C64F"
+    }
+  },
+  "props": [
+    {
+      "slug": "muralla_torre",
+      "prefab": "Muralla_Torre",
+      "caja": [
+        3,
+        6,
+        3
+      ],
+      "material": "muro_piedra",
+      "almenas": {
+        "tam": [
+          0.5,
+          0.6,
+          0.5
+        ],
+        "paso": 1.0,
+        "borde": "perímetro superior"
+      },
+      "estandarte": "un estandarte_rey colgado en la cara que mira fuera del pueblo",
+      "collider": "Box",
+      "en_el_mapa": "2, a cada lado de la puerta"
+    },
+    {
+      "slug": "muralla_puerta",
+      "prefab": "Muralla_Puerta",
+      "paso_libre": 6,
+      "dintel": {
+        "y": [
+          4.2,
+          6.0
+        ],
+        "fondo": 1.4,
+        "material": "muro_piedra"
+      },
+      "hojas": {
+        "cantidad": 2,
+        "tam": [
+          2.2,
+          4.0,
+          0.15
+        ],
+        "material": "madera_tablones",
+        "estado": "abiertas hacia dentro"
+      },
+      "notas": "va entre las dos torres; el paso queda libre para el NavMesh",
+      "en_el_mapa": "1, en x −3…3, z −46"
+    },
+    {
+      "slug": "muralla_modulo",
+      "prefab": "Muralla_Modulo",
+      "caja": [
+        3,
+        4,
+        1
+      ],
+      "material": "muro_piedra",
+      "almenas": {
+        "tam": [
+          0.5,
+          0.6,
+          0.5
+        ],
+        "paso": 1.0
+      },
+      "notas": "se repite en línea; ≈ 110 módulos para el perímetro",
+      "collider": "Box"
+    },
+    {
+      "slug": "puente",
+      "prefab": "Puente",
+      "tablero": {
+        "tam": [
+          6,
+          0.3,
+          8
+        ],
+        "y_arriba": 0.55,
+        "material": "madera_tablones"
+      },
+      "barandas": {
+        "postes_por_lado": 5,
+        "poste": [
+          0.15,
+          1.05,
+          0.15
+        ],
+        "pasamanos_y": 1.5,
+        "material": "viga"
+      },
+      "rampas": "0,6 m en cada extremo para subir de y 0 a 0,55",
+      "en_el_mapa": "1 · x −3…3, z 18,5…25,5, sobre el río (z 20…24)"
+    },
+    {
+      "slug": "rio",
+      "prefab": "Rio_Tramo",
+      "lamina": {
+        "ancho": 4,
+        "y": -0.3,
+        "material": "agua_rio"
+      },
+      "orillas": "bordes de muro_piedra de 0,3 m",
+      "navmesh": "no caminable",
+      "en_el_mapa": "x −34…34, z 20…24"
+    },
+    {
+      "slug": "tarima",
+      "prefab": "Tarima_Bardo",
+      "plataforma": {
+        "tam": [
+          12,
+          0.6,
+          6
+        ],
+        "material": "madera_tablones"
+      },
+      "escalones": [
+        {
+          "tam": [
+            4,
+            0.4,
+            0.6
+          ],
+          "z_frente": "+0…0,6 m fuera del borde frontal"
+        },
+        {
+          "tam": [
+            3.2,
+            0.2,
+            0.6
+          ],
+          "z_frente": "+0,6…1,2 m"
+        }
+      ],
+      "frente": "los escalones van en el lado +Z local (misma convención que el resto); en el mapa la tarima va con giro Y = 180 para mirar al público, al sur",
+      "marco_trasero": {
+        "lado": "−Z local",
+        "postes": 2,
+        "x": [
+          -5.7,
+          5.7
+        ],
+        "alto": 4.4,
+        "travesano_y": 4.3,
+        "material": "viga",
+        "grosor": 0.25
+      },
+      "banderines": {
+        "cantidad": 12,
+        "tam_triangulo": [
+          0.7,
+          0.7
+        ],
+        "colgando": "catenaria de 0,35 m",
+        "colores": [
+          "heroe_azul",
+          "heroe_morado",
+          "heroe_rojo",
+          "heroe_oro"
+        ]
+      },
+      "faroles": {
+        "cantidad": 2,
+        "en": "lo alto de cada poste",
+        "luz": "point light cálida, baked, rango 6"
+      },
+      "hijos_obligatorios": {
+        "PuntoBardo": [
+          0,
+          0.6,
+          -0.5
+        ],
+        "MarcaBardo": "anillo morado de 1 m en el piso, opcional"
+      },
+      "navmesh": "caminable (el agente debe subir 0,6 m: Step Height o rampa)",
+      "en_el_mapa": "centro (0, 56,5)"
+    },
+    {
+      "slug": "fuente",
+      "prefab": "Fuente",
+      "pileta": {
+        "radio": 3.0,
+        "alto": 0.8,
+        "material": "muro_piedra"
+      },
+      "agua": {
+        "radio": 2.6,
+        "y": 0.75,
+        "material": "agua_rio"
+      },
+      "columna": {
+        "radio": 0.45,
+        "y": [
+          0.8,
+          2.2
+        ]
+      },
+      "taza": {
+        "radio": 1.0,
+        "y": [
+          2.2,
+          2.4
+        ]
+      },
+      "chorros": "8 arcos de partículas, opcional",
+      "collider": "Capsule/Mesh de la pileta",
+      "navmesh": "Obstacle carve",
+      "en_el_mapa": "(0, 36)"
+    },
+    {
+      "slug": "pozo",
+      "prefab": "Pozo",
+      "brocal": {
+        "radio": 1.0,
+        "alto": 0.9,
+        "interior": 0.75,
+        "material": "muro_piedra"
+      },
+      "postes": {
+        "x": [
+          -1.0,
+          1.0
+        ],
+        "alto": 2.6,
+        "material": "viga"
+      },
+      "travesano_y": 2.3,
+      "techito": {
+        "dos_aguas": true,
+        "cumbrera_y": 2.6,
+        "alero_y": 2.1,
+        "vuelo_z": 0.9,
+        "largo": 2.6,
+        "material": "techo_tejas"
+      },
+      "balde": {
+        "tam": [
+          0.3,
+          0.3,
+          0.3
+        ],
+        "cuelga_de": 2.3,
+        "hasta": 1.3
+      },
+      "navmesh": "Obstacle carve",
+      "en_el_mapa": "(0, 5)"
+    },
+    {
+      "slug": "puesto_mercado",
+      "prefab": "Puesto_Mercado",
+      "mostrador": {
+        "tam": [
+          3,
+          0.9,
+          1.4
+        ],
+        "material": "madera_tablones"
+      },
+      "postes": {
+        "cantidad": 4,
+        "hasta_y": 2.4,
+        "material": "viga"
+      },
+      "toldo": {
+        "franjas": 6,
+        "colores": [
+          "rojo_rey",
+          "tela_crema"
+        ],
+        "y_atras": 2.6,
+        "y_frente": 2.1,
+        "vuelo": [
+          0.2,
+          0.4
+        ]
+      },
+      "fruta": "3 esferas de 0,3 m (naranja, verde, rojo) sobre el mostrador",
+      "en_el_mapa": "4 a 6 en el mercado"
+    },
+    {
+      "slug": "puesto_volcado",
+      "prefab": "Puesto_Volcado",
+      "mesa_de_lado": {
+        "tam": [
+          3,
+          1.4,
+          0.9
+        ],
+        "material": "madera_tablones"
+      },
+      "patas_al_aire": 2,
+      "tela_en_suelo": {
+        "tam": [
+          3.5,
+          1.6
+        ],
+        "material": "rojo_rey"
+      },
+      "fruta_regada": 4,
+      "uso": "cobertura",
+      "en_el_mapa": "1 o 2 en el mercado"
+    },
+    {
+      "slug": "barricada",
+      "prefab": "Barricada",
+      "largo": 6,
+      "alto": 2.0,
+      "fondo_collider": 0.6,
+      "tronco": {
+        "y": 0.9,
+        "radio": 0.18,
+        "material": "viga"
+      },
+      "cruces": {
+        "cantidad": 7,
+        "paso": 1.0,
+        "estaca": {
+          "largo": 2.4,
+          "radio": 0.1,
+          "punta": "cono claro de 0,25 m"
+        }
+      },
+      "componentes": "conserva Barricade + NavMeshObstacle (carve) del blockout; el prefab es solo la parte visual",
+      "en_el_mapa": "4"
+    },
+    {
+      "slug": "escombros",
+      "prefab": "Escombros",
+      "area": [
+        5,
+        3
+      ],
+      "alto_max": 0.8,
+      "piedras": {
+        "cantidad": 40,
+        "tam": [
+          0.18,
+          0.5
+        ],
+        "materiales": [
+          "muro_piedra",
+          "techo_tejas"
+        ]
+      },
+      "vigas": 3,
+      "barril": {
+        "radio": 0.45,
+        "alto": 0.9,
+        "material": "madera_tablones"
+      },
+      "navmesh": "Obstacle carve",
+      "en_el_mapa": "6 a 8 en el barrio y el patio"
+    },
+    {
+      "slug": "arbol",
+      "prefab": "Arbol",
+      "tronco": {
+        "radio": 0.25,
+        "alto": 1.9,
+        "material": "tronco"
+      },
+      "copa": {
+        "esferas": 5,
+        "radio": [
+          0.6,
+          1.9
+        ],
+        "centro_y": 3.0,
+        "material": "follaje"
+      },
+      "variantes": "2 o 3 con escala 0,8–1,1 y giro aleatorio",
+      "collider": "ninguno (fuera de la muralla)",
+      "en_el_mapa": "a los lados del camino A"
+    },
+    {
+      "slug": "seto",
+      "prefab": "Seto",
+      "caja": [
+        4,
+        1.1,
+        1.0
+      ],
+      "material": "follaje",
+      "en_el_mapa": "patios"
+    },
+    {
+      "slug": "valla",
+      "prefab": "Valla",
+      "largo": 4,
+      "postes": {
+        "cantidad": 5,
+        "alto": 1.2,
+        "grosor": 0.15
+      },
+      "travesanos_y": [
+        0.5,
+        1.0
+      ],
+      "material": "viga"
+    },
+    {
+      "slug": "estandarte_rey",
+      "prefab": "Estandarte_Rey",
+      "poste": {
+        "alto": 4.0,
+        "material": "viga"
+      },
+      "tela": {
+        "ancho": 1.0,
+        "de_y": 3.8,
+        "a_y": 1.6,
+        "punta_abajo": 0.4,
+        "material": "rojo_rey",
+        "franja_superior": {
+          "alto": 0.3,
+          "material": "negro_rey"
+        },
+        "corona": "oro"
+      },
+      "notas": "símbolo del ejército del rey: marca los edificios que tomó",
+      "en_el_mapa": "puerta del pueblo y ayuntamiento"
+    },
+    {
+      "slug": "antorcha",
+      "prefab": "Antorcha",
+      "poste": {
+        "alto": 2.2,
+        "material": "viga"
+      },
+      "llama": {
+        "y": 2.45,
+        "material": "llama"
+      },
+      "luz": "point light cálida #FFB060, rango 6, baked",
+      "en_el_mapa": "puerta, tarima y ayuntamiento"
+    }
+  ]
+}

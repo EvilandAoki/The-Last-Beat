@@ -52,23 +52,43 @@ namespace TheLastBeat.UI
 
             if (flow != null)
             {
-                if (on) flow.Message += Show;
-                else flow.Message -= Show;
-            }
-
-            if (spawner != null)
-            {
                 if (on)
                 {
-                    spawner.OnWaveStarted += HandleWaveStarted;
-                    spawner.OnAllWavesCleared += HandleAllCleared;
+                    flow.Message += Show;
+                    flow.SpawnerChanged += ChangeSpawner;
                 }
                 else
                 {
-                    spawner.OnWaveStarted -= HandleWaveStarted;
-                    spawner.OnAllWavesCleared -= HandleAllCleared;
+                    flow.Message -= Show;
+                    flow.SpawnerChanged -= ChangeSpawner;
                 }
             }
+
+            SubscribeSpawner(on);
+        }
+
+        private void SubscribeSpawner(bool on)
+        {
+            if (spawner == null) return;
+            if (on)
+            {
+                spawner.OnWaveStarted += HandleWaveStarted;
+                spawner.OnAllWavesCleared += HandleAllCleared;
+            }
+            else
+            {
+                spawner.OnWaveStarted -= HandleWaveStarted;
+                spawner.OnAllWavesCleared -= HandleAllCleared;
+            }
+        }
+
+        /// <summary>Con varias arenas, el contador pasa a seguir al spawner que va saliendo.</summary>
+        private void ChangeSpawner(WaveSpawner next)
+        {
+            SubscribeSpawner(false);
+            spawner = next;
+            shownAlive = -1;
+            SubscribeSpawner(subscribed);
         }
 
         /// <summary>Muestra un mensaje en el centro de la pantalla.</summary>
@@ -89,6 +109,7 @@ namespace TheLastBeat.UI
 
         private void HandleAllCleared()
         {
+            if (flow != null && flow.UseEncounters) return; // con arenas, "pueblo liberado" lo decide el director
             wavePanel.SetActive(true);
             waveText.text = clearedText;
             enemiesText.text = string.Empty;

@@ -1,0 +1,738 @@
+{
+  "_convenciones": {
+    "unidades": "metros",
+    "pivote": "centro de la planta, a ras de suelo (y = 0)",
+    "ejes": "x = ancho (W), z = fondo (D), y = alto. La fachada principal (puerta) mira a +Z local.",
+    "fachada_frontal": "pared en z = +D/2. Cada item lleva 'u' = distancia desde la esquina x = -W/2 (x_local = -W/2 + u) y 'v' = altura del borde inferior.",
+    "lateral": "pared con gablete en x = +W/2. 'u' se mide desde la esquina z = +D/2 hacia -Z (z_local = D/2 - u). La pared x = -W/2 es igual pero sin items.",
+    "tejado": "a dos aguas, cumbrera paralela a X a la altura muro + alto_tejado, alero 'alero' m hacia fuera en los 4 lados. Gabletes en x = ±W/2.",
+    "uvs": "en metros de mundo (proyección por cara). Los materiales del pack ya tienen tiling = 1 / tile_m.",
+    "texturas": "Assets/_Project/Art/Environment/Pueblo/Textures/<nombre>.png (+ _normal.png si existe)"
+  },
+  "materiales": {
+    "yeso_pared": {
+      "textura": "yeso_pared",
+      "tile_m": 3.0,
+      "material": "Mat_Yeso (nuevo)"
+    },
+    "muro_piedra": {
+      "textura": "muro_piedra",
+      "tile_m": 2.0,
+      "material": "Mat_MuroPiedra"
+    },
+    "madera_tablones": {
+      "textura": "madera_tablones",
+      "tile_m": 3.0,
+      "material": "Mat_Madera"
+    },
+    "techo_tejas": {
+      "textura": "techo_tejas",
+      "tile_m": 2.5,
+      "material": "Mat_Tejas"
+    },
+    "techo_tejas_madera": {
+      "textura": "techo_tejas",
+      "tile_m": 2.5,
+      "tinte": "#7A5230",
+      "material": "Mat_Tejas_Madera (nuevo, tinte 35 %)"
+    },
+    "plaza_empedrado": {
+      "textura": "plaza_empedrado",
+      "tile_m": 4.0,
+      "material": "Mat_Empedrado"
+    },
+    "agua_rio": {
+      "textura": "agua_rio",
+      "tile_m": 3.0,
+      "material": "Mat_Agua (nuevo, smoothness 0.85)"
+    },
+    "viga": {
+      "color": "#5A3818",
+      "material": "Mat_Kit_Viga (color)"
+    },
+    "marco": {
+      "color": "#3A2410",
+      "material": "Mat_Kit_Marco (color)"
+    },
+    "puerta": {
+      "color": "#6E4524",
+      "material": "Mat_Kit_Puerta (color)"
+    },
+    "vidrio": {
+      "color": "#9FC8DA",
+      "smoothness": 0.8,
+      "material": "Mat_Kit_Vidrio (color)"
+    },
+    "hueco": {
+      "color": "#1E140E",
+      "material": "Mat_Kit_Hueco (color, sin brillo)"
+    },
+    "rojo_rey": {
+      "color": "#A81E22",
+      "material": "Mat_Kit_RojoRey"
+    },
+    "negro_rey": {
+      "color": "#181010",
+      "material": "Mat_Kit_NegroRey"
+    },
+    "oro": {
+      "color": "#E7C14B",
+      "metallic": 0.6,
+      "material": "Mat_Kit_Oro"
+    },
+    "tela_crema": {
+      "color": "#ECD6A6",
+      "material": "Mat_Kit_TelaCrema"
+    },
+    "follaje": {
+      "color": "#5C8C30",
+      "material": "Mat_Kit_Follaje"
+    },
+    "tronco": {
+      "color": "#6B4A2A",
+      "material": "Mat_Kit_Tronco"
+    },
+    "llama": {
+      "color": "#FFC450",
+      "emision": "#FF9A3C",
+      "material": "Mat_Kit_Llama (emisivo)"
+    },
+    "heroe_azul": {
+      "color": "#3B82F6"
+    },
+    "heroe_morado": {
+      "color": "#B266E6"
+    },
+    "heroe_rojo": {
+      "color": "#C0392B"
+    },
+    "heroe_oro": {
+      "color": "#F6C64F"
+    }
+  },
+  "casas": [
+    {
+      "slug": "casa_pequena",
+      "prefab": "Casa_Pequena",
+      "nombre": "Casa pequeña",
+      "planta": {
+        "W": 8,
+        "D": 6
+      },
+      "muro": {
+        "alto": 3.0,
+        "material": "yeso_pared"
+      },
+      "zocalo": {
+        "alto": 0.8,
+        "material": "muro_piedra"
+      },
+      "entramado": {
+        "material": "viga",
+        "grosor": 0.18,
+        "patron": "marco perimetral + viga horizontal a media altura + diagonales en los extremos"
+      },
+      "tejado": {
+        "alto": 2.2,
+        "alero": 0.5,
+        "grosor": 0.2,
+        "material": "techo_tejas",
+        "cumbrera": 5.2
+      },
+      "chimenea": null,
+      "fachada_frontal": [
+        {
+          "tipo": "puerta",
+          "u": 2.6,
+          "ancho": 1.2,
+          "alto": 2.1,
+          "marco": 0.15,
+          "doble": false,
+          "refuerzo_en_X": false
+        },
+        {
+          "tipo": "ventana",
+          "u": 5.8,
+          "v": 1.2,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "lateral": [
+        {
+          "tipo": "ventana",
+          "u": 3.0,
+          "v": 1.2,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "extras": [],
+      "collider": "BoxCollider del cuerpo (W × muro × D) + uno del tejado; capa Ground; Static",
+      "en_el_mapa": "P · 3 enteras + 1 dañada (D·P)"
+    },
+    {
+      "slug": "casa_mediana",
+      "prefab": "Casa_Mediana",
+      "nombre": "Casa mediana",
+      "planta": {
+        "W": 8,
+        "D": 8
+      },
+      "muro": {
+        "alto": 3.2,
+        "material": "yeso_pared"
+      },
+      "zocalo": {
+        "alto": 0.8,
+        "material": "muro_piedra"
+      },
+      "entramado": {
+        "material": "viga",
+        "grosor": 0.18,
+        "patron": "marco perimetral + viga horizontal a media altura + diagonales en los extremos"
+      },
+      "tejado": {
+        "alto": 2.8,
+        "alero": 0.5,
+        "grosor": 0.2,
+        "material": "techo_tejas",
+        "cumbrera": 6.0
+      },
+      "chimenea": {
+        "x_desde_esquina": 5.6,
+        "ancho": 0.9,
+        "fondo": 1.0,
+        "desde_y": 5.4,
+        "hasta_y": 7.1,
+        "material": "muro_piedra"
+      },
+      "fachada_frontal": [
+        {
+          "tipo": "puerta",
+          "u": 4.0,
+          "ancho": 1.2,
+          "alto": 2.1,
+          "marco": 0.15,
+          "doble": false,
+          "refuerzo_en_X": false
+        },
+        {
+          "tipo": "ventana",
+          "u": 1.9,
+          "v": 1.3,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 6.1,
+          "v": 1.3,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "lateral": [
+        {
+          "tipo": "ventana",
+          "u": 4.0,
+          "v": 1.3,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "extras": [],
+      "collider": "BoxCollider del cuerpo (W × muro × D) + uno del tejado; capa Ground; Static",
+      "en_el_mapa": "M · 3 enteras"
+    },
+    {
+      "slug": "casa_larga",
+      "prefab": "Casa_Larga",
+      "nombre": "Casa larga",
+      "planta": {
+        "W": 10,
+        "D": 8
+      },
+      "muro": {
+        "alto": 3.5,
+        "material": "yeso_pared"
+      },
+      "zocalo": {
+        "alto": 0.8,
+        "material": "muro_piedra"
+      },
+      "entramado": {
+        "material": "viga",
+        "grosor": 0.18,
+        "patron": "marco perimetral + viga horizontal a media altura + diagonales en los extremos"
+      },
+      "tejado": {
+        "alto": 2.8,
+        "alero": 0.5,
+        "grosor": 0.2,
+        "material": "techo_tejas",
+        "cumbrera": 6.3
+      },
+      "chimenea": {
+        "x_desde_esquina": 2.2,
+        "ancho": 0.9,
+        "fondo": 1.0,
+        "desde_y": 5.7,
+        "hasta_y": 7.4,
+        "material": "muro_piedra"
+      },
+      "fachada_frontal": [
+        {
+          "tipo": "puerta",
+          "u": 5.0,
+          "ancho": 1.2,
+          "alto": 2.1,
+          "marco": 0.15,
+          "doble": false,
+          "refuerzo_en_X": false
+        },
+        {
+          "tipo": "ventana",
+          "u": 1.8,
+          "v": 1.4,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 3.4,
+          "v": 1.4,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 6.6,
+          "v": 1.4,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 8.2,
+          "v": 1.4,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "lateral": [
+        {
+          "tipo": "ventana",
+          "u": 2.4,
+          "v": 1.4,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 5.6,
+          "v": 1.4,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "extras": [],
+      "collider": "BoxCollider del cuerpo (W × muro × D) + uno del tejado; capa Ground; Static",
+      "en_el_mapa": "L · 4 enteras (en el mapa van giradas 90°)"
+    },
+    {
+      "slug": "casa_danada",
+      "prefab": "Casa_Danada",
+      "nombre": "Casa dañada (variante de la mediana)",
+      "planta": {
+        "W": 8,
+        "D": 8
+      },
+      "muro": {
+        "alto": 3.2,
+        "material": "yeso_pared"
+      },
+      "zocalo": {
+        "alto": 0.8,
+        "material": "muro_piedra"
+      },
+      "entramado": {
+        "material": "viga",
+        "grosor": 0.18,
+        "patron": "marco perimetral + viga horizontal a media altura + diagonales en los extremos"
+      },
+      "tejado": {
+        "alto": 2.8,
+        "alero": 0.5,
+        "grosor": 0.2,
+        "material": "techo_tejas",
+        "cumbrera": 6.0
+      },
+      "chimenea": null,
+      "fachada_frontal": [
+        {
+          "tipo": "puerta",
+          "u": 4.0,
+          "ancho": 1.2,
+          "alto": 2.1,
+          "marco": 0.15,
+          "doble": false,
+          "refuerzo_en_X": false
+        },
+        {
+          "tipo": "ventana",
+          "u": 1.9,
+          "v": 1.3,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        }
+      ],
+      "lateral": [
+        {
+          "tipo": "ventana",
+          "u": 4.0,
+          "v": 1.3,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12,
+          "tapiada": true
+        }
+      ],
+      "extras": [
+        {
+          "tipo": "boquete_muro",
+          "cara": "frontal",
+          "poligono_uv": [
+            [
+              5.3,
+              0.8
+            ],
+            [
+              6.0,
+              2.3
+            ],
+            [
+              6.9,
+              2.0
+            ],
+            [
+              7.4,
+              1.1
+            ],
+            [
+              7.0,
+              0.8
+            ]
+          ],
+          "material": "hueco"
+        },
+        {
+          "tipo": "agujero_tejado",
+          "faldon": "frontal (el que mira a +Z)",
+          "poligono_uv": [
+            [
+              3.9,
+              1.1
+            ],
+            [
+              4.4,
+              3.2
+            ],
+            [
+              6.0,
+              3.5
+            ],
+            [
+              7.2,
+              2.6
+            ],
+            [
+              6.8,
+              1.0
+            ],
+            [
+              5.2,
+              1.5
+            ]
+          ],
+          "uv": "u a lo largo de X desde el alero en x = -W/2 - alero; v a lo largo de la pendiente desde el alero",
+          "vigas_rotas": 3,
+          "hollin": "decal oscuro alrededor, radio 1 m"
+        },
+        {
+          "tipo": "escombros",
+          "zona": "frente a la fachada, x 0,6…4,4 desde el centro hacia +X, z D/2 + 0,2…1,8",
+          "piezas": 26,
+          "tam": [
+            0.15,
+            0.4
+          ],
+          "vigas": 2
+        }
+      ],
+      "collider": "BoxCollider del cuerpo (W × muro × D) + uno del tejado; capa Ground; Static",
+      "en_el_mapa": "D · 3 (mediana) + variante D·P sobre la pequeña con el mismo tratamiento",
+      "tinte_muro": "#968C7D"
+    },
+    {
+      "slug": "granero",
+      "prefab": "Granero",
+      "nombre": "Granero / refugio",
+      "planta": {
+        "W": 14,
+        "D": 10
+      },
+      "muro": {
+        "alto": 4.0,
+        "material": "madera_tablones"
+      },
+      "zocalo": {
+        "alto": 0.5,
+        "material": "muro_piedra"
+      },
+      "entramado": null,
+      "tejado": {
+        "alto": 3.5,
+        "alero": 0.5,
+        "grosor": 0.2,
+        "material": "techo_tejas_madera",
+        "cumbrera": 7.5
+      },
+      "chimenea": null,
+      "fachada_frontal": [
+        {
+          "tipo": "ventana",
+          "u": 3.5,
+          "v": 2.2,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 10.5,
+          "v": 2.2,
+          "ancho": 1.0,
+          "alto": 1.2,
+          "marco": 0.12
+        },
+        {
+          "tipo": "puerta",
+          "u": 7.0,
+          "ancho": 1.2,
+          "alto": 2.1,
+          "marco": 0.15,
+          "doble": false,
+          "refuerzo_en_X": false
+        }
+      ],
+      "lateral": [
+        {
+          "tipo": "puerta",
+          "u": 5.0,
+          "ancho": 3.4,
+          "alto": 3.2,
+          "marco": 0.15,
+          "doble": true,
+          "refuerzo_en_X": true
+        },
+        {
+          "tipo": "puerta_pajar",
+          "u": 5.0,
+          "v": 4.4,
+          "ancho": 1.8,
+          "alto": 1.5,
+          "en": "gablete"
+        }
+      ],
+      "extras": [],
+      "collider": "BoxCollider del cuerpo (W × muro × D) + uno del tejado; capa Ground; Static",
+      "en_el_mapa": "G · 1 · los aldeanos demonio se esconden aquí (paso 3). En el mapa va girado 90° con el portón lateral hacia el desvío"
+    },
+    {
+      "slug": "ayuntamiento",
+      "prefab": "Ayuntamiento",
+      "nombre": "Ayuntamiento",
+      "planta": {
+        "W": 20,
+        "D": 10
+      },
+      "muro": {
+        "alto": 7.0,
+        "material": "muro_piedra"
+      },
+      "zocalo": null,
+      "entramado": null,
+      "tejado": {
+        "alto": 3.0,
+        "alero": 0.5,
+        "grosor": 0.2,
+        "material": "techo_tejas",
+        "cumbrera": 10.0
+      },
+      "chimenea": null,
+      "fachada_frontal": [
+        {
+          "tipo": "puerta",
+          "u": 10.0,
+          "ancho": 3.0,
+          "alto": 3.6,
+          "marco": 0.15,
+          "doble": true,
+          "refuerzo_en_X": false
+        },
+        {
+          "tipo": "ventana",
+          "u": 3,
+          "v": 1.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 6,
+          "v": 1.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 14,
+          "v": 1.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 17,
+          "v": 1.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 3,
+          "v": 4.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 6,
+          "v": 4.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 14,
+          "v": 4.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 17,
+          "v": 4.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        }
+      ],
+      "lateral": [
+        {
+          "tipo": "ventana",
+          "u": 3,
+          "v": 1.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 3,
+          "v": 4.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 7,
+          "v": 1.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        },
+        {
+          "tipo": "ventana",
+          "u": 7,
+          "v": 4.4,
+          "ancho": 1.1,
+          "alto": 1.6,
+          "marco": 0.12
+        }
+      ],
+      "extras": [
+        {
+          "tipo": "balcon",
+          "x_desde_esquina": 8,
+          "ancho": 4,
+          "vuelo": 1.4,
+          "piso_y": [
+            3.9,
+            4.2
+          ],
+          "baranda": 0.8,
+          "material": "madera_tablones",
+          "notas": "por aquí aparece el teniente corrupto (paso 6)"
+        },
+        {
+          "tipo": "estandarte_rey",
+          "u": [
+            7.0,
+            13.0
+          ],
+          "ancho": 1.2,
+          "de_y": 6.6,
+          "a_y": 3.4,
+          "punta": true,
+          "franja_negra": 0.4,
+          "corona_oro": true
+        },
+        {
+          "tipo": "campanario",
+          "x_desde_esquina": 8.5,
+          "z_desde_fondo": 3.5,
+          "planta": 3,
+          "de_y": 9.0,
+          "a_y": 13.5,
+          "material": "muro_piedra",
+          "arcos": "un vano de campana por cara visible, 1,4 × 1,8 m",
+          "tejado": "pirámide de 2,4 m con techo_tejas"
+        }
+      ],
+      "collider": "BoxCollider del cuerpo (W × muro × D) + uno del tejado; capa Ground; Static",
+      "en_el_mapa": "A · 1 · fachada hacia la plaza; el ejército lo tomó (estandartes del rey)"
+    }
+  ]
+}

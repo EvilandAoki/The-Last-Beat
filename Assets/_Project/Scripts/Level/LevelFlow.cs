@@ -36,6 +36,11 @@ namespace TheLastBeat.Level
         [SerializeField] private PlayerController knight;
         [SerializeField] private BardCompanion bard;
 
+        [Header("Encuentros (Nivel 1 v2)")]
+        [Tooltip("El nivel lo dirige un Nivel1Director con varias arenas: LevelFlow no busca un WaveSpawner ni espera su victoria. " +
+                 "Apagado = el comportamiento de Pueblo.")]
+        [SerializeField] private bool useEncounters;
+
         [Header("Inicio")]
         [Tooltip("La bardo no canta hasta que empieza el combate: el pueblo llega en silencio.")]
         [SerializeField] private bool silentStart = true;
@@ -66,6 +71,10 @@ namespace TheLastBeat.Level
 
         public GameState State { get; private set; } = GameState.Exploring;
         public WaveSpawner Spawner => spawner;
+        public bool UseEncounters => useEncounters;
+
+        /// <summary>Cambió el spawner activo (solo con encuentros). La interfaz y la música se re-suscriben.</summary>
+        public event Action<WaveSpawner> SpawnerChanged;
 
         /// <summary>Por qué terminó en derrota (el mensaje del héroe que cayó). Vacío si no hubo derrota.</summary>
         public string DefeatReason { get; private set; } = string.Empty;
@@ -78,7 +87,7 @@ namespace TheLastBeat.Level
 
         private void Awake()
         {
-            if (spawner == null) spawner = FindFirstObjectByType<WaveSpawner>();
+            if (spawner == null && !useEncounters) spawner = FindFirstObjectByType<WaveSpawner>();
             if (knight == null) knight = FindFirstObjectByType<PlayerController>();
             if (bard == null) bard = FindFirstObjectByType<BardCompanion>();
 
@@ -95,14 +104,14 @@ namespace TheLastBeat.Level
             if (spawner != null) spawner.AutoStart = false;
             if (silentStart && song != null) song.enabled = false;
 
-            if (spawner == null) Debug.LogWarning("[LevelFlow] No hay WaveSpawner en la escena: el combate no tendrá hordas.", this);
+            if (spawner == null && !useEncounters) Debug.LogWarning("[LevelFlow] No hay WaveSpawner en la escena: el combate no tendrá hordas.", this);
             if (knightHealth == null) Debug.LogWarning("[LevelFlow] No encuentro al caballero (PlayerController con Health).", this);
             if (bard == null) Debug.LogWarning("[LevelFlow] No encuentro a la bardo (BardCompanion).", this);
         }
 
         private void OnEnable()
         {
-            if (spawner != null)
+            if (spawner != null && !useEncounters)
             {
                 spawner.OnWaveStarted += HandleWaveStarted;
                 spawner.OnWaveCleared += HandleWaveCleared;
@@ -115,7 +124,7 @@ namespace TheLastBeat.Level
 
         private void OnDisable()
         {
-            if (spawner != null)
+            if (spawner != null && !useEncounters)
             {
                 spawner.OnWaveStarted -= HandleWaveStarted;
                 spawner.OnWaveCleared -= HandleWaveCleared;
@@ -141,7 +150,23 @@ namespace TheLastBeat.Level
             if (song != null && !song.enabled && bard != null && !bard.IsDead) song.enabled = true;
             SetState(GameState.Combat);
             Message?.Invoke(combatMessage);
-            if (spawner != null) spawner.StartWaves();
+            if (spawner != null && !useEncounters) spawner.StartWaves();
+        }
+
+        /// <summary>Un mensaje al centro de la pantalla desde fuera (el director del nivel).</summary>
+        public void Announce(string text)
+        {
+            if (!ending && !string.IsNullOrEmpty(text)) Message?.Invoke(text);
+        }
+
+        /// <summary>Da la victoria (con la misma pausa que al caer la última horda). La llama el director del nivel.</summary>
+        public void Win() => HandleAllWavesCleared();
+
+        /// <summary>El director avisa de qué spawner está activo para que el contador y la música lo sigan.</summary>
+        public void SetActiveSpawner(WaveSpawner active)
+        {
+            spawner = active;
+            SpawnerChanged?.Invoke(active);
         }
 
         /// <summary>Vuelve a cargar el nivel desde cero. La escena tiene que estar en Build Profiles (lo asegura el menú de la tarea 20).</summary>
