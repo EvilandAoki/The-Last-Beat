@@ -540,7 +540,7 @@ namespace TheLastBeat.EditorTools
 
             Mesh joint = Nivel1Meshes.Cylinder(CaminoAncho / 2f, 0.5f, 16);
             for (int i = 1; i < Camino.Length - 1; i++)
-                Piece(g, $"A_Camino_Union_{i}", joint, tierra, new Vector3(Camino[i].x, 0.015f - 0.5f, Camino[i].y), Quaternion.identity,
+                Piece(g, $"A_Camino_Union_{i}", joint, tierra, new Vector3(Camino[i].x, 0.019f - 0.5f, Camino[i].y), Quaternion.identity,
                     Ground, Col.Mesh, true, false);
         }
 

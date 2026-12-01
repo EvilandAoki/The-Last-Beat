@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
+using TheLastBeat.Environment;
 using UnityEngine.Rendering;
 
 namespace TheLastBeat.EditorTools
@@ -40,6 +42,73 @@ namespace TheLastBeat.EditorTools
             Debug.Log($"[{Tag}] Ambiente aplicado a Nivel1_v2.");
         }
 
+        /// <summary>
+        /// Fotos del nivel con una cámara inclinada como la del juego (con cielo, niebla y posprocesado de la escena),
+        /// en Logs/KitRenders o en la carpeta de la variable KIT_RENDER_DIR. No guarda la escena.
+        /// </summary>
+        [MenuItem("The Last Beat/Nivel v2/Ambiente: fotos del juego (Logs/KitRenders)")]
+        public static void RenderGameShots()
+        {
+            if (!SetupUtils.NotPlaying(Tag) || !OpenScene()) return;
+            string dir = System.Environment.GetEnvironmentVariable("KIT_RENDER_DIR") ?? "Logs/KitRenders";
+            Directory.CreateDirectory(dir);
+
+            var camGo = new GameObject("CamaraFotosJuego");
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.fieldOfView = 45f;
+            cam.farClipPlane = 1500f;
+            var data = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            data.renderPostProcessing = System.Environment.GetEnvironmentVariable("FOTOS_SIN_POSPROCESADO") != "1";
+            var rt = new RenderTexture(1600, 900, 24);
+            cam.targetTexture = rt;
+
+            // Posición del héroe y mismo desfase que la cámara del juego (0, 12, -8).
+            var shots = new (string name, Vector3 hero)[]
+            {
+                ("Juego_1_Camino", new Vector3(-1f, 0f, -70f)), ("Juego_2_Mercado", new Vector3(0f, 0f, -34f)),
+                ("Juego_3_Patio", new Vector3(0f, 0f, 4f)), ("Juego_4_Plaza", new Vector3(0f, 0f, 44f)),
+            };
+            foreach (var (name, hero) in shots)
+            {
+                cam.transform.position = hero + new Vector3(0f, 12f, -8f);
+                cam.transform.rotation = Quaternion.LookRotation(hero + Vector3.up - cam.transform.position);
+                Save(cam, rt, Path.Combine(dir, name + ".png"));
+            }
+
+            // La cámara del final y una vista alta desde el sur, para ver el pueblo con su entorno.
+            Transform finalT = null;
+            foreach (var c in Object.FindObjectsByType<Unity.Cinemachine.CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (c.name == "CamaraFinal") finalT = c.transform;
+            if (finalT != null)
+            {
+                cam.transform.SetPositionAndRotation(finalT.position, finalT.rotation);
+                Save(cam, rt, Path.Combine(dir, "Juego_5_Final.png"));
+            }
+
+            cam.transform.position = new Vector3(0f, 55f, -125f);
+            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0f, 10f) - cam.transform.position);
+            cam.fieldOfView = 50f;
+            Save(cam, rt, Path.Combine(dir, "Juego_6_Panoramica.png"));
+
+            cam.targetTexture = null;
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(camGo);
+            Debug.Log($"[{Tag}] Fotos del juego en {dir} (la escena no se guarda).");
+        }
+
+        private static void Save(Camera cam, RenderTexture rt, string path)
+        {
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            RenderTexture.active = null;
+        }
+
         private static void BuildAmbiente(Transform gen)
         {
             Transform g = Group(gen, AmbienteName);
@@ -48,7 +117,10 @@ namespace TheLastBeat.EditorTools
             BuildForest(g);
             BuildHedgesAndFences(g);
             BuildScatter(g);
+            BuildClutter(g);
             BuildPennants(g);
+            FixCaminoJoints();
+            ApplyDynamicDetails();
         }
 
         // ---------------------------------------------------------------- Luz
@@ -68,7 +140,7 @@ namespace TheLastBeat.EditorTools
             sky.SetFloat("_SunSizeConvergence", 5f);
             sky.SetFloat("_AtmosphereThickness", 1.25f);
             sky.SetColor("_SkyTint", new Color(0.62f, 0.52f, 0.50f));
-            sky.SetColor("_GroundColor", new Color(0.42f, 0.38f, 0.32f));
+            sky.SetColor("_GroundColor", new Color(0.55f, 0.50f, 0.42f)); // parecido a la niebla: sin franja oscura en el horizonte
             sky.SetFloat("_Exposure", 1.05f);
             EditorUtility.SetDirty(sky);
 
@@ -80,7 +152,7 @@ namespace TheLastBeat.EditorTools
             RenderSettings.ambientIntensity = 1f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.006f;
+            RenderSettings.fogDensity = 0.004f;
             RenderSettings.fogColor = new Color(0.78f, 0.68f, 0.58f);
 
             // Sol bajo y anaranjado, con sombras suaves.
@@ -109,7 +181,7 @@ namespace TheLastBeat.EditorTools
         {
             Transform env = Group(g, "Entorno");
             Material pasto = Mat("Mat_Pasto");
-            float far = 420f;
+            float far = 1200f; // el suelo llega más lejos que la cámara: no se ve la franja del cielo bajo el horizonte
 
             // Suelo en cuatro piezas alrededor del terreno (el río deja un hueco entre las dos mitades del pasto).
             var strips = new (string name, float x0, float x1, float z0, float z1)[]
@@ -132,7 +204,9 @@ namespace TheLastBeat.EditorTools
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Mesh sphere = tmp.GetComponent<MeshFilter>().sharedMesh;
             Object.DestroyImmediate(tmp);
-            Material hill = ColorMat("Mat_Kit_Colina", new Color(0.22f, 0.35f, 0.19f));
+            Material hill = ColorMat("Mat_Kit_Colina", new Color(0.30f, 0.46f, 0.24f));
+            hill.SetColor("_BaseColor", new Color(0.30f, 0.46f, 0.24f)); // se reaplica: ColorMat no pisa materiales que ya existen
+            EditorUtility.SetDirty(hill);
             var rng = new System.Random(Seed);
             for (int i = 0; i < 18; i++)
             {
@@ -140,7 +214,7 @@ namespace TheLastBeat.EditorTools
                 float dist = 150f + (float)rng.NextDouble() * 60f;
                 var h = Piece(env, $"Colina_{i + 1}", sphere, hill, new Vector3(Mathf.Sin(angle) * dist, -4f, 20f + Mathf.Cos(angle) * dist * 1.1f),
                     Quaternion.identity, 0, Col.None, true, false);
-                h.transform.localScale = new Vector3(70f + (float)rng.NextDouble() * 50f, 16f + (float)rng.NextDouble() * 18f, 55f + (float)rng.NextDouble() * 40f);
+                h.transform.localScale = new Vector3(70f + (float)rng.NextDouble() * 50f, 34f + (float)rng.NextDouble() * 26f, 55f + (float)rng.NextDouble() * 40f);
             }
         }
 
@@ -152,86 +226,134 @@ namespace TheLastBeat.EditorTools
             return m;
         }
 
-        // ---------------------------------------------------------------- Bosque
+        // ---------------------------------------------------------------- Bosque y setos (prefabs del kit)
+
+        private const string PropsFolder = "Assets/_Project/Prefabs/Environment/Props";
+
+        private static GameObject KitPrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{PropsFolder}/{name}.prefab");
+
+        /// <summary>Instancia un prefab del kit como decoración: sin colliders (no cambia el NavMesh) y estático.</summary>
+        private static GameObject Decor(GameObject prefab, Transform parent, string name, Vector3 position, Quaternion rotation, float scale)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = name;
+            go.transform.SetPositionAndRotation(position, rotation);
+            go.transform.localScale = Vector3.one * scale;
+            Collider[] colliders = go.GetComponentsInChildren<Collider>(true);
+            if (colliders.Length > 0)
+            {
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                foreach (Collider c in colliders) Object.DestroyImmediate(c);
+            }
+
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
+            return go;
+        }
+
+        private static float WidthX(GameObject prefab)
+        {
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            inst.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            Renderer[] rs = inst.GetComponentsInChildren<Renderer>();
+            float w = 4f;
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+                w = b.size.x;
+            }
+
+            Object.DestroyImmediate(inst);
+            return w;
+        }
 
         private static void BuildForest(Transform g)
         {
             Transform forest = Group(g, "Bosque");
-            Material trunk = ColorMat("Mat_Kit_Tronco", new Color(0.36f, 0.24f, 0.13f));
-            Material[] leaves =
+            GameObject[] trees = { KitPrefab("Arbol"), KitPrefab("Arbol_B"), KitPrefab("Arbol_C") };
+            if (trees[0] == null)
             {
-                ColorMat("Mat_Kit_Follaje", new Color(0.24f, 0.45f, 0.20f)),
-                ColorMat("Mat_Kit_FollajeOscuro", new Color(0.17f, 0.34f, 0.17f)),
-                ColorMat("Mat_Kit_FollajeOtono", new Color(0.55f, 0.42f, 0.16f)),
-            };
-            Material pine = ColorMat("Mat_Kit_Pino", new Color(0.12f, 0.30f, 0.17f));
-            Mesh sphere = SphereMesh();
+                Debug.LogWarning($"[{Tag}] Faltan los prefabs del kit (Prefabs/Environment/Props): sin bosque. Corre Kit > Todo.");
+                return;
+            }
+
             var rng = new System.Random(Seed + 1);
             int placed = 0, attempts = 0;
-            while (placed < 90 && attempts++ < 2000)
+            while (placed < 90 && attempts++ < 3000)
             {
                 float x = Mathf.Lerp(-95f, 95f, (float)rng.NextDouble());
                 float z = Mathf.Lerp(-130f, 120f, (float)rng.NextDouble());
                 if (!OutsideVillage(x, z, 4f)) continue;
                 if (z < -80f && Mathf.Abs(x + 1f) < 8f) continue; // el camino sur queda libre
-                if (z > 74f && z < 82f) z += 8f;
 
                 placed++;
-                bool isPine = rng.NextDouble() < 0.45;
-                float scale = 0.8f + (float)rng.NextDouble() * 0.9f;
-                var tree = Piece(forest, isPine ? $"Pino_{placed}" : $"Arbol_{placed}", Nivel1Meshes.Cylinder(0.3f * scale, 3f * scale, 8), trunk,
-                    new Vector3(x, 0f, z), Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), 0, Col.None);
-                Kit(tree, "arbol");
-                if (isPine)
-                {
-                    Piece(tree.transform, "Copa_1", Nivel1Meshes.Cone(1.9f * scale, 3.4f * scale, 10), pine, new Vector3(x, 1.6f * scale, z), Quaternion.identity, 0, Col.None);
-                    Piece(tree.transform, "Copa_2", Nivel1Meshes.Cone(1.4f * scale, 3f * scale, 10), pine, new Vector3(x, 3.6f * scale, z), Quaternion.identity, 0, Col.None);
-                }
-                else
-                {
-                    var crown = Piece(tree.transform, "Copa", sphere, leaves[rng.Next(leaves.Length)], new Vector3(x, 3.5f * scale, z), Quaternion.identity, 0, Col.None);
-                    crown.transform.localScale = new Vector3(3.2f, 2.8f, 3.2f) * scale;
-                }
+                float scale = 0.9f + (float)rng.NextDouble() * 0.7f;
+                Decor(trees[rng.Next(trees.Length)], forest, $"Arbol_{placed}", new Vector3(x, 0f, z),
+                    Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), scale);
             }
         }
-
-        // ---------------------------------------------------------------- Setos y vallas
 
         private static void BuildHedgesAndFences(Transform g)
         {
             Transform deco = Group(g, "Setos_y_vallas");
-            Material hedge = ColorMat("Mat_Kit_Seto", new Color(0.19f, 0.38f, 0.16f));
-            Material wood = Mat("Mat_Madera");
+            GameObject hedge = KitPrefab("Seto"), fence = KitPrefab("Valla");
+            if (hedge == null || fence == null) return;
+            float hedgeW = WidthX(hedge), fenceW = WidthX(fence);
 
-            // Setos a los dos lados del camino de entrada, con huecos.
+            // Setos a los dos lados del camino de entrada, con huecos entre uno y otro.
             for (int i = 0; i < Camino.Length - 1; i++)
             {
                 Vector2 a = Camino[i], b = Camino[i + 1];
                 Vector2 dir = (b - a).normalized;
                 Vector2 normal = new Vector2(dir.y, -dir.x);
                 float length = Vector2.Distance(a, b);
-                float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
-                for (float t = 2f; t < length - 2f; t += 6f)
+                Quaternion rot = Quaternion.FromToRotation(Vector3.right, new Vector3(dir.x, 0f, dir.y));
+                for (float t = 3.5f; t + hedgeW < length - 3.5f; t += hedgeW + 2.5f)
                     foreach (float side in new[] { -1f, 1f })
                     {
-                        Vector2 p = a + dir * t + normal * side * (CaminoAncho / 2f + 1.4f);
-                        var h = Piece(deco, $"Seto_{i + 1}_{(int)t}_{(side < 0f ? "O" : "E")}", Nivel1Meshes.Box(new Vector3(0.9f, 1f, 4f), true), hedge,
-                            new Vector3(p.x, 0f, p.y), Quaternion.Euler(0f, yaw, 0f), 0, Col.None);
-                        Kit(h, "seto");
+                        Vector2 p = a + dir * (t + hedgeW / 2f) + normal * side * (CaminoAncho / 2f + 1.4f);
+                        Decor(hedge, deco, $"Seto_{i + 1}_{(int)t}_{(side < 0f ? "O" : "E")}", new Vector3(p.x, 0f, p.y), rot, 1f);
                     }
             }
 
-            // Vallas de madera a lo largo de las dos orillas del río, a cada lado del puente.
+            // Vallas a lo largo de las dos orillas del río, a cada lado del puente.
             foreach (float z in new[] { RioZ0 - 0.9f, RioZ1 + 0.9f })
                 foreach (float side in new[] { -1f, 1f })
-                    for (float x = 4.5f; x < 17f; x += 2f)
-                    {
-                        var fence = Group(deco, $"Valla_{(z < 22f ? "S" : "N")}_{(side < 0f ? "O" : "E")}_{(int)x}");
-                        fence.position = new Vector3(side * x, 0f, z);
-                        Kit(fence.gameObject, "valla");
-                        Piece(fence, "Poste", Nivel1Meshes.Box(new Vector3(0.15f, 1.1f, 0.15f), true), wood, fence.position, Quaternion.identity, 0, Col.None);
-                        Piece(fence, "Travesano", Nivel1Meshes.Box(new Vector3(2f, 0.12f, 0.1f)), wood, fence.position + new Vector3(side * 1f, 0.8f, 0f), Quaternion.identity, 0, Col.None);
-                    }
+                    for (float x = 4.5f; x + fenceW < 17f; x += fenceW)
+                        Decor(fence, deco, $"Valla_{(z < 22f ? "S" : "N")}_{(side < 0f ? "O" : "E")}_{(int)x}",
+                            new Vector3(side * (x + fenceW / 2f), 0f, z), Quaternion.identity, 1f);
+        }
+
+        // ---------------------------------------------------------------- Luces y agua vivas
+
+        /// <summary>
+        /// Las luces de antorchas y faroles del kit son baked, pero el nivel no tiene lightmaps horneados: no alumbran.
+        /// Se pasan a tiempo real con un parpadeo suave. También hace correr el agua del río.
+        /// </summary>
+        private static void ApplyDynamicDetails()
+        {
+            int lights = 0, water = 0;
+            foreach (Light light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (light.type != LightType.Point) continue;
+                light.lightmapBakeType = LightmapBakeType.Realtime;
+                light.shadows = LightShadows.None;
+                GameObject owner = light.transform.parent != null ? light.transform.parent.gameObject : light.gameObject;
+                var flicker = owner.GetComponent<TorchFlicker>() ?? owner.AddComponent<TorchFlicker>();
+                SetupUtils.Set(flicker, "torchLight", light);
+                EditorUtility.SetDirty(light);
+                lights++;
+            }
+
+            foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Material m = r.sharedMaterial;
+                if (m == null || m.name != "Mat_Agua" || r.GetComponent<WaterScroll>() != null) continue;
+                r.gameObject.AddComponent<WaterScroll>();
+                water++;
+            }
+
+            Debug.Log($"[{Tag}] Luces en tiempo real con parpadeo: {lights}. Agua con movimiento: {water}.");
         }
 
         // ---------------------------------------------------------------- Arbustos y rocas
@@ -256,6 +378,102 @@ namespace TheLastBeat.EditorTools
                     new Vector3(x, isRock ? 0.15f * s : 0.3f * s, z), Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), 0, Col.None);
                 go.transform.localScale = isRock ? new Vector3(1.3f, 0.7f, 1f) * s : new Vector3(1.4f, 1f, 1.4f) * s;
             }
+        }
+
+        // ---------------------------------------------------------------- Barriles, cajas y sacos en las esquinas de las casas
+
+        private static bool OnWalkable(float x, float z)
+        {
+            foreach (var f in Floors)
+                if (x > f.x0 + 0.3f && x < f.x1 - 0.3f && z > f.z0 + 0.3f && z < f.z1 - 0.3f) return true;
+            return Vector2.Distance(new Vector2(x, z), PlazaCenter) < PlazaRadius - 0.6f;
+        }
+
+        private static bool NearSpawnOrBarricade(float x, float z)
+        {
+            Vector2 p = new Vector2(x, z);
+            foreach (Transform t in SetupUtils.FindAllInScene<Transform>())
+                if (t.parent != null && t.parent.name.StartsWith("Spawns_") && Vector2.Distance(p, new Vector2(t.position.x, t.position.z)) < 3f) return true;
+            foreach (var b in Barricadas)
+                if (Vector2.Distance(p, (b.from + b.to) / 2f) < 5f) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Las plazas y calles se ven vacías desde la cámara del juego: se reparten barriles, cajas y sacos pegados a las
+        /// esquinas de las casas (fuera de las rutas y de los spawns). Sin collider, para no tocar el NavMesh.
+        /// </summary>
+        private static void BuildClutter(Transform g)
+        {
+            Transform clutter = Group(g, "Barriles_cajas_y_sacos");
+            Material wood = Mat("Mat_Madera");
+            Material cloth = ColorMat("Mat_Kit_TelaCrema", new Color(0.925f, 0.839f, 0.651f));
+            Material hay = ColorMat("Mat_Kit_Heno", new Color(0.80f, 0.66f, 0.28f));
+            Mesh sphere = SphereMesh();
+            Mesh barrel = Nivel1Meshes.Cylinder(0.42f, 0.9f, 12);
+            Mesh crate = Nivel1Meshes.Box(new Vector3(0.8f, 0.8f, 0.8f), true);
+            Mesh bale = Nivel1Meshes.Cylinder(0.5f, 1f, 12);
+            var rng = new System.Random(Seed + 3);
+            int placed = 0;
+
+            foreach (var c in Casas)
+            {
+                var m = Modelos[c.letter];
+                bool turned = Mathf.Abs(Mathf.Abs(c.rotY) - 90f) < 1f;
+                float w = turned ? m.d : m.w, d = turned ? m.w : m.d;
+                foreach (float sx in new[] { -1f, 1f })
+                    foreach (float sz in new[] { -1f, 1f })
+                    {
+                        if (rng.NextDouble() < 0.45) continue; // no todas las esquinas
+                        float x = c.x + sx * (w / 2f + 0.9f), z = c.z + sz * (d / 2f + 0.9f);
+                        if (!OnWalkable(x, z) || NearSpawnOrBarricade(x, z)) continue;
+                        // Fuera del carril central de las calles, para que no estorbe a la vista de los combates.
+                        if (Mathf.Abs(x) < 2.5f && z > -23f && z < -5f) continue;
+
+                        int kind = rng.Next(4);
+                        float yaw = (float)rng.NextDouble() * 360f;
+                        string name = $"Esquina_{++placed}";
+                        Transform group = Group(clutter, name);
+                        group.position = new Vector3(x, 0f, z);
+                        if (kind == 0)
+                        {
+                            Piece(group, "Barril_1", barrel, wood, new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f), 0, Col.None);
+                            Piece(group, "Barril_2", barrel, wood, new Vector3(x + 0.8f * sx, 0f, z - 0.3f * sz), Quaternion.Euler(0f, yaw + 40f, 0f), 0, Col.None);
+                        }
+                        else if (kind == 1)
+                        {
+                            Piece(group, "Caja_1", crate, wood, new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f), 0, Col.None);
+                            Piece(group, "Caja_2", crate, wood, new Vector3(x + 0.9f * sx, 0f, z), Quaternion.Euler(0f, yaw + 20f, 0f), 0, Col.None);
+                            Piece(group, "Caja_3", crate, wood, new Vector3(x + 0.4f * sx, 0.8f, z), Quaternion.Euler(0f, yaw - 15f, 0f), 0, Col.None);
+                        }
+                        else if (kind == 2)
+                        {
+                            for (int i = 0; i < 3; i++)
+                            {
+                                var sack = Piece(group, $"Saco_{i + 1}", sphere, cloth, new Vector3(x + i * 0.55f * sx, 0.28f, z + (i % 2) * 0.3f),
+                                    Quaternion.Euler(0f, yaw + i * 30f, 0f), 0, Col.None);
+                                sack.transform.localScale = new Vector3(0.7f, 0.55f, 0.55f);
+                            }
+                        }
+                        else
+                        {
+                            var b = Piece(group, "Fardo", bale, hay, new Vector3(x, 0.5f, z), Quaternion.Euler(0f, yaw, 90f), 0, Col.None);
+                            b.transform.localScale = new Vector3(1f, 1f, 1f);
+                        }
+                    }
+            }
+        }
+
+        /// <summary>Los discos que tapan las uniones del camino quedaban a la misma altura que los tramos (se veía un moaré).</summary>
+        private static void FixCaminoJoints()
+        {
+            foreach (Transform t in SetupUtils.FindAllInScene<Transform>())
+                if (t.name.StartsWith("A_Camino_Union_"))
+                {
+                    Vector3 p = t.position;
+                    p.y = 0.019f - 0.5f;
+                    t.position = p;
+                }
         }
 
         // ---------------------------------------------------------------- Banderines
