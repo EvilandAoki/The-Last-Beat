@@ -285,6 +285,7 @@ GameObject:
   - component: {fileID: 2619822215731633786}
   - component: {fileID: 5815277848523783521}
   - component: {fileID: 6039005792140327968}
+  - component: {fileID: 1173372517066973672}
   m_Layer: 8
   m_Name: Soldado
   m_TagString: Untagged
@@ -436,6 +437,41 @@ MonoBehaviour:
   flashColor: {r: 1, g: 1, b: 1, a: 1}
   brightness: 1.5
   duration: 0.08
+--- !u!114 &1173372517066973672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5254157159956993578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c8def4c56e6d46bf8e67a4ad80cdca9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Audio.EnemySounds
+  spawn:
+    clips:
+    - {fileID: 8300000, guid: 9d4605663ee55445088fa4f1ae7566b5, type: 3}
+    - {fileID: 8300000, guid: 1b6c36acabcc643deab641f740448fdc, type: 3}
+    - {fileID: 8300000, guid: 62d9dece990b245288a23cfaa0a091bf, type: 3}
+    volume: 0.7
+    pitchVariation: 0.06
+    minInterval: 0.35
+  windup:
+    clips: []
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  swing:
+    clips: []
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
+  death:
+    clips: []
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
 --- !u!1 &7048197982893317379
 GameObject:
   m_ObjectHideFlags: 0

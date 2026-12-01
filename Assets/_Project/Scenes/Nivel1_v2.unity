@@ -14101,6 +14101,12 @@ MonoBehaviour:
   combatMelody: {fileID: 8300000, guid: 21b49a6c6c6bf440fb95fc3982d3af32, type: 3}
   bardMelody: {fileID: 8300000, guid: 7272b5ddf67b34f5a8302d4602ca1930, type: 3}
   bardLute: {fileID: 8300000, guid: e85f2a5b57ae64e39a13e3fce17d621e, type: 3}
+  bossMusic: {fileID: 8300000, guid: 298bada526b74308a41469095e630cc4, type: 3}
+  bossArena: {fileID: 1498459920}
+  finaleMusic: {fileID: 8300000, guid: 5833ae20dc7c4bcb95830385b24f84f5, type: 3}
+  director: {fileID: 946805718}
+  bossFade: 2
+  finaleFade: 3
   bpm: 120
   beatsPerBar: 4
   tapeStopTime: 0.6
