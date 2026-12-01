@@ -12,6 +12,78 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 26c075b79096cc13e938b96053f3d621, type: 2}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: spawn.volume
+      value: 0.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: death.minInterval
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: spawn.minInterval
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: swing.minInterval
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: windup.minInterval
+      value: 0.15
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: death.pitchVariation
+      value: 0.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: swing.pitchVariation
+      value: 0.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: windup.pitchVariation
+      value: 0.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: death.clips.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: spawn.clips.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: swing.clips.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: windup.clips.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: 'death.clips.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 922be8d88a8444baa92f7c327771f0fa, type: 3}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: 'spawn.clips.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 62d9dece990b245288a23cfaa0a091bf, type: 3}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: 'swing.clips.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: c1ca31603db34478d9468ffa08a4e6b8, type: 3}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: 'swing.clips.Array.data[1]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 412319f053bc34fb197cc1ffa2faa3b4, type: 3}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: 'windup.clips.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 1df470378c4f7466b999c3cba3e94867, type: 3}
+    - target: {fileID: 1173372517066973672, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: 'windup.clips.Array.data[1]'
+      value: 
+      objectReference: {fileID: 8300000, guid: bbf21ffde17b54fa581f3f5c7953f641, type: 3}
     - target: {fileID: 1762745901382510482, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.5

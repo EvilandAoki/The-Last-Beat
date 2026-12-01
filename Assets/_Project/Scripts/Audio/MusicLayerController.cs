@@ -19,6 +19,10 @@ namespace TheLastBeat.Audio
     ///  - Al volver de un corte entra primero el laúd; la melodía se suma unos compases después, en un inicio de compás.
     ///  - Beat avisa de cada tiempo del compás para que los efectos latan con la música (BeatPulse).
     ///  - Victoria: todas las capas arriba. Derrota: todo se apaga en Defeat Fade segundos.
+    ///  - Tarea 65 (opcional, si están los clips): el jefe (Jefe.ogg) reemplaza a las capas de combate mientras dura su
+    ///    arena, con la bardo encima; al empezar el final (Nivel1Director.FinaleStarted) sube el tema del pueblo liberado
+    ///    (Pueblo_Liberado.ogg) y todo lo demás baja. Los dos arrancan con las capas, en silencio, así entran a tempo.
+    ///    Así el audio cuenta la historia: silencio al llegar, combate, jefe y la música completa al liberar el pueblo.
     /// Antes del combate no suena música (el pueblo en silencio: de eso se encarga AmbiencePlayer).
     /// Usa tiempo real porque la derrota congela el juego. Sale por el grupo Música del Audio Mixer.
     /// </summary>
@@ -45,6 +49,18 @@ namespace TheLastBeat.Audio
         [SerializeField] private AudioClip bardMelody;
         [SerializeField] private AudioClip bardLute;
 
+        [Header("Jefe y final (tarea 65)")]
+        [Tooltip("Música del teniente (Jefe.ogg). Mientras dura su arena reemplaza a las capas de combate; la bardo sigue encima.")]
+        [SerializeField] private AudioClip bossMusic;
+        [Tooltip("Arena del jefe: al empezar sube su música; si termina sin final, vuelve el combate.")]
+        [SerializeField] private ArenaEncounter bossArena;
+        [Tooltip("Tema del pueblo liberado (Pueblo_Liberado.ogg). Sube al empezar el final y tapa todo lo demás.")]
+        [SerializeField] private AudioClip finaleMusic;
+        [Tooltip("Vacío = lo busca en la escena.")]
+        [SerializeField] private Nivel1Director director;
+        [SerializeField, Min(0.01f)] private float bossFade = 2f;
+        [SerializeField, Min(0.01f)] private float finaleFade = 3f;
+
         [Header("Ritmo y corte")]
         [SerializeField, Min(30f)] private float bpm = 120f;
         [SerializeField, Min(1)] private int beatsPerBar = 4;
@@ -65,7 +81,7 @@ namespace TheLastBeat.Audio
         [Tooltip("Segundos que tarda la música en apagarse en la derrota.")]
         [SerializeField, Min(0.01f)] private float defeatFade = 2.5f;
 
-        private Layer baseLayer, percussionLayer, melodyLayer, bardMelodyLayer, luteLayer;
+        private Layer baseLayer, percussionLayer, melodyLayer, bardMelodyLayer, luteLayer, bossLayer, finaleLayer;
         private Layer[] layers;
         private WaveSpawner spawner;
         private SongBuff song;
@@ -76,6 +92,8 @@ namespace TheLastBeat.Audio
         private long lastBeat = -1;
         private double melodyReturnsAt;    // dspTime en el que vuelve la melodía de la bardo (0 = no hay regreso pendiente)
         private bool returning;            // la canción se cortó y todavía no ha vuelto entera
+        private bool boss;                 // suena la música del jefe en lugar del combate
+        private bool finale;               // suena el tema del pueblo liberado: nada más cambia
 
         public bool IsPlaying => started;
 
@@ -94,7 +112,13 @@ namespace TheLastBeat.Audio
             melodyLayer = CreateLayer("Combate_Melodia", combatMelody);
             bardMelodyLayer = CreateLayer("Bardo_Melodia", bardMelody);
             luteLayer = CreateLayer("Bardo_Laud", bardLute);
-            layers = new[] { baseLayer, percussionLayer, melodyLayer, bardMelodyLayer, luteLayer };
+            if (director == null) director = FindFirstObjectByType<Nivel1Director>();
+            if (bossMusic != null) bossLayer = CreateLayer("Jefe", bossMusic);
+            if (finaleMusic != null) finaleLayer = CreateLayer("Pueblo_Liberado", finaleMusic);
+            var all = new System.Collections.Generic.List<Layer> { baseLayer, percussionLayer, melodyLayer, bardMelodyLayer, luteLayer };
+            if (bossLayer != null) all.Add(bossLayer);
+            if (finaleLayer != null) all.Add(finaleLayer);
+            layers = all.ToArray();
 
             if (flow == null) Debug.LogWarning("[MusicLayerController] No hay LevelFlow en la escena: la música no va a empezar.", this);
         }
@@ -122,6 +146,26 @@ namespace TheLastBeat.Audio
             }
 
             SubscribeSpawner(on);
+
+            if (bossArena != null && bossLayer != null)
+            {
+                if (on)
+                {
+                    bossArena.Started += HandleBossStarted;
+                    bossArena.Cleared += HandleBossCleared;
+                }
+                else
+                {
+                    bossArena.Started -= HandleBossStarted;
+                    bossArena.Cleared -= HandleBossCleared;
+                }
+            }
+
+            if (director != null && finaleLayer != null)
+            {
+                if (on) director.FinaleStarted += HandleFinale;
+                else director.FinaleStarted -= HandleFinale;
+            }
 
             if (song != null)
             {
@@ -235,7 +279,9 @@ namespace TheLastBeat.Audio
                     StartMusic();
                     break;
                 case GameState.Victory:
-                    for (int i = 0; i < layers.Length; i++) SetTarget(layers[i], 1f, fadeIn);
+                    if (finale) break; // el tema del pueblo liberado ya está arriba
+                    for (int i = 0; i < layers.Length; i++)
+                        SetTarget(layers[i], layers[i] == bossLayer || layers[i] == finaleLayer ? 0f : 1f, fadeIn);
                     break;
                 case GameState.Defeat:
                     for (int i = 0; i < layers.Length; i++) SetTarget(layers[i], 0f, defeatFade);
@@ -246,18 +292,18 @@ namespace TheLastBeat.Audio
         private void HandleWaveStarted(int index, Wave wave)
         {
             waveActive = true;
-            if (started) SetTarget(melodyLayer, 1f, 1f);
+            if (started && !boss && !finale) SetTarget(melodyLayer, 1f, 1f);
         }
 
         private void HandleWaveCleared(int index)
         {
             waveActive = false;
-            if (started) SetTarget(melodyLayer, melodyBetweenWaves, 2f);
+            if (started && !boss && !finale) SetTarget(melodyLayer, melodyBetweenWaves, 2f);
         }
 
         private void HandleSongState(SongState state)
         {
-            if (!started) return;
+            if (!started || finale) return;
             if (state == SongState.Interrupted)
             {
                 TapeStop(bardMelodyLayer);
@@ -265,6 +311,36 @@ namespace TheLastBeat.Audio
             }
 
             ApplySong(state);
+        }
+
+        private void HandleBossStarted()
+        {
+            if (finale) return;
+            StartMusic();
+            boss = true;
+            SetTarget(bossLayer, 1f, bossFade);
+            SetTarget(baseLayer, 0f, bossFade);
+            SetTarget(percussionLayer, 0f, bossFade);
+            SetTarget(melodyLayer, 0f, bossFade);
+        }
+
+        private void HandleBossCleared()
+        {
+            if (finale || !boss) return;
+            boss = false;
+            SetTarget(bossLayer, 0f, bossFade);
+            SetTarget(baseLayer, 1f, bossFade);
+            SetTarget(percussionLayer, 1f, bossFade);
+            SetTarget(melodyLayer, waveActive ? 1f : melodyBetweenWaves, bossFade);
+        }
+
+        private void HandleFinale()
+        {
+            StartMusic();
+            finale = true;
+            boss = false;
+            melodyReturnsAt = 0.0;
+            for (int i = 0; i < layers.Length; i++) SetTarget(layers[i], layers[i] == finaleLayer ? 1f : 0f, finaleFade);
         }
 
         // ---------------------------------------------------------------- Capas

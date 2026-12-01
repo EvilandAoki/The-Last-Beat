@@ -5,6 +5,7 @@ using TheLastBeat.Player;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.AI;
+using TheLastBeat.Dialogue;
 
 namespace TheLastBeat.Level
 {
@@ -58,6 +59,10 @@ namespace TheLastBeat.Level
         [SerializeField] private string debtText = "Le debo la vida a mi pueblo… y a ustedes. Desde hoy, peleo a su lado.";
         [SerializeField] private string tankFellText = "El demonio tanque cayó";
         [SerializeField, Min(0.5f)] private float messageGap = 3.5f;
+        [Header("Diálogos (docs/DIALOGOS.md, tarea 59)")]
+        [Tooltip("Llegada, descubrimiento, unión del tanque, teniente y cierre se cuentan con el sistema de diálogos. " +
+                 "Si una escena no existe, sale el texto provisional de arriba.")]
+        [SerializeField] private bool dialogos = true;
 
         private bool finaleStarted;
         private bool refugioSeen;
@@ -167,8 +172,28 @@ namespace TheLastBeat.Level
 
         private void OnMercadoCleared() => Say(mercadoClearedText);
 
+        // Paso 1: diálogo de llegada, cuando ya se fue el letrero de entrada de LevelFlow ("El pueblo está en silencio...").
+        private IEnumerator Start()
+        {
+            yield return new WaitForSeconds(4f);
+            yield return Dialogo("llegada");
+        }
+
+        private bool HayDialogo(string id) => dialogos && DialogueRunner.Has(id);
+
+        /// <summary>Reproduce la escena de docs/DIALOGOS.md (si existe) y espera a que termine.</summary>
+        private IEnumerator Dialogo(string id, bool restoreInput = true)
+        {
+            if (HayDialogo(id)) yield return DialogueRunner.Play(id, restoreInput);
+        }
+
         private IEnumerator RefugioMessages()
         {
+            if (HayDialogo("descubrimiento"))
+            {
+                yield return Dialogo("descubrimiento");
+                yield break;
+            }
             Say(refugioText1);
             yield return new WaitForSeconds(messageGap);
             Say(refugioText2);
@@ -179,14 +204,21 @@ namespace TheLastBeat.Level
         private void OnRescateCleared()
         {
             if (tank != null && knight != null) tank.Join(knight.transform);
-            Say(tankJoinsText);
-            StartCoroutine(StartLieutenant());
+            StartCoroutine(TankJoinsThenLieutenant());
+        }
+
+        private IEnumerator TankJoinsThenLieutenant()
+        {
+            if (HayDialogo("union_tanque")) yield return Dialogo("union_tanque");
+            else Say(tankJoinsText);
+            yield return StartLieutenant();
         }
 
         private IEnumerator StartLieutenant()
         {
             yield return new WaitForSeconds(lieutenantDelay);
-            Say(lieutenantText);
+            if (HayDialogo("teniente")) yield return Dialogo("teniente");
+            else Say(lieutenantText);
             // TODO el teniente camina primero a (-9, 41) antes de atacar: hace falta un destino inicial en EnemySoldier.
             if (arenaTeniente != null) arenaTeniente.Begin();
         }
@@ -256,7 +288,8 @@ namespace TheLastBeat.Level
             if (puntoBardo != null && bard != null) bard.transform.rotation = Quaternion.LookRotation(Vector3.back);
 
             yield return new WaitForSeconds(2f);
-            Say(debtText);
+            if (HayDialogo("cierre")) yield return Dialogo("cierre", false); // el final ya apagó el control
+            else Say(debtText);
             yield return new WaitForSeconds(finaleHold);
             if (flow != null) flow.Win();
         }
