@@ -37,18 +37,38 @@ namespace TheLastBeat.Feedback
             instance.Begin(duration, timeScale, minInterval);
         }
 
+        /// <summary>
+        /// Termina ya un hit stop en curso y devuelve el timeScale normal. Lo llaman los sistemas que van a guardar y
+        /// restaurar el timeScale (diálogos): si guardaran el valor bajo de un hit stop, al terminar dejarían el juego
+        /// "congelado" a cámara lenta para siempre.
+        /// </summary>
+        public static void Cancel()
+        {
+            if (instance != null) instance.End();
+        }
+
         private void Begin(float duration, float timeScale, float minInterval)
         {
             float now = Time.unscaledTime;
             if (active || now < lastEnd + minInterval) return;   // no se acumula
             if (Time.timeScale <= 0f) return;                     // el juego ya está en pausa
 
-            previousScale = Time.timeScale;
+            // Si el juego ya estaba casi detenido (un hit stop que se quedó a medias), no se guarda ese valor como "normal".
+            previousScale = Time.timeScale >= 0.5f ? Time.timeScale : 1f;
             appliedScale = timeScale;
             Time.timeScale = timeScale;
             endsAt = now + duration;
             active = true;
             StartCoroutine(Run());
+        }
+
+        // Red de seguridad: la pausa dura décimas de segundo. Si por cualquier motivo la corrutina no la terminó, se restaura aquí
+        // y queda un aviso en la consola (un hit stop que no termina deja el juego "congelado" a timeScale 0.02).
+        private void Update()
+        {
+            if (!active || Time.unscaledTime <= endsAt + 1f) return;
+            Debug.LogWarning($"[HitStop] La pausa no terminó a tiempo (timeScale {Time.timeScale}): se restaura.", this);
+            End();
         }
 
         private IEnumerator Run()
@@ -63,6 +83,8 @@ namespace TheLastBeat.Feedback
             active = false;
             lastEnd = Time.unscaledTime;
             if (Mathf.Approximately(Time.timeScale, appliedScale)) Time.timeScale = previousScale;
+            else if (Time.timeScale > 0f) Debug.LogWarning($"[HitStop] timeScale cambió durante la pausa ({appliedScale} -> {Time.timeScale}): no se restaura.", this);
+            // Con timeScale 0 (pausa, diálogo o derrota) es lo normal: quien lo puso es dueño de volver a subirlo.
         }
 
         private void OnDisable() => End();
