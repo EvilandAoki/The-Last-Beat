@@ -5,6 +5,7 @@ using TheLastBeat.Companions;
 using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
 using TheLastBeat.Enemies;
+using TheLastBeat.Environment;
 using TheLastBeat.Level;
 using TheLastBeat.Player;
 using Unity.AI.Navigation;
@@ -31,7 +32,7 @@ namespace TheLastBeat.EditorTools
     /// El terreno de pasto está en la capa Default (se camina, pero no entra al NavMesh): solo las calles y plazas
     /// son transitables para los enemigos, así que las barricadas sí cierran las arenas.
     /// </summary>
-    public static class Nivel1V2Builder
+    public static partial class Nivel1V2Builder
     {
         private const string Tag = "Nivel1V2";
         public const string ScenePath = "Assets/_Project/Scenes/Nivel1_v2.unity";
@@ -243,6 +244,7 @@ namespace TheLastBeat.EditorTools
             BuildWalls(gen);
             BuildHouses(gen);
             BuildProps(gen);
+            BuildAmbiente(gen);
 
             // Lógica.
             Barricade[] barricades = BuildBarricades(gen);
@@ -538,7 +540,7 @@ namespace TheLastBeat.EditorTools
 
             Mesh joint = Nivel1Meshes.Cylinder(CaminoAncho / 2f, 0.5f, 16);
             for (int i = 1; i < Camino.Length - 1; i++)
-                Piece(g, $"A_Camino_Union_{i}", joint, tierra, new Vector3(Camino[i].x, 0.015f - 0.5f, Camino[i].y), Quaternion.identity,
+                Piece(g, $"A_Camino_Union_{i}", joint, tierra, new Vector3(Camino[i].x, 0.019f - 0.5f, Camino[i].y), Quaternion.identity,
                     Ground, Col.Mesh, true, false);
         }
 
@@ -551,6 +553,8 @@ namespace TheLastBeat.EditorTools
             // Agua: 0,3 m bajo el suelo. Sin collider y fuera de Ground: no entra al NavMesh.
             Piece(g, "Agua", Nivel1Meshes.Box(new Vector3(width, 0.1f, depth)), Mat("Mat_Agua"), center + new Vector3(0f, -0.3f, 0f),
                 Quaternion.identity, 0, Col.None, true, false);
+            GameObject water = g.Find("Agua").gameObject;
+            water.AddComponent<WaterScroll>();
             // Lecho invisible, por si algo cae al río.
             var bed = Piece(g, "Lecho", Nivel1Meshes.Box(new Vector3(width, 0.5f, depth)), Mat("Mat_Tierra"), center + new Vector3(0f, -0.85f, 0f),
                 Quaternion.identity, 0, Col.Box, true, false);
@@ -818,8 +822,12 @@ namespace TheLastBeat.EditorTools
                 light.color = new Color(1f, 0.65f, 0.3f);
                 light.range = 6f;
                 light.intensity = 2f;
-                light.lightmapBakeType = LightmapBakeType.Baked; // sin lightmaps horneados no aporta luz: Window > Rendering > Lighting > Generate Lighting
+                // En tiempo real (con parpadeo): el nivel no tiene lightmaps horneados, así que una luz baked no aportaría nada.
+                light.lightmapBakeType = LightmapBakeType.Realtime;
                 light.shadows = LightShadows.None;
+                var flicker = torch.AddComponent<TorchFlicker>();
+                SetupUtils.Set(flicker, "torchLight", light);
+                SetupUtils.Set(flicker, "flame", fire.transform);
             }
         }
 
