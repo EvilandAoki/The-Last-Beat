@@ -1,6 +1,7 @@
 using System.Collections;
 using TheLastBeat.Player;
 using TheLastBeat.UI;
+using TheLastBeat.Feedback;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -51,7 +52,8 @@ namespace TheLastBeat.Dialogue
         private IEnumerator Run(DialogueLibrary.Scene scene, bool restoreInput)
         {
             IsPlaying = true;
-            float timeScale = Time.timeScale;
+            HitStopDriver.Cancel(); // un hit stop a medias no se guarda como el timeScale "normal"
+            float timeScale = Time.timeScale >= 0.5f ? Time.timeScale : 1f;
             Time.timeScale = 0f;
             var input = FindFirstObjectByType<PlayerInputReader>();
             if (input != null) input.SetGameplayEnabled(false);
