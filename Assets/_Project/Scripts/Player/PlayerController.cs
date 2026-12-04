@@ -34,11 +34,16 @@ namespace TheLastBeat.Player
         private Vector3 horizontalVelocity;
         private float verticalVelocity;
         private int moveLocks;
+        private StatusEffects status;
 
         /// <summary>Multiplicador de velocidad (giro lento = 0.4, potenciación, ralentización).</summary>
         public float SpeedMultiplier { get; set; } = 1f;
 
-        public bool CanMove => moveLocks == 0;
+        /// <summary>false con un bloqueo de movimiento o aturdido (StatusEffects).</summary>
+        public bool CanMove => moveLocks == 0 && (status == null || !status.IsStunned);
+
+        /// <summary>true mientras está aturdido: tampoco puede atacar ni lanzar habilidades.</summary>
+        public bool IsStunned => status != null && status.IsStunned;
         public Vector3 Velocity => horizontalVelocity;
         public float NormalizedSpeed => moveSpeed > 0f ? horizontalVelocity.magnitude / moveSpeed : 0f;
 
@@ -48,6 +53,7 @@ namespace TheLastBeat.Player
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            status = GetComponent<StatusEffects>();
             // Los aliados (la bardo) no bloquean el paso del héroe: él los atraviesa y ellos se apartan solos.
             controller.excludeLayers = controller.excludeLayers.value | LayerMask.GetMask(GameLayers.AllyName);
             if (input == null) input = GetComponent<PlayerInputReader>();
@@ -59,7 +65,7 @@ namespace TheLastBeat.Player
             float dt = Time.deltaTime;
 
             DesiredDirection = input != null ? CameraRelative(input.Move) : Vector3.zero;
-            Vector3 targetVelocity = CanMove ? DesiredDirection * (moveSpeed * SpeedMultiplier) : Vector3.zero;
+            Vector3 targetVelocity = CanMove ? DesiredDirection * (moveSpeed * SpeedMultiplier * (status != null ? status.SpeedMultiplier : 1f)) : Vector3.zero;
 
             float rate = targetVelocity.sqrMagnitude > horizontalVelocity.sqrMagnitude ? acceleration : deceleration;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * dt);

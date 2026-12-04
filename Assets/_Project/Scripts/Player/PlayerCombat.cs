@@ -178,6 +178,7 @@ namespace TheLastBeat.Player
         {
             // Mientras se lanza una habilidad no se encadenan ataques.
             if (abilities != null && abilities.IsCasting) return;
+            if (controller != null && controller.IsStunned) return; // aturdido: no ataca
             bufferedKind = kind;
             bufferedUntil = Time.time + inputBuffer;
         }

@@ -103,6 +103,7 @@ namespace TheLastBeat.Companions
         private void Think()
         {
             if (health != null && health.IsDead) return;
+            if (companion != null && companion.IsStunned) return; // aturdida: no lanza nada
             if (caster != null && caster.IsCasting) return;
 
             float danger = companion != null ? companion.DangerRadius : 4f;

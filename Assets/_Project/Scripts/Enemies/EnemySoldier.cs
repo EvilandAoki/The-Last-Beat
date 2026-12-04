@@ -84,6 +84,8 @@ namespace TheLastBeat.Enemies
         private NavMeshAgent agent;
         private Health health;
         private KnockbackReceiver knockbackReceiver;
+        private StatusEffects status;
+        private float baseSpeed;
         private Collider[] colliders;
         private LayerMask heroesMask;
 
@@ -139,6 +141,8 @@ namespace TheLastBeat.Enemies
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
             knockbackReceiver = GetComponent<KnockbackReceiver>();
+            status = GetComponent<StatusEffects>();
+            baseSpeed = agent.speed;
             colliders = GetComponentsInChildren<Collider>(true);
             heroesMask = GameLayers.HeroesMask;
             if (attackIndicator != null) attackIndicator.SetActive(false);
@@ -162,6 +166,8 @@ namespace TheLastBeat.Enemies
         {
             released = false;
             health.ResetHealth();
+            if (status != null) status.ClearAll();
+            agent.speed = baseSpeed;
             for (int i = 0; i < colliders.Length; i++) colliders[i].enabled = true;
 
             agent.enabled = true;
@@ -188,14 +194,30 @@ namespace TheLastBeat.Enemies
             AnySpawned?.Invoke(this);
         }
 
-        /// <summary>Lo deja aturdido: no se mueve ni ataca. Un aturdimiento más largo reemplaza al que tenga.</summary>
+        /// <summary>
+        /// Lo deja aturdido: no se mueve ni ataca. Con StatusEffects, ese componente lleva el tiempo (y avisa a los
+        /// efectos visuales); sin él, usa su propio contador. Un aturdimiento más largo reemplaza al que tenga.
+        /// </summary>
         public void Stun(float seconds)
         {
             if (state == SoldierState.Dead || seconds <= 0f) return;
+            if (status != null)
+            {
+                status.Stun(seconds);
+                EnterStunned();
+                return;
+            }
             float remaining = state == SoldierState.Stunned ? stunDuration - stateTimer : 0f;
             StopAgent();
             SetState(SoldierState.Stunned);
             stunDuration = Mathf.Max(seconds, remaining);
+        }
+
+        private void EnterStunned()
+        {
+            if (state == SoldierState.Stunned || state == SoldierState.Dead) return;
+            StopAgent();
+            SetState(SoldierState.Stunned);
         }
 
         private void Update()
@@ -208,6 +230,12 @@ namespace TheLastBeat.Enemies
             }
 
             if (!agent.enabled || !agent.isOnNavMesh) return;
+
+            if (status != null)
+            {
+                agent.speed = baseSpeed * status.SpeedMultiplier;
+                if (status.IsStunned) EnterStunned(); // aturdido desde fuera (Temblor, choque...): cancela lo que hacía
+            }
 
             cooldownTimer -= dt;
             stateTimer += dt;
@@ -229,7 +257,7 @@ namespace TheLastBeat.Enemies
 
                     break;
                 case SoldierState.Stunned:
-                    if (stateTimer >= stunDuration) SetState(SoldierState.Chase);
+                    if (status != null ? !status.IsStunned : stateTimer >= stunDuration) SetState(SoldierState.Chase);
                     break;
             }
 
@@ -242,8 +270,14 @@ namespace TheLastBeat.Enemies
 
         private void UpdateChase(float dt)
         {
+            // Provocado (Gromm): solo puede ir por quien lo provocó, aunque haya otro más cerca.
+            Health taunt = status != null ? status.TauntTarget : null;
             retargetTimer -= dt;
-            if (retargetTimer <= 0f || !HeroTargets.IsAlive(target))
+            if (taunt != null && HeroTargets.IsAlive(taunt))
+            {
+                target = taunt;
+            }
+            else if (retargetTimer <= 0f || !HeroTargets.IsAlive(target))
             {
                 target = HeroTargets.FindBest(transform.position, bardPriorityRadius);
                 retargetTimer = retargetInterval;
