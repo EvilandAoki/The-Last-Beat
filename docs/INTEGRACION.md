@@ -234,3 +234,35 @@ en la capa `Ground`: para saber si tapa un disparo o la Orden de silencio usa `P
 > Aviso para quien cree ScriptableObjects por código: cada clase de datos debe estar en un archivo con **su mismo nombre**
 > (`QuakeAbilityData.cs`). Si no, Unity guarda el asset sin script y las referencias salen vacías.
 
+## 11. Brasa, la bruja de fuego (tarea #54)
+
+Prefab: `Prefabs/Heroes/Brasa.prefab` (modelo provisional: cápsula naranja con sombrero; la línea C cambia el hijo `Modelo` por el
+definitivo y conserva los anclajes `Anclaje_PuntaBaculo` y `Anclaje_Cabeza`). Componentes: `CompanionBrain` con `Rol_Distancia`,
+`CompanionAbilityCaster`, `SparkAbility`, `FireballAbility`, `FlameCurtainAbility`, `BrasaCompanion` y `BrasaAI`. Valores en
+`ScriptableObjects/Companions/Brasa/` y en `docs/DISENO_COMBATE.md`. Tiene 90 de vida; si cae queda fuera de combate (`Fell`), no es derrota.
+
+### Para el director del nivel (línea B)
+Brasa "acompaña desde el inicio": basta con poner el prefab en la escena junto al caballero; busca solo a quién seguir. No necesita
+`Join`. Los enemigos la atacan (se registra en `HeroTargets`). Para reiniciar el nivel: `CompanionBrain.Revive(posición)`.
+
+### Hechizos
+| Hechizo | Qué hace |
+|---|---|
+| **Chispa** (básico) | Proyectil sin casteo: 12 de daño, 10 m, uno cada 1,2 s. Se detiene contra paredes y el Muro de roca de Gromm |
+| **Bola de fuego** | Castea 1,5 s con una marca en el suelo que se puede esquivar; bola en arco; explota en 3 m con 45 de daño; recarga 9 s |
+| **Cortina de fuego** | Castea 1 s; línea de 8 m durante 5 s que ralentiza (a la mitad) y quema 8 por segundo durante 3 s; recarga 14 s |
+
+Todo lo que castea se **cancela** si la golpean con algo que interrumpe (`DamageInfo.Interrupts`). **Con la canción de Lira** castea un 40 %
+más rápido (`BuffEffect.castSpeedMultiplier`) y con un 30 % más de área; el área extra solo vale para Brasa, no para Gromm.
+
+### Qué decide la IA (`BrasaAI`)
+- Con un enemigo a menos de 4 m no castea Bola ni Cortina: `CompanionBrain` la hace alejarse. Solo dispara la Chispa.
+- **Bola de fuego:** a los enemigos que Gromm aturdió, o al centro del grupo más grande (3 o más).
+- **Cortina de fuego:** entre el grupo que se acerca y Lira (3 o más enemigos, ninguno encima ya).
+- **Chispa:** al enemigo más cercano a su alcance, si ninguna pared lo tapa.
+
+### Para la línea C
+Efectos (`VfxKind`): `SparkTrail`, `SparkImpact`, `FireballMark`, `FireballFlight`, `FireballExplosion`, `FireCurtain` y `Burning` (llama sobre el enemigo
+quemado, sale solo por `StatusEffectVfx`). Animator (opcional): `Speed`, `Hit`, `Die` y los triggers `Spark`, `FireballCast`, `FireballThrow`,
+`CurtainCast` y `CastInterrupted`. Los materiales de los proyectiles y las marcas son provisionales: están en los assets de datos de cada hechizo.
+

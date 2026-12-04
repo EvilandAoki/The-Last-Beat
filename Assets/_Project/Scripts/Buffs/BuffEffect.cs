@@ -14,6 +14,9 @@ namespace TheLastBeat.Buffs
         [Min(1f)] public float damageMultiplier = 1.25f;
         [Tooltip("Multiplicador del área de las habilidades (1 = sin cambio).")]
         [Min(1f)] public float abilityAreaMultiplier = 1.3f;
+        [Tooltip("Multiplicador de la velocidad de casteo de los hechizos (1,4 = castea un 40 % más rápido). Lo usa Brasa.")]
+        [Min(1f)] public float castSpeedMultiplier = 1.4f;
+
         [Tooltip("Probabilidad (0-1) de evitar un golpe.")]
         [Range(0f, 1f)] public float dodgeChance = 0.25f;
     }

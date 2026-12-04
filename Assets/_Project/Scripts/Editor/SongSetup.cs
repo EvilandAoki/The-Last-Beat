@@ -74,6 +74,7 @@ namespace TheLastBeat.EditorTools
                 effect = ScriptableObject.CreateInstance<BuffEffect>();
                 effect.damageMultiplier = 1.25f;
                 effect.abilityAreaMultiplier = 1.3f;
+                effect.castSpeedMultiplier = 1.4f;
                 effect.dodgeChance = 0.25f;
                 AssetDatabase.CreateAsset(effect, BuffAssetPath);
             }

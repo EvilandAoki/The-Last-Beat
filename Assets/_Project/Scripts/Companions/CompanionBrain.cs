@@ -168,6 +168,8 @@ namespace TheLastBeat.Companions
             // El tanque que protege a los demás también ve a los enemigos que rodean a sus aliados, aunque estén lejos de él.
             float scan = Mathf.Max(role.safeRadius, role.engageRadius);
             if (role.guardAllies && role.behavior == CompanionRole.Behavior.Tank) scan = Mathf.Max(scan, role.engageRadius + role.guardRadius);
+            // A distancia (Brasa) también ve a los enemigos que se acercan a sus aliados, dentro de su alcance de ataque.
+            if (role.behavior == CompanionRole.Behavior.Ranged) scan = Mathf.Max(scan, role.attackRange + 3f);
             ScanEnemies(scan);
             Decide();
             CheckStuck();
