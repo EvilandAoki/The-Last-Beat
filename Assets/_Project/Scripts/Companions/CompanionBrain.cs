@@ -60,6 +60,9 @@ namespace TheLastBeat.Companions
         public bool IsDown => State == BrainState.Down;
         public bool IsStunned => status != null && status.IsStunned;
         public bool IsMoveLocked => moveLocks > 0;
+
+        /// <summary>true = el cerebro no mueve al compañero (lo manda otro componente: cinemática, defensa del rescate).</summary>
+        public bool Paused { get; set; }
         public Transform Leader => leader;
         public NavMeshAgent Agent => agent;
         /// <summary>El puesto al que quiere llegar (para depurar y para quien lo necesite).</summary>
@@ -138,7 +141,7 @@ namespace TheLastBeat.Companions
 
         private void Update()
         {
-            if (IsDown || role == null || leader == null) return;
+            if (IsDown || Paused || role == null || leader == null) return;
             if (!agent.isOnNavMesh)
             {
                 Recover();
@@ -162,7 +165,10 @@ namespace TheLastBeat.Companions
             if (Time.time < nextDecision) return;
             nextDecision = Time.time + role.decisionInterval;
 
-            ScanEnemies(Mathf.Max(role.safeRadius, role.engageRadius));
+            // El tanque que protege a los demás también ve a los enemigos que rodean a sus aliados, aunque estén lejos de él.
+            float scan = Mathf.Max(role.safeRadius, role.engageRadius);
+            if (role.guardAllies && role.behavior == CompanionRole.Behavior.Tank) scan = Mathf.Max(scan, role.engageRadius + role.guardRadius);
+            ScanEnemies(scan);
             Decide();
             CheckStuck();
         }
@@ -258,6 +264,23 @@ namespace TheLastBeat.Companions
 
         private bool TryEngage(float slow)
         {
+            // Con aliados frágiles en peligro, se interpone entre ellos y el enemigo.
+            if (role.guardAllies && FindGuardPoint(out Vector3 guardPoint, out Transform threat))
+            {
+                engageTarget = threat;
+                SetState(BrainState.Engaging);
+                agent.speed = role.followSpeed * slow;
+                agent.stoppingDistance = 0.3f;
+                if (Flat(guardPoint - transform.position).magnitude <= 0.8f) agent.isStopped = true; // ya está en su sitio
+                else
+                {
+                    agent.isStopped = false;
+                    MoveTo(guardPoint);
+                }
+
+                return true;
+            }
+
             // El enemigo más cercano a él o al caballero, dentro de la correa.
             Transform best = null;
             float bestSqr = role.engageRadius * role.engageRadius;
@@ -279,6 +302,45 @@ namespace TheLastBeat.Companions
             agent.isStopped = false;
             MoveTo(best.position);
             return true;
+        }
+
+        /// <summary>
+        /// El punto donde interponerse: junto al aliado frágil (Lira o un compañero que no sea tanque) con un enemigo
+        /// cerca, a Guard Distance de él en dirección al enemigo. Elige al aliado con el enemigo más cercano.
+        /// </summary>
+        public bool FindGuardPoint(out Vector3 point, out Transform threat)
+        {
+            point = default;
+            threat = null;
+            float best = role.guardRadius * role.guardRadius;
+            Health bard = HeroTargets.Bard;
+            if (HeroTargets.IsAlive(bard)) ConsiderAlly(bard.transform, ref best, ref point, ref threat);
+            for (int i = 0; i < all.Count; i++)
+            {
+                CompanionBrain other = all[i];
+                if (other == this || other == null || other.IsDown || other.role == null) continue;
+                if (other.role.behavior == CompanionRole.Behavior.Tank) continue;
+                ConsiderAlly(other.transform, ref best, ref point, ref threat);
+            }
+
+            return threat != null;
+        }
+
+        private void ConsiderAlly(Transform ally, ref float best, ref Vector3 point, ref Transform threat)
+        {
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                Health enemy = enemies[i];
+                if (enemy == null || enemy.IsDead) continue;
+                Vector3 toEnemy = Flat(enemy.transform.position - ally.position);
+                float sqr = toEnemy.sqrMagnitude;
+                if (sqr >= best || sqr < 0.01f) continue;
+                Vector3 candidate = ally.position + toEnemy.normalized * Mathf.Min(role.guardDistance, toEnemy.magnitude);
+                if (Flat(candidate - leader.position).magnitude > role.leashRadius) continue;
+                best = sqr;
+                point = candidate;
+                threat = enemy.transform;
+            }
         }
 
         private bool MoveTo(Vector3 target)

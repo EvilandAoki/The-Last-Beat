@@ -203,3 +203,34 @@ Subclasa `CompanionAbility` y `CompanionAbilityData` (ver `Debug/DebugAreaAbilit
 caballero, el Aprendiz huye de quien se le acerca, la Roca sale a pelear, y **F11** hace que el Aprendiz castee sobre el
 enemigo más cercano (un golpe que interrumpe lo cancela).
 
+## 10. Gromm, el demonio tanque (tarea #53)
+
+Prefab: `Prefabs/Heroes/Gromm.prefab` (modelo provisional: cápsula ocre con cuernos; la línea C cambia el hijo `Modelo` por el
+definitivo y conserva los anclajes `Anclaje_Cabeza`, `Anclaje_PunoIzq` y `Anclaje_PunoDer`). Componentes: `CompanionBrain` con
+`Rol_Tanque`, `CompanionAbilityCaster`, `QuakeAbility`, `RockWallAbility`, `GrommCompanion` y `GrommAI`. Valores en
+`ScriptableObjects/Companions/Gromm/` (Temblor y Muro de roca) y en `docs/DISENO_COMBATE.md`.
+
+### Para el director del nivel (línea B)
+`GrommCompanion` conserva la API de `TankPlaceholder`: `Join(Transform)`, `MoveTo(Vector3)`, `Warp(Vector3)`, `HasArrived`,
+`IsJoined` y el evento `Fell`. Además `StartDefending()` lo deja defendiendo su punto como antes del rescate (no baja de 1 de
+vida, se arrodilla al 15 %). Cambiar el tanque provisional por Gromm en `Nivel1Director` es cambiar el tipo del campo `tank`; no se
+hizo aquí para no tocar `Nivel1_v2` (se acuerda con la línea B).
+
+### Para los enemigos a distancia (línea B: arquero #55, bruto #56 y Varkas #57)
+Un enemigo que prepara un ataque contra un aliado desde lejos avisa con
+`GrommAI.BroadcastThreat(posiciónDelAtacante, healthDelObjetivo)` y Gromm decide si levanta el Muro de roca entre ambos. El muro está
+en la capa `Ground`: para saber si tapa un disparo o la Orden de silencio usa `Physics.Linecast` con `GameLayers.ObstacleMask` o
+`RockWall.Blocks(desde, hasta)`. Aturdir (Temblor) y provocar (Golpe de compás) pasan por `StatusEffects`: ver la sección 7.
+
+### Comportamiento
+- **Golpe de compás (básico):** cada dos tiempos de `MusicLayerController.Beat`, 15 de daño en 2,5 m y provoca 3 s. Solo si Lira
+  canta y lo potencia (`RequireSong`). Sin música usa un metrónomo.
+- **Temblor:** con 3 o más enemigos a 4 m, o si uno prepara un golpe contra Lira o Brasa. Aturde 1,5 s (+0,5 s con la canción).
+- **Muro de roca:** ante un aviso de amenaza o con un grupo de 4 o más acercándose a un aliado frágil. Dura 5 s (+2 s con la canción).
+- **Se interpone:** `CompanionBrain` con `guardAllies` lo coloca entre el enemigo y Lira o Brasa.
+- **Animator (opcional):** `Speed`, `Kneel`, `Hit`, `Die`, `Beat`, `Quake`, `Wall`. Efectos: `BeatWave`, `QuakeRing`, `QuakeCracks`,
+  `RockWallRise`, `RockWallCrumble` y `TauntMark`.
+
+> Aviso para quien cree ScriptableObjects por código: cada clase de datos debe estar en un archivo con **su mismo nombre**
+> (`QuakeAbilityData.cs`). Si no, Unity guarda el asset sin script y las referencias salen vacías.
+
