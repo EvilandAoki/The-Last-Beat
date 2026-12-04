@@ -43,7 +43,13 @@ namespace TheLastBeat.Combat
                 if (marks[i] != null) marks[i].SetActive(false);
         }
 
-        private void OnStarted(StatusKind kind) => Show((int)kind, true);
+        private void OnStarted(StatusKind kind)
+        {
+            // Con el efecto definitivo en la biblioteca (StatusEffectVfx) la esfera provisional sobra.
+            if (VFX.StatusEffectVfx.HasEffect(kind)) return;
+            Show((int)kind, true);
+        }
+
         private void OnEnded(StatusKind kind) => Show((int)kind, false);
 
         private void Show(int index, bool on)

@@ -124,3 +124,38 @@ Aldren o Lira caen = derrota (`LevelFlow`). Brasa y Gromm caen = `Fell`, fuera d
 Las mecánicas nuevas se prueban en `Scenes/Test_Fase2.unity` (menú *The Last Beat > Fase 2 > 2. Construir Test_Fase2*), no en
 `Nivel1_v2`, que es de la línea B. Brasa y Gromm entran a `Nivel1_v2` en un PR aparte, acordado con la línea B.
 
+## 8. Guía para la línea C: cómo entra tu trabajo al nivel sin tocar código
+
+Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las pruebas automáticas de `Test_Fase2`.
+
+### Efectos visuales (#63 y K4)
+1. Corre una vez *The Last Beat > Fase 2 > 3. Preparar biblioteca de efectos y carpeta de modelos*. Deja en
+   `VFX/Resources/VfxLibrary.asset` una entrada vacía por cada `VfxKind` nuevo (lista **Extras**).
+2. Haz tu prefab con `PooledEffect` en `VFX/Prefabs` y arrástralo a la entrada de su tipo. Nada más: el código ya llama a
+   `Vfx.Play` y `Vfx.Follow` con ese tipo. Mientras la entrada esté vacía no pasa nada (no hay errores).
+3. **Estados** (`StunStars`, `SlowFrost`, `Burning`, `TauntMark`): salen solos sobre quien tiene el estado, en el hijo
+   `Anclaje_Cabeza` del modelo si existe (si no, a 2,4 m del suelo). Cuando pones el prefab, la esfera provisional de color
+   desaparece sola.
+4. Los efectos de ataque de Brasa, Gromm, el arquero, el bruto y Varkas se enganchan cuando se programa cada ataque
+   (#53, #54, #55, #56 y #57): los tipos ya existen en `VfxKind`.
+
+### Modelos de Gromm y de los aldeanos (#43, #45, #47)
+- Deja el **prefab de modelo** en `Assets/_Project/Prefabs/Modelos/`: `Gromm.prefab` y `Aldeano.prefab` (malla, materiales,
+  `Animator` y el hijo `Anclaje_Cabeza`). Pivote en los pies, mirando a +Z, **sin colliders** (los quita el builder).
+- *The Last Beat > Nivel v2 > 1. Construir* los usa en lugar de las cápsulas si existen. Avisa a la línea B antes de
+  correrlo: ese menú borra y regenera `Nivel1_v2/Generado` (y el vestido del kit); después del kit usa solo el menú de
+  Ambiente. Si solo cambias el modelo, mejor pídele a la línea B que lo ponga a mano como hijo `Modelo`.
+- Parámetros de Animator opcionales, solo se escriben los que tu controller tenga (nada falla si falta alguno):
+  - Gromm provisional (`TankPlaceholder`): `Speed` (float), `Kneel` (bool), `Hit` y `Die` (triggers).
+  - Aldeano (`VillagerPlaceholder`): `Speed` (float), `Cower` y `Push` (bool) y `Celebrate` (trigger).
+- Con modelo animado, el aldeano y Gromm ya no se achatan para agacharse: lo hace su clip.
+
+### Casas y props (K5)
+- Para que *Kit > 2* y *Kit > 3* no pisen una pieza que mejoraste, añade el componente **`KitProtegido`** a la raíz de su
+  prefab (en `Scripts/Level`). Los generadores se la saltan y lo avisan en la consola. Para regenerarla, quita el componente.
+- Los prefabs conservan nombre, pivote y colliders: la escena no se toca.
+
+### Modelos del soldado, bruto y Varkas
+`Bruto.prefab` y `Teniente.prefab` son variantes de `Soldado.prefab`: cambia el hijo del modelo en la variante. Los
+parámetros de Animator son los de la sección 6 de `ARTE_Y_AUDIO.md`.
+

@@ -111,7 +111,7 @@ en todos (ahí se ponen los iconos de estado: aturdido, ralentizado, quemado y p
 
 ### Entradas nuevas de `VfxKind` (#63 y K4)
 
-Cada una es un prefab con `PooledEffect` registrado en `VfxLibrary.asset`. Mientras no exista el prefab, `Vfx.Play` no hace nada
+Cada una es un prefab con `PooledEffect` registrado en `VfxLibrary.asset`. Ya existen en el `enum` y en la lista **Extras** de la biblioteca (menú *The Last Beat > Fase 2 > 3*): solo hay que arrastrar el prefab. Detalle en `docs/INTEGRACION.md`, sección 8. Mientras no exista el prefab, `Vfx.Play` no hace nada
 y el juego funciona igual.
 
 | Quién | Entradas |

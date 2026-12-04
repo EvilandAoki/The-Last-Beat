@@ -47,6 +47,9 @@ namespace TheLastBeat.VFX
             }
         }
 
+        /// <summary>true si ese efecto tiene prefab en la biblioteca (si no, Play y Follow no hacen nada).</summary>
+        public static bool Has(VfxKind kind) => Entry(kind) != null;
+
         public static void Play(VfxKind kind, Vector3 position, float scale = 1f) => Play(kind, position, Quaternion.identity, scale);
 
         public static void Play(VfxKind kind, Vector3 position, Quaternion rotation, float scale)

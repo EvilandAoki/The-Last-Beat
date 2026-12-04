@@ -194,6 +194,15 @@ namespace TheLastBeat.EditorTools.Kit
         private static GameObject SavePrefab(string folder, string prefabName, Parts parts, int layer,
             System.Action<GameObject> extra = null)
         {
+            // Un prefab mejorado a mano lleva KitProtegido: no se vuelve a generar.
+            string prefabPath = $"{folder}/{prefabName}.prefab";
+            var current = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (current != null && current.GetComponent<KitProtegido>() != null)
+            {
+                Debug.Log($"[Kit] {prefabName}: protegido (KitProtegido), no se regenera.");
+                return current;
+            }
+
             SetupUtils.EnsureFolder(folder);
             SetupUtils.EnsureFolder(MeshPath);
             var root = new GameObject(prefabName) { layer = layer };

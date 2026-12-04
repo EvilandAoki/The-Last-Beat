@@ -4,6 +4,7 @@ using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
 using TheLastBeat.Player;
 using TheLastBeat.UI;
+using TheLastBeat.VFX;
 using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -59,6 +60,7 @@ namespace TheLastBeat.EditorTools
             {
                 bool dirty = false;
                 if (root.GetComponent<StatusEffects>() == null) { root.AddComponent<StatusEffects>(); dirty = true; }
+                if (root.GetComponent<StatusEffectVfx>() == null) { root.AddComponent<StatusEffectVfx>(); dirty = true; }
                 if (withView && root.GetComponent<StatusEffectDebugView>() == null) { root.AddComponent<StatusEffectDebugView>(); dirty = true; }
                 if (dirty) PrefabUtility.SaveAsPrefabAsset(root, path);
                 return dirty ? 1 : 0;
@@ -67,6 +69,27 @@ namespace TheLastBeat.EditorTools
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        // ---------------------------------------------------------------- 3. Biblioteca de efectos y carpeta de modelos
+
+        [MenuItem("The Last Beat/Fase 2/3. Preparar biblioteca de efectos y carpeta de modelos")]
+        public static void SetupIntegration()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            var library = Resources.Load<VfxLibrary>("VfxLibrary");
+            if (library == null)
+            {
+                Debug.LogError($"[{Tag}] No existe VFX/Resources/VfxLibrary.asset. Corre antes The Last Beat > VFX > Crear efectos.");
+                return;
+            }
+
+            int added = library.EnsureExtras();
+            EditorUtility.SetDirty(library);
+            SetupUtils.EnsureFolder(Nivel1V2Builder.ModelosFolder);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] Biblioteca de efectos: {added} entradas nuevas para la fase 2 (arrastra ahí cada prefab). " +
+                      $"Carpeta de modelos lista: {Nivel1V2Builder.ModelosFolder}.");
         }
 
         // ---------------------------------------------------------------- 2. Escena
@@ -172,6 +195,49 @@ namespace TheLastBeat.EditorTools
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             new GameObject("Fase2_Probe").AddComponent<Fase2Probe>();
             EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>
+        /// Comprueba la integración con la línea C sin dejar rastro: (1) Kit > 2 respeta un prefab con KitProtegido,
+        /// (2) la biblioteca de efectos devuelve null para un tipo sin prefab y (3) el gancho de modelos del builder.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.CheckIntegration. Escribe Logs/fase2_integracion.txt.
+        /// Deja el prefab de prueba igual que estaba (restaura el archivo desde Git si hace falta).
+        /// </summary>
+        public static void CheckIntegration()
+        {
+            const string housePath = "Assets/_Project/Prefabs/Environment/Casas/Casa_Pequena.prefab";
+            var report = new System.Text.StringBuilder();
+            int failures = 0;
+            void Check(bool ok, string what) { report.AppendLine((ok ? "OK    " : "FALLA ") + what); if (!ok) failures++; }
+
+            // 1. Protección del kit.
+            string before = System.IO.File.ReadAllText(housePath);
+            GameObject contents = PrefabUtility.LoadPrefabContents(housePath);
+            contents.AddComponent<TheLastBeat.Level.KitProtegido>();
+            GameObject marker = contents.transform.childCount > 0 ? contents.transform.GetChild(0).gameObject : null;
+            if (marker != null) marker.name = "ProbandoProteccion"; // si el generador lo pisara, este nombre desaparece
+            PrefabUtility.SaveAsPrefabAsset(contents, housePath);
+            PrefabUtility.UnloadPrefabContents(contents);
+            EditorApplication.ExecuteMenuItem("The Last Beat/Kit/2. Generar prefabs de casas");
+            GameObject after = AssetDatabase.LoadAssetAtPath<GameObject>(housePath);
+            Check(after.GetComponent<TheLastBeat.Level.KitProtegido>() != null, "Kit > 2 no pisa un prefab con KitProtegido");
+            Check(after.transform.Find("ProbandoProteccion") != null, "el prefab protegido conserva su contenido");
+            System.IO.File.WriteAllText(housePath, before); // restaura la casa tal como estaba
+            AssetDatabase.ImportAsset(housePath, ImportAssetOptions.ForceUpdate);
+
+            // 2. Biblioteca.
+            var library = Resources.Load<VfxLibrary>("VfxLibrary");
+            Check(library != null && library.Get(VfxKind.SongBreak) == library.songBreak, "SongBreak sigue siendo la entrada de la canción rota");
+            Check(library.Get(VfxKind.FireballMark) != null && library.Get(VfxKind.FireballMark).prefab == null, "los efectos nuevos tienen entrada vacía");
+            Check(library.Get(VfxKind.Impact) != library.Get(VfxKind.FireballMark), "un tipo nuevo ya no cae en la entrada de la canción rota");
+            Check(!Vfx.Has(VfxKind.StunStars), "sin prefab, Vfx.Has es false (se ve la esfera provisional)");
+
+            // 3. Gancho de modelos: la carpeta existe y el builder la conoce.
+            Check(AssetDatabase.IsValidFolder(Nivel1V2Builder.ModelosFolder), "existe Prefabs/Modelos");
+
+            report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
+            System.IO.File.WriteAllText("Logs/fase2_integracion.txt", report.ToString());
+            EditorApplication.Exit(failures == 0 ? 0 : 1);
         }
 
         private static GameObject Load(string path)

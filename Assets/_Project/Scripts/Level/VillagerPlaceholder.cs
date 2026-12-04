@@ -1,3 +1,4 @@
+using TheLastBeat.Core;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -17,7 +18,13 @@ namespace TheLastBeat.Level
         [Tooltip("Empieza agachado y quieto (los escondidos del refugio).")]
         [SerializeField] private bool cowerOnStart;
 
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int CowerHash = Animator.StringToHash("Cower");
+        private static readonly int CelebrateHash = Animator.StringToHash("Celebrate");
+        private static readonly int PushHash = Animator.StringToHash("Push");
+
         private NavMeshAgent agent;
+        private AnimatorParams anim;
         private bool walking;
         private Vector3 baseScale;
 
@@ -32,6 +39,7 @@ namespace TheLastBeat.Level
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            anim = new AnimatorParams(GetComponentInChildren<Animator>());
             baseScale = transform.localScale;
             if (agent != null) agent.speed = speed;
         }
@@ -46,12 +54,20 @@ namespace TheLastBeat.Level
         {
             walking = false;
             if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
-            transform.localScale = new Vector3(baseScale.x, baseScale.y * 0.8f, baseScale.z);
+            if (anim.Has(CowerHash)) anim.SetBool(CowerHash, true); // con modelo animado se agacha su clip, no se achata el objeto
+            else transform.localScale = new Vector3(baseScale.x, baseScale.y * 0.8f, baseScale.z);
         }
+
+        /// <summary>Celebra (el final del nivel). Con el modelo definitivo dispara su clip; el provisional no hace nada.</summary>
+        public void Celebrate() => anim.SetTrigger(CelebrateHash);
+
+        /// <summary>Empuja o sujeta algo (el desvío del granero): parámetro Push del Animator.</summary>
+        public void SetPushing(bool on) => anim.SetBool(PushHash, on);
 
         public void GoTo(Vector3 destination)
         {
             transform.localScale = baseScale;
+            anim.SetBool(CowerHash, false);
             if (agent == null) return;
             if (!agent.enabled) agent.enabled = true;
             if (!agent.isOnNavMesh) return;
@@ -65,6 +81,7 @@ namespace TheLastBeat.Level
         {
             if (agent == null) return;
             transform.localScale = baseScale;
+            anim.SetBool(CowerHash, false);
             if (NavMesh.SamplePosition(warpPoint, out NavMeshHit hit, 4f, NavMesh.AllAreas)) transform.position = hit.position;
             if (!agent.enabled) agent.enabled = true; // se enciende ya sobre el NavMesh: dentro del granero no hay
             else agent.Warp(transform.position);
@@ -73,6 +90,8 @@ namespace TheLastBeat.Level
 
         private void Update()
         {
+            if (agent != null && agent.enabled && anim.IsValid)
+                anim.SetFloat(SpeedHash, agent.speed > 0f ? agent.velocity.magnitude / agent.speed : 0f, 0.1f, Time.deltaTime);
             if (!walking || agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
             if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.15f)
