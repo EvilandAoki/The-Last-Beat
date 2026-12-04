@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3b4eb42539e2ca6eafffd1a97dd43e8, type: 3}
+  m_Name: Rol_Apoyo
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.CompanionRole
+  displayName: Apoyo
+  behavior: 0
+  followDistance: 3.5
+  tolerance: 0.75
+  minDistance: 2
+  slotAngle: 20
+  followSpeed: 5.5
+  decisionInterval: 0.2
+  separation: 2.5
+  flees: 1
+  dangerRadius: 5
+  safeRadius: 7.5
+  fleeDistance: 6
+  fleeSpeed: 6.5
+  leaderBias: 0.5
+  leashRadius: 7
+  engageRadius: 7
+  engageStopDistance: 1.8
+  attackRange: 10
+  stuckTime: 1.5
+  teleportDistance: 25
+  attackable: 0
+  lossIsDefeat: 1

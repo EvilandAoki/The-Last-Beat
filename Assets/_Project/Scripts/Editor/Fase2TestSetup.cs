@@ -1,5 +1,6 @@
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
 using TheLastBeat.Player;
@@ -30,6 +31,7 @@ namespace TheLastBeat.EditorTools
         private const string HudPath = "Assets/_Project/Prefabs/UI/Hud.prefab";
         private const string SoldierPath = "Assets/_Project/Prefabs/Enemies/Soldado.prefab";
         private const string BrutePath = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
+        public const string RolesFolder = "Assets/_Project/ScriptableObjects/Companions";
         private const string NavMeshFolder = "Assets/_Project/Scenes/Test_Fase2";
         private const string GroundMaterialPath = "Assets/_Project/Scenes/Test_Fase2_Suelo.mat";
 
@@ -90,6 +92,101 @@ namespace TheLastBeat.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log($"[{Tag}] Biblioteca de efectos: {added} entradas nuevas para la fase 2 (arrastra ahí cada prefab). " +
                       $"Carpeta de modelos lista: {Nivel1V2Builder.ModelosFolder}.");
+        }
+
+        // ---------------------------------------------------------------- Roles de compañeros
+
+        /// <summary>Los tres roles de la IA de compañeros (tarea 51). Si el asset ya existe no se pisa: se afina a mano.</summary>
+        public static CompanionRole[] EnsureRoles()
+        {
+            SetupUtils.EnsureFolder(RolesFolder);
+            var support = EnsureRole("Rol_Apoyo", r =>
+            {
+                r.displayName = "Apoyo"; r.behavior = CompanionRole.Behavior.Support;
+                r.followDistance = 3.5f; r.tolerance = 0.75f; r.minDistance = 2f; r.slotAngle = 20f; r.followSpeed = 5.5f;
+                r.dangerRadius = 5f; r.safeRadius = 7.5f; r.fleeDistance = 6f; r.fleeSpeed = 6.5f; r.leashRadius = 7f;
+                r.lossIsDefeat = true; r.attackable = false; // Lira ya es objetivo de los enemigos por HeroTargets
+            });
+            var ranged = EnsureRole("Rol_Distancia", r =>
+            {
+                r.displayName = "Daño a distancia"; r.behavior = CompanionRole.Behavior.Ranged;
+                r.followDistance = 5f; r.tolerance = 1.2f; r.minDistance = 2.5f; r.slotAngle = 50f; r.followSpeed = 5f;
+                r.dangerRadius = 4f; r.safeRadius = 6f; r.fleeDistance = 6f; r.fleeSpeed = 6f; r.leashRadius = 9f; r.attackRange = 10f;
+                r.lossIsDefeat = false; r.attackable = true;
+            });
+            var tank = EnsureRole("Rol_Tanque", r =>
+            {
+                r.displayName = "Tanque"; r.behavior = CompanionRole.Behavior.Tank;
+                r.followDistance = 4.5f; r.tolerance = 1.5f; r.minDistance = 2f; r.slotAngle = -60f; r.followSpeed = 4.5f;
+                r.flees = false; r.engageRadius = 7f; r.engageStopDistance = 1.8f; r.leashRadius = 9f;
+                r.lossIsDefeat = false; r.attackable = true;
+            });
+            AssetDatabase.SaveAssets();
+            return new[] { support, ranged, tank };
+        }
+
+        private static CompanionRole EnsureRole(string name, System.Action<CompanionRole> init)
+        {
+            string path = $"{RolesFolder}/{name}.asset";
+            var role = AssetDatabase.LoadAssetAtPath<CompanionRole>(path);
+            if (role != null) return role;
+            role = ScriptableObject.CreateInstance<CompanionRole>();
+            init(role);
+            AssetDatabase.CreateAsset(role, path);
+            return role;
+        }
+
+        private static DebugAreaAbilityData EnsureDebugAbility()
+        {
+            string path = $"{RolesFolder}/Debug_GolpeDePrueba.asset";
+            var data = AssetDatabase.LoadAssetAtPath<DebugAreaAbilityData>(path);
+            if (data != null) return data;
+            data = ScriptableObject.CreateInstance<DebugAreaAbilityData>();
+            data.displayName = "Golpe de prueba"; data.castTime = 1.5f; data.cooldown = 4f; data.cancelCooldown = 1f;
+            data.damage = 30f; data.radius = 3f; data.range = 10f;
+            AssetDatabase.CreateAsset(data, path);
+            return data;
+        }
+
+        /// <summary>Un compañero provisional (cápsula de color) con el cerebro, el caster y los efectos de estado.</summary>
+        private static GameObject MakeCompanion(string name, CompanionRole role, Color color, float hp, Vector3 position, bool withAbility, Scene scene)
+        {
+            var root = new GameObject(name);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            root.transform.position = position;
+            root.layer = GameLayers.Ally;
+
+            var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            visual.name = "Modelo";
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.transform.SetParent(root.transform, false);
+            visual.transform.localPosition = new Vector3(0f, 1f, 0f);
+            visual.layer = GameLayers.Ally;
+            var material = SetupUtils.CreateMaterial($"{RolesFolder}/Mat_{name}.mat", color, false);
+            visual.GetComponent<Renderer>().sharedMaterial = material;
+
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 1f, 0f);
+            capsule.height = 2f;
+            capsule.radius = 0.5f;
+            root.AddComponent<UnityEngine.AI.NavMeshAgent>();
+            var health = root.AddComponent<Health>();
+            SetupUtils.SetFloat(health, "maxHealth", hp);
+            SetupUtils.SetInt(health, "team", (int)Team.Heroes);
+            root.AddComponent<KnockbackReceiver>();
+            root.AddComponent<StatusEffects>();
+            root.AddComponent<StatusEffectVfx>();
+            root.AddComponent<StatusEffectDebugView>();
+            var brain = root.AddComponent<CompanionBrain>();
+            SetupUtils.Set(brain, "role", role);
+            root.AddComponent<CompanionAbilityCaster>();
+            if (withAbility)
+            {
+                var ability = root.AddComponent<DebugAreaAbility>();
+                SetupUtils.Set(ability, "data", EnsureDebugAbility());
+            }
+
+            return root;
         }
 
         // ---------------------------------------------------------------- 2. Escena
@@ -158,6 +255,11 @@ namespace TheLastBeat.EditorTools
                 var hud = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab, scene);
                 hud.name = "HUD";
             }
+
+            // Compañeros provisionales: una a distancia (con el golpe de prueba) y un tanque.
+            CompanionRole[] roles = EnsureRoles();
+            MakeCompanion("Aprendiz", roles[1], new Color(0.95f, 0.5f, 0.15f), 90f, new Vector3(3f, 0f, -3f), true, scene);
+            MakeCompanion("Roca", roles[2], new Color(0.7f, 0.55f, 0.3f), 400f, new Vector3(-3f, 0f, -3f), false, scene);
 
             // Cámara cenital, igual que la de Pueblo: FOV 40, 55 grados, a (0, 12, -8) del caballero.
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
