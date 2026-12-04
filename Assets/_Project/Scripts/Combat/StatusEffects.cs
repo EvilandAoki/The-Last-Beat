@@ -193,7 +193,8 @@ namespace TheLastBeat.Combat
 
             if (burning)
             {
-                while (burning && now >= nextBurnTick)
+                // Tras un tirón de frames no aplica tics de más: ninguno pasa del final de la quemadura.
+                while (burning && now >= nextBurnTick && nextBurnTick <= burnEnd + 0.001f)
                 {
                     nextBurnTick += burnTickInterval;
                     ApplyBurnTick();

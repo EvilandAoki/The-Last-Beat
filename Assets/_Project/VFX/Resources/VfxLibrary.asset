@@ -33,3 +33,116 @@ MonoBehaviour:
   songBreak:
     prefab: {fileID: 8019781532036363466, guid: b44c5a1bbd9dda45e859c12cc6ac1040, type: 3}
     prewarm: 3
+  extras:
+  - kind: 7
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 8
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 9
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 10
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 11
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 12
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 13
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 14
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 15
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 16
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 17
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 18
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 19
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 20
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 21
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 22
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 23
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 24
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 25
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 26
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 27
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 28
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 29
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 30
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 31
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 32
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 33
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4
+  - kind: 34
+    entry:
+      prefab: {fileID: 0}
+      prewarm: 4

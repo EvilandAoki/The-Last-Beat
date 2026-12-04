@@ -288,6 +288,7 @@ GameObject:
   - component: {fileID: 1173372517066973672}
   - component: {fileID: 8314573157010454444}
   - component: {fileID: 4032893861027901443}
+  - component: {fileID: 2725973396822952362}
   m_Layer: 8
   m_Name: Soldado
   m_TagString: Untagged
@@ -506,6 +507,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Combat.StatusEffectDebugView
   height: 2.6
   size: 0.3
+--- !u!114 &2725973396822952362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5254157159956993578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8a0b3d0f3612200d9bc93c7302b505a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.VFX.StatusEffectVfx
+  fallbackHeight: 2.4
+  scale: 1
 --- !u!1 &7048197982893317379
 GameObject:
   m_ObjectHideFlags: 0

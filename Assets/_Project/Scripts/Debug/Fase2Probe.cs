@@ -4,6 +4,7 @@ using System.Text;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Enemies;
+using TheLastBeat.VFX;
 using TheLastBeat.Player;
 using UnityEditor;
 using UnityEngine;
@@ -29,8 +30,10 @@ namespace TheLastBeat.DebugTools
         {
             yield return new WaitForSeconds(1f); // deja que NavMesh y agentes se asienten
             Fase2DebugKeysAccess.Prepare();
+            foreach (var ai in FindObjectsByType<BardCombatAI>(FindObjectsSortMode.None)) ai.AutoCast = false; // sus Notas ensuciarían los daños medidos
             yield return Control();
             yield return Status();
+            yield return StatusVfx();
             report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
             System.IO.File.WriteAllText(ReportPath, report.ToString());
             EditorApplication.Exit(failures == 0 ? 0 : 1);
@@ -51,10 +54,48 @@ namespace TheLastBeat.DebugTools
             return s;
         }
 
+        // El efecto definitivo de un estado se engancha solo cuando existe su prefab en la biblioteca.
+        private IEnumerator StatusVfx()
+        {
+            var library = Resources.Load<VfxLibrary>("VfxLibrary");
+            VfxLibrary.Entry entry = library.Get(VfxKind.StunStars);
+            Check(entry != null && entry.prefab == null, "StunStars sin prefab al empezar");
+
+            var fake = new GameObject("FakeStunStars");
+            fake.SetActive(false);
+            fake.AddComponent<PooledEffect>(); // trae su ParticleSystem
+            var main = fake.GetComponent<ParticleSystem>().main;
+            main.duration = 0.2f;
+            main.startLifetime = 0.2f;
+            entry.prefab = fake.GetComponent<PooledEffect>();
+            try
+            {
+                EnemySoldier e = Spawn(new Vector3(0f, 0f, 12f));
+                e.Health.SetMaxHealth(100000f, true);
+                yield return null;
+                e.Stun(1f);
+                yield return null;
+                PooledEffect shown = e.GetComponentInChildren<PooledEffect>();
+                Check(shown != null && shown.gameObject.activeSelf, "con prefab en la biblioteca, el aturdido muestra el efecto definitivo");
+                Check(e.transform.Find("Estado_Stun") == null, "y no la esfera provisional");
+                yield return new WaitForSeconds(1.6f);
+                Check(e.GetComponentInChildren<PooledEffect>() == null, "al terminar el estado el efecto vuelve al pool");
+            }
+            finally
+            {
+                entry.prefab = null; // no deja la biblioteca modificada
+                Destroy(fake);
+            }
+        }
+
         // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.
         private IEnumerator Control()
         {
             PlayerController knight = FindFirstObjectByType<PlayerController>();
+            // En batchmode la ventana no tiene foco y el Input System ignoraría el teclado de prueba.
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Application.runInBackground = true;
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Vector3 start = knight.transform.position;
             Vector3 camStart = Camera.main.transform.position;

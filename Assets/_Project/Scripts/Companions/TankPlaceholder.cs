@@ -42,7 +42,13 @@ namespace TheLastBeat.Companions
         [Tooltip("Radio en el que ayuda: enemigos a menos de esto de él o de la bardo.")]
         [SerializeField, Min(1f)] private float coverRadius = 6f;
 
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int KneelHash = Animator.StringToHash("Kneel");
+        private static readonly int HitHash = Animator.StringToHash("Hit");
+        private static readonly int DieHash = Animator.StringToHash("Die");
+
         private NavMeshAgent agent;
+        private AnimatorParams anim;
         private Health health;
         private Transform leader;
         private Transform bardTransform;
@@ -65,6 +71,7 @@ namespace TheLastBeat.Companions
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
+            anim = new AnimatorParams(GetComponentInChildren<Animator>());
             baseScale = transform.localScale;
             enemyMask = GameLayers.EnemyMask;
             gameObject.layer = GameLayers.Ally;
@@ -139,6 +146,8 @@ namespace TheLastBeat.Companions
             if (State == TankState.Down || health.IsDead) return;
 
             strikeTimer -= Time.deltaTime;
+            if (anim.IsValid && agent.enabled)
+                anim.SetFloat(SpeedHash, agent.speed > 0f ? agent.velocity.magnitude / agent.speed : 0f, 0.1f, Time.deltaTime);
             if (State == TankState.Defending)
             {
                 if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
@@ -250,12 +259,14 @@ namespace TheLastBeat.Companions
 
         private void OnDamaged(Health source, DamageInfo info)
         {
+            if (health.CurrentHealth > 0f) anim.SetTrigger(HitHash);
             if (State == TankState.Defending && !kneeling && health.Normalized <= kneelAt) Kneel(true);
         }
 
         private void OnDied(Health source, DamageInfo info)
         {
             State = TankState.Down;
+            anim.SetTrigger(DieHash);
             if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
             Kneel(true);
             Fell?.Invoke();
@@ -264,7 +275,9 @@ namespace TheLastBeat.Companions
         private void Kneel(bool on)
         {
             kneeling = on;
-            transform.localScale = on ? new Vector3(baseScale.x, baseScale.y * 0.8f, baseScale.z) : baseScale;
+            // Con modelo animado se arrodilla su clip (parámetro Kneel); el provisional se achata.
+            if (anim.Has(KneelHash)) anim.SetBool(KneelHash, on);
+            else transform.localScale = on ? new Vector3(baseScale.x, baseScale.y * 0.8f, baseScale.z) : baseScale;
         }
 
         private static Vector3 Flat(Vector3 v)

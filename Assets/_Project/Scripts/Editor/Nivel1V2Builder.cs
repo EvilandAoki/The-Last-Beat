@@ -927,6 +927,26 @@ namespace TheLastBeat.EditorTools
             return g;
         }
 
+        /// <summary>
+        /// Carpeta donde la línea C deja los prefabs de modelo (Aldeano.prefab, Gromm.prefab). Si existen, el builder los
+        /// usa en lugar de la cápsula provisional: así cambiar el modelo no pide tocar código ni la escena a mano.
+        /// </summary>
+        public const string ModelosFolder = "Assets/_Project/Prefabs/Modelos";
+
+        /// <summary>Instancia ModelosFolder/nombre.prefab como hijo "Modelo" de parent. Null si todavía no existe.</summary>
+        private static GameObject TryModelo(string name, Transform parent, int layer)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelosFolder}/{name}.prefab");
+            if (prefab == null) return null;
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.name = "Modelo";
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            foreach (Transform t in instance.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            foreach (Collider c in instance.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c); // el collider es del padre
+            return instance;
+        }
+
         private static VillagerPlaceholder[] BuildVillagers(Transform gen, Transform[] audience)
         {
             Transform g = Group(gen, "Aldeanos");
@@ -960,6 +980,15 @@ namespace TheLastBeat.EditorTools
                     h.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 20f);
                     h.AddComponent<MeshFilter>().sharedMesh = Nivel1Meshes.Cone(0.08f, 0.3f, 8);
                     h.AddComponent<MeshRenderer>().sharedMaterial = horn;
+                }
+
+                // Con el modelo definitivo (Prefabs/Modelos/Aldeano.prefab) se quita la cápsula con cuernos.
+                if (TryModelo("Aldeano", body.transform, body.layer) != null)
+                {
+                    Object.DestroyImmediate(visual);
+                    foreach (string hornName in new[] { "Cuerno_I", "Cuerno_D" })
+                        Object.DestroyImmediate(body.transform.Find(hornName).gameObject);
+                    body.transform.localScale = Vector3.one;
                 }
 
                 var agent = body.AddComponent<NavMeshAgent>();
@@ -1007,6 +1036,15 @@ namespace TheLastBeat.EditorTools
             hornBroken.transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
             hornBroken.AddComponent<MeshFilter>().sharedMesh = Nivel1Meshes.Cone(0.1f, 0.12f, 8);
             hornBroken.AddComponent<MeshRenderer>().sharedMaterial = horn;
+
+            // Con el modelo definitivo (Prefabs/Modelos/Gromm.prefab) se quita la cápsula con cuernos y se usa su escala real.
+            if (TryModelo("Gromm", root.transform, root.layer) != null)
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(hornFull);
+                Object.DestroyImmediate(hornBroken);
+                root.transform.localScale = Vector3.one;
+            }
 
             var capsuleCollider = root.AddComponent<CapsuleCollider>();
             capsuleCollider.center = new Vector3(0f, 1f, 0f);
