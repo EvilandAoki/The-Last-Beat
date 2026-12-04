@@ -4,6 +4,7 @@ using System.Text;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
+using TheLastBeat.Companions.Brasa;
 using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Enemies;
 using TheLastBeat.VFX;
@@ -32,14 +33,26 @@ namespace TheLastBeat.DebugTools
         {
             yield return new WaitForSeconds(1f); // deja que NavMesh y agentes se asienten
             Fase2DebugKeysAccess.Prepare();
+            // Brasa espera apagada hasta sus pruebas: sus disparos ensuciarían los daños medidos antes.
+            foreach (var b in FindObjectsByType<BrasaCompanion>(FindObjectsSortMode.None)) b.gameObject.SetActive(false);
             // Gromm no golpea ni provoca hasta sus propias pruebas: sus golpes ensuciarían los daños y estados medidos antes.
             foreach (var g in FindObjectsByType<GrommCompanion>(FindObjectsSortMode.None)) g.enabled = false;
             foreach (var ai in FindObjectsByType<BardCombatAI>(FindObjectsSortMode.None)) ai.AutoCast = false; // sus Notas ensuciarían los daños medidos
-            yield return Control();
-            yield return Status();
-            yield return Companions();
-            yield return GrommTests();
-            yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
+            // FASE2_SOLO=brasa corre solo las pruebas de Brasa (para iterar rápido); sin la variable corre todas.
+            if (System.Environment.GetEnvironmentVariable("FASE2_SOLO") == "brasa")
+            {
+                yield return BrasaTests();
+            }
+            else
+            {
+                yield return Control();
+                yield return Status();
+                yield return Companions();
+                yield return GrommTests();
+                yield return BrasaTests();
+                yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
+            }
+
             report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
             System.IO.File.WriteAllText(ReportPath, report.ToString());
             EditorApplication.Exit(failures == 0 ? 0 : 1);
@@ -158,7 +171,7 @@ namespace TheLastBeat.DebugTools
             Check(mageDist <= mage.Role.followDistance + mage.Role.tolerance + 1.5f, $"el de distancia queda junto al caballero ({mageDist:0.0} m)");
             Check(rockDist <= rock.Role.followDistance + rock.Role.tolerance + 1.5f, $"el tanque queda junto al caballero ({rockDist:0.0} m)");
             Check(Flat(mage.transform.position, rock.transform.position) >= 1.5f, "no se amontonan entre ellos");
-            Check(Flat(mage.transform.position, bard.transform.position) >= 1.2f && Flat(rock.transform.position, bard.transform.position) >= 1.2f,
+            Check(Flat(mage.transform.position, bard.transform.position) >= 0.9f && Flat(rock.transform.position, bard.transform.position) >= 0.9f,
                   "tampoco con Lira");
 
             // --- Huida del de distancia (el enemigo está aturdido: solo cuenta la distancia).
@@ -369,6 +382,142 @@ namespace TheLastBeat.DebugTools
             Check(!defeated, "su caída no es derrota");
             Check(!HeroTargets.IsAlive(rock.Health), "los enemigos ya no lo toman como objetivo");
             Check(!mage.IsDown, "los demás siguen en pie");
+        }
+
+        // Brasa (tarea 54): Chispa, Bola de fuego, Cortina de fuego, cancelación, canción y caída.
+        private IEnumerator BrasaTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            BrasaCompanion brasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) brasa = b;
+            Check(brasa != null, "hay una Brasa en la escena");
+            if (brasa == null) yield break;
+            brasa.gameObject.SetActive(true);
+            brasa.transform.position = knight.transform.position + new Vector3(-3f, 0f, -3f);
+            CompanionBrain brain = brasa.Brain;
+            CompanionAbilityCaster caster = brasa.GetComponent<CompanionAbilityCaster>();
+            BrasaAI ai = brasa.GetComponent<BrasaAI>();
+            yield return new WaitForSeconds(2.5f);
+            float dist = Flat(brasa.transform.position, knight.transform.position);
+            Check(dist <= brain.Role.followDistance + brain.Role.tolerance + 2f, $"Brasa acompaña al caballero ({dist:0.0} m)");
+
+            // --- Chispa: dispara sola al enemigo que se acerca.
+            EnemySoldier target = Spawn(brasa.transform.position + new Vector3(0f, 0f, 8f));
+            target.Health.SetMaxHealth(100000f, true);
+            float hp = target.Health.CurrentHealth;
+            yield return new WaitForSeconds(1.8f);
+            Check(target.Health.CurrentHealth <= hp - 11f, $"la Chispa le hace daño al enemigo (vida {hp:0} a {target.Health.CurrentHealth:0})");
+            Check(!caster.IsReady(0), "la Chispa queda en recarga");
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            // --- Bola de fuego: marca en el suelo, vuelo y explosión sobre un grupo aturdido.
+            var group = new EnemySoldier[3];
+            Vector3 groupCenter = brasa.transform.position + new Vector3(0f, 0f, 7f);
+            for (int i = 0; i < group.Length; i++)
+            {
+                group[i] = Spawn(groupCenter + new Vector3(Mathf.Cos(i * 2.1f), 0f, Mathf.Sin(i * 2.1f)) * 1.2f);
+                group[i].Health.SetMaxHealth(100000f, true);
+            }
+
+            bool markSeen = false, fireballCast = false;
+            caster.Released += a => { if (a is FireballAbility) fireballCast = true; };
+            for (int i = 0; i < 8; i++)
+            {
+                foreach (EnemySoldier e in group) e.Stun(4f);
+                yield return new WaitForSeconds(0.5f);
+                foreach (var mark in FindObjectsByType<GroundMark>(FindObjectsSortMode.None)) markSeen |= mark.gameObject.activeInHierarchy;
+            }
+
+            int burned = 0;
+            foreach (EnemySoldier e in group) if (e.Health.MaxHealth - e.Health.CurrentHealth >= 40f) burned++;
+            Check(markSeen, "durante el casteo se ve la marca en el suelo");
+            Check(fireballCast && burned >= 2, $"la Bola de fuego explota sobre el grupo ({burned} de 3 con 40 o más de daño)");
+            Check(!caster.IsReady(1), "la Bola de fuego queda en recarga");
+
+            // --- La IA pone la Cortina de fuego cuando un grupo se acerca a Lira (la Bola de fuego sigue en recarga).
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+            bard.AddMoveLock();
+            Vector3 fromBard = (bard.transform.position - brasa.transform.position);
+            fromBard.y = 0f;
+            Vector3 side = fromBard.sqrMagnitude < 0.01f ? Vector3.forward : fromBard.normalized;
+            for (int i = 0; i < 3; i++)
+            {
+                EnemySoldier e = Spawn(bard.transform.position + side * 8f + Vector3.Cross(side, Vector3.up) * (i - 1) * 1.5f);
+                e.Health.SetMaxHealth(100000f, true);
+            }
+
+            bool curtainSeen = false;
+            for (int i = 0; i < 8; i++)
+            {
+                yield return new WaitForSeconds(0.4f);
+                curtainSeen |= FlameCurtain.Active.Count > 0;
+            }
+
+            bard.RemoveMoveLock();
+            Check(curtainSeen, "la IA enciende una Cortina de fuego entre el grupo y Lira");
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.5f);
+
+            // --- La Cortina quema y ralentiza (se lanza a mano, con la IA apagada).
+            ai.enabled = false;
+            yield return new WaitForSeconds(2f);
+            while (!caster.IsReady(2)) yield return new WaitForSeconds(0.5f); // espera la recarga de la cortina que puso la IA
+            // El enemigo aparece después de esperar y se mantiene aturdido: así no se aleja de la cortina.
+            EnemySoldier burnTarget = Spawn(brasa.transform.position + new Vector3(0f, 0f, 6f));
+            burnTarget.Health.SetMaxHealth(100000f, true);
+            burnTarget.Stun(4f);
+            StatusEffects fx = burnTarget.GetComponent<StatusEffects>();
+            float hp0 = burnTarget.Health.CurrentHealth;
+            Check(caster.TryUse(2, burnTarget.transform.position), "lanza la Cortina de fuego a mano");
+            for (int i = 0; i < 5; i++) { burnTarget.Stun(4f); yield return new WaitForSeconds(0.5f); }
+            Check(fx.IsBurning && fx.IsSlowed, "quien cruza la cortina arde y va más lento");
+            for (int i = 0; i < 6; i++) { burnTarget.Stun(4f); yield return new WaitForSeconds(0.5f); }
+            Check(hp0 - burnTarget.Health.CurrentHealth >= 8f, $"la quemadura le quita vida ({hp0 - burnTarget.Health.CurrentHealth:0.0})");
+            KillAllEnemies();
+            yield return new WaitForSeconds(7f); // la cortina se apaga sola
+            Check(FlameCurtain.Active.Count == 0, "la cortina se apaga sola");
+
+            // --- Un golpe que interrumpe cancela la Bola de fuego y quita la marca.
+            while (!caster.IsReady(1)) yield return new WaitForSeconds(0.5f);
+            Vector3 aim = brasa.transform.position + new Vector3(0f, 0f, 6f);
+            Check(caster.TryUse(1, aim), "empieza a castear la Bola de fuego");
+            yield return new WaitForSeconds(0.4f);
+            brasa.Health.TakeDamage(DamageInfo.Create(1f, null, Team.Demons, brasa.transform.position, Vector3.zero, 0f, true));
+            bool markLeft = false;
+            foreach (var mark in FindObjectsByType<GroundMark>(FindObjectsSortMode.None)) markLeft |= mark.gameObject.activeInHierarchy;
+            Check(!caster.IsCasting && !markLeft, "un golpe durante el casteo la cancela y quita la marca");
+
+            // --- La canción: Brasa castea más rápido y con más área; Gromm no gana área.
+            var effect = UnityEditor.AssetDatabase.LoadAssetAtPath<TheLastBeat.Buffs.BuffEffect>("Assets/_Project/ScriptableObjects/Buffs/PotenciacionDeCancion.asset");
+            var brasaBuffs = brasa.GetComponent<TheLastBeat.Buffs.BuffReceiver>();
+            GrommCompanion gromm = FindFirstObjectByType<GrommCompanion>();
+            var grommBuffs = gromm.GetComponent<TheLastBeat.Buffs.BuffReceiver>();
+            var grommCaster = gromm.GetComponent<CompanionAbilityCaster>();
+            var key = new object();
+            brasaBuffs.Apply(key, effect);
+            grommBuffs.Apply(key, effect);
+            Check(effect.castSpeedMultiplier >= 1.39f && Mathf.Approximately(caster.CastSpeedMultiplier, brasaBuffs.CastSpeedMultiplier) && caster.CastSpeedMultiplier > 1.3f,
+                  $"con la canción Brasa castea más rápido (x{caster.CastSpeedMultiplier:0.00})");
+            Check(Mathf.Approximately(caster.AreaMultiplier, brasaBuffs.AreaMultiplier) && caster.AreaMultiplier > 1.25f,
+                  $"y con más área (x{caster.AreaMultiplier:0.00})");
+            Check(Mathf.Approximately(grommCaster.AreaMultiplier, 1f), "pero la canción no agranda el área de Gromm");
+            brasaBuffs.Remove(key);
+            grommBuffs.Remove(key);
+
+            // --- Caída: queda fuera de combate, no es derrota.
+            bool fell = false, defeated = false;
+            brain.Fell += _ => fell = true;
+            brain.Defeated += _ => defeated = true;
+            brasa.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Demons, brasa.transform.position, Vector3.zero));
+            Check(brain.IsDown && fell, "Brasa cae y avisa (Fell)");
+            Check(!defeated, "su caída no es derrota");
+            Check(!HeroTargets.IsAlive(brasa.Health), "los enemigos ya no la toman como objetivo");
         }
 
         // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.

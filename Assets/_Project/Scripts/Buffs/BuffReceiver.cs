@@ -19,6 +19,8 @@ namespace TheLastBeat.Buffs
 
         public float DamageMultiplier { get; private set; } = 1f;
         public float AreaMultiplier { get; private set; } = 1f;
+        /// <summary>Multiplicador de la velocidad de casteo de los hechizos (Brasa con la canción).</summary>
+        public float CastSpeedMultiplier { get; private set; } = 1f;
         public float DodgeChance { get; private set; }
 
         /// <summary>Se lanza cuando pasa de no estar potenciado a estarlo (true) y al revés (false).</summary>
@@ -46,16 +48,18 @@ namespace TheLastBeat.Buffs
 
         private void Recompute()
         {
-            float damage = 1f, area = 1f, noDodge = 1f;
+            float damage = 1f, area = 1f, cast = 1f, noDodge = 1f;
             foreach (KeyValuePair<object, BuffEffect> pair in active)
             {
                 damage *= pair.Value.damageMultiplier;
                 area *= pair.Value.abilityAreaMultiplier;
+                cast *= pair.Value.castSpeedMultiplier;
                 noDodge *= 1f - pair.Value.dodgeChance;
             }
 
             DamageMultiplier = damage;
             AreaMultiplier = area;
+            CastSpeedMultiplier = cast;
             DodgeChance = 1f - noDodge;
         }
 

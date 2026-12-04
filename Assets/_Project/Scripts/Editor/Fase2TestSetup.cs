@@ -1,6 +1,7 @@
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
+using TheLastBeat.Companions.Brasa;
 using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
@@ -33,6 +34,7 @@ namespace TheLastBeat.EditorTools
         private const string SoldierPath = "Assets/_Project/Prefabs/Enemies/Soldado.prefab";
         private const string BrutePath = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
         public const string RolesFolder = "Assets/_Project/ScriptableObjects/Companions";
+        public const string BrasaPath = "Assets/_Project/Prefabs/Heroes/Brasa.prefab";
         public const string GrommPath = "Assets/_Project/Prefabs/Heroes/Gromm.prefab";
         private const string NavMeshFolder = "Assets/_Project/Scenes/Test_Fase2";
         private const string GroundMaterialPath = "Assets/_Project/Scenes/Test_Fase2_Suelo.mat";
@@ -212,6 +214,113 @@ namespace TheLastBeat.EditorTools
             Debug.Log($"[{Tag}] Creado {GrommPath} con el Temblor y el Muro de roca. Kevin cambia el hijo 'Modelo' por el definitivo.");
         }
 
+        [MenuItem("The Last Beat/Fase 2/5. Crear prefab de Brasa provisional")]
+        public static void SetupBrasaMenu() => SetupBrasa();
+
+        /// <summary>
+        /// Crea Prefabs/Heroes/Brasa.prefab con su modelo provisional (cápsula naranja con sombrero), el cerebro con el rol de distancia,
+        /// la Chispa, la Bola de fuego, la Cortina de fuego y la IA. Si el prefab ya existe NO lo pisa: la línea C le pone su modelo
+        /// definitivo como hijo "Modelo".
+        /// </summary>
+        public static void SetupBrasa()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BrasaPath) != null)
+            {
+                Debug.Log($"[{Tag}] {BrasaPath} ya existe: no se pisa (puede llevar el modelo definitivo).");
+                return;
+            }
+
+            string dataFolder = RolesFolder + "/Brasa";
+            SetupUtils.EnsureFolder(dataFolder);
+            CompanionRole ranged = EnsureRoles()[1];
+            Material sparkMat = SetupUtils.CreateMaterial(dataFolder + "/Mat_Chispa.mat", new Color(1f, 0.85f, 0.3f), true);
+            Material fireMat = SetupUtils.CreateMaterial(dataFolder + "/Mat_BolaDeFuego.mat", new Color(1f, 0.45f, 0.1f), true);
+            Material markMat = SetupUtils.CreateMaterial(dataFolder + "/Mat_MarcaFuego.mat", new Color(0.85f, 0.2f, 0.1f), true);
+            Material curtainMat = SetupUtils.CreateMaterial(dataFolder + "/Mat_CortinaFuego.mat", new Color(1f, 0.5f, 0.1f), true);
+            var spark = EnsureAsset<SparkAbilityData>(dataFolder + "/Chispa.asset", d =>
+            {
+                d.displayName = "Chispa"; d.castTime = 0f; d.cooldown = 1.2f; d.cancelCooldown = 0f; d.damage = 12f; d.radius = 0f;
+                d.range = 10f; d.projectileSpeed = 18f; d.material = sparkMat; d.animTrigger = "Spark"; d.rootsCaster = false;
+            });
+            var fireball = EnsureAsset<FireballAbilityData>(dataFolder + "/BolaDeFuego.asset", d =>
+            {
+                d.displayName = "Bola de fuego"; d.castTime = 1.5f; d.cooldown = 9f; d.cancelCooldown = 2f; d.damage = 45f; d.radius = 3f;
+                d.range = 10f; d.fireballMaterial = fireMat; d.markMaterial = markMat; d.animTrigger = "FireballCast"; d.releaseAnimTrigger = "FireballThrow";
+            });
+            var curtain = EnsureAsset<FlameCurtainAbilityData>(dataFolder + "/CortinaDeFuego.asset", d =>
+            {
+                d.displayName = "Cortina de fuego"; d.castTime = 1f; d.cooldown = 14f; d.cancelCooldown = 2f; d.damage = 0f; d.radius = 0f;
+                d.range = 10f; d.length = 8f; d.duration = 5f; d.burnDps = 8f; d.burnSeconds = 3f; d.slowFraction = 0.5f;
+                d.material = curtainMat; d.animTrigger = "CurtainCast";
+            });
+
+            var root = new GameObject("Brasa") { layer = GameLayers.Ally };
+            try
+            {
+                var model = new GameObject("Modelo") { layer = GameLayers.Ally };
+                model.transform.SetParent(root.transform, false);
+                var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                body.name = "Cuerpo";
+                Object.DestroyImmediate(body.GetComponent<Collider>());
+                body.transform.SetParent(model.transform, false);
+                body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+                body.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
+                body.layer = GameLayers.Ally;
+                body.GetComponent<Renderer>().sharedMaterial = SetupUtils.CreateMaterial(dataFolder + "/Mat_Brasa.mat", new Color(0.95f, 0.5f, 0.15f), false);
+                var hat = new GameObject("Sombrero") { layer = GameLayers.Ally };
+                hat.transform.SetParent(model.transform, false);
+                hat.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+                hat.AddComponent<MeshFilter>().sharedMesh = Nivel1Meshes.Cone(0.35f, 0.7f, 10);
+                hat.AddComponent<MeshRenderer>().sharedMaterial = SetupUtils.CreateMaterial(dataFolder + "/Mat_BrasaSombrero.mat", new Color(0.25f, 0.1f, 0.3f), false);
+
+                MakeAnchor(root.transform, "Anclaje_Cabeza", new Vector3(0f, 2.1f, 0f));
+                MakeAnchor(root.transform, "Anclaje_PuntaBaculo", new Vector3(0.5f, 1.6f, 0.4f));
+
+                var capsule = root.AddComponent<CapsuleCollider>();
+                capsule.center = new Vector3(0f, 0.9f, 0f);
+                capsule.height = 1.8f;
+                capsule.radius = 0.4f;
+                var agent = root.AddComponent<NavMeshAgent>();
+                agent.radius = 0.35f;
+                agent.height = 1.8f;
+                var health = root.AddComponent<Health>();
+                SetupUtils.SetFloat(health, "maxHealth", 90f);
+                SetupUtils.SetInt(health, "team", (int)Team.Heroes);
+                root.AddComponent<KnockbackReceiver>();
+                root.AddComponent<StatusEffects>();
+                root.AddComponent<StatusEffectVfx>();
+                root.AddComponent<StatusEffectDebugView>();
+                root.AddComponent<TheLastBeat.Buffs.BuffReceiver>();
+                var brain = root.AddComponent<CompanionBrain>();
+                SetupUtils.Set(brain, "role", ranged);
+                var caster = root.AddComponent<CompanionAbilityCaster>();
+                SetupUtils.SetBool(caster, "songAffectsCastSpeed", true);
+                SetupUtils.SetBool(caster, "songAffectsArea", true);
+                var sparkAbility = root.AddComponent<SparkAbility>();
+                SetupUtils.Set(sparkAbility, "data", spark);
+                SetupUtils.SetInt(sparkAbility, "slot", 0);
+                var fireballAbility = root.AddComponent<FireballAbility>();
+                SetupUtils.Set(fireballAbility, "data", fireball);
+                SetupUtils.SetInt(fireballAbility, "slot", 1);
+                var curtainAbility = root.AddComponent<FlameCurtainAbility>();
+                SetupUtils.Set(curtainAbility, "data", curtain);
+                SetupUtils.SetInt(curtainAbility, "slot", 2);
+                root.AddComponent<BrasaCompanion>();
+                root.AddComponent<BrasaAI>();
+
+                SetupUtils.EnsureFolder("Assets/_Project/Prefabs/Heroes");
+                PrefabUtility.SaveAsPrefabAsset(root, BrasaPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] Creado {BrasaPath} con la Chispa, la Bola de fuego y la Cortina de fuego. Kevin cambia el hijo 'Modelo' por el definitivo.");
+        }
+
         private static void MakeAnchor(Transform parent, string name, Vector3 localPosition)
         {
             var anchor = new GameObject(name);
@@ -389,6 +498,11 @@ namespace TheLastBeat.EditorTools
             var gromm = (GameObject)PrefabUtility.InstantiatePrefab(grommPrefab, scene);
             gromm.name = "Gromm";
             gromm.transform.position = new Vector3(-3f, 0f, -3f);
+            SetupBrasa();
+            var brasaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BrasaPath);
+            var brasa = (GameObject)PrefabUtility.InstantiatePrefab(brasaPrefab, scene);
+            brasa.name = "Brasa";
+            brasa.transform.position = new Vector3(0f, 0f, -5f);
 
             // Cámara cenital, igual que la de Pueblo: FOV 40, 55 grados, a (0, 12, -8) del caballero.
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };

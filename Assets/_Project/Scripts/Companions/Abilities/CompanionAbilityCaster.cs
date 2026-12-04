@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TheLastBeat.Buffs;
 using TheLastBeat.Combat;
 using TheLastBeat.Core;
 using UnityEngine;
@@ -21,7 +22,14 @@ namespace TheLastBeat.Companions.Abilities
     {
         private static readonly int CastInterruptedHash = Animator.StringToHash("CastInterrupted");
 
+        [Header("La canción de Lira")]
+        [Tooltip("Con la potenciación de la canción castea más rápido (Brasa: +40 %).")]
+        [SerializeField] private bool songAffectsCastSpeed;
+        [Tooltip("Con la potenciación de la canción sus hechizos tienen más área (Brasa: +30 %).")]
+        [SerializeField] private bool songAffectsArea;
+
         private CompanionBrain brain;
+        private BuffReceiver buffs;
         private Health health;
         private StatusEffects status;
         private Animator animator;
@@ -44,10 +52,14 @@ namespace TheLastBeat.Companions.Abilities
         public float CastProgress => current != null && castDuration > 0f ? Mathf.Clamp01(castElapsed / castDuration) : 0f;
         public int SlotCount => abilities.Count;
 
-        /// <summary>1 = normal, 1,4 = castea un 40 % más rápido.</summary>
-        public float CastSpeedMultiplier { get; set; } = 1f;
-        /// <summary>1 = normal, 1,3 = un 30 % más de área.</summary>
-        public float AreaMultiplier { get; set; } = 1f;
+        /// <summary>Multiplicadores propios (una orden de arriba, un objeto). La canción se suma aparte si el caster lo permite.</summary>
+        public float BaseCastSpeed { get; set; } = 1f;
+        public float BaseArea { get; set; } = 1f;
+
+        /// <summary>1 = normal, 1,4 = castea un 40 % más rápido (con la canción si Song Affects Cast Speed).</summary>
+        public float CastSpeedMultiplier => BaseCastSpeed * (songAffectsCastSpeed && buffs != null ? buffs.CastSpeedMultiplier : 1f);
+        /// <summary>1 = normal, 1,3 = un 30 % más de área (con la canción si Song Affects Area).</summary>
+        public float AreaMultiplier => BaseArea * (songAffectsArea && buffs != null ? buffs.AreaMultiplier : 1f);
 
         public event Action<CompanionAbility> CastStarted;
         public event Action<CompanionAbility> Released;
@@ -59,6 +71,7 @@ namespace TheLastBeat.Companions.Abilities
         {
             brain = GetComponent<CompanionBrain>();
             health = GetComponent<Health>();
+            buffs = GetComponent<BuffReceiver>();
             status = GetComponent<StatusEffects>();
             animator = GetComponentInChildren<Animator>();
             anim = new AnimatorParams(animator);
@@ -160,6 +173,8 @@ namespace TheLastBeat.Companions.Abilities
             Vector3 point = aim;
             StartCooldown(index, ability.BaseData.cooldown);
             EndCast(false);
+            if (!string.IsNullOrEmpty(ability.BaseData.releaseAnimTrigger))
+                anim.SetTrigger(Animator.StringToHash(ability.BaseData.releaseAnimTrigger));
             ability.Release(point);
             Released?.Invoke(ability);
         }

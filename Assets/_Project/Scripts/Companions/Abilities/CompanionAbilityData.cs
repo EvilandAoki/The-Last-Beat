@@ -40,5 +40,7 @@ namespace TheLastBeat.Companions.Abilities
         [Header("Animación (opcional)")]
         [Tooltip("Trigger del Animator que se dispara al empezar el casteo. Vacío = ninguno.")]
         public string animTrigger;
+        [Tooltip("Trigger del Animator que se dispara cuando sale el efecto (por ejemplo, el lanzamiento de la Bola de fuego).")]
+        public string releaseAnimTrigger;
     }
 }
