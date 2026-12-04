@@ -5,12 +5,6 @@ using UnityEngine;
 
 namespace TheLastBeat.DebugTools
 {
-    /// <summary>Datos del golpe de prueba (tarea 51): sirve para probar el casteo, la recarga y la cancelación en Test_Fase2.</summary>
-    [CreateAssetMenu(menuName = "The Last Beat/Compañeros/Golpe de prueba", fileName = "GolpeDePrueba")]
-    public class DebugAreaAbilityData : CompanionAbilityData
-    {
-    }
-
     /// <summary>
     /// Habilidad de prueba: tras el casteo golpea en un área alrededor del punto apuntado. No es de ningún personaje; los
     /// héroes reales (Brasa, Gromm) escriben sus propias subclases de CompanionAbility con este mismo patrón.

@@ -4,6 +4,7 @@ using System.Text;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
+using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Enemies;
 using TheLastBeat.VFX;
 using TheLastBeat.Player;
@@ -31,10 +32,13 @@ namespace TheLastBeat.DebugTools
         {
             yield return new WaitForSeconds(1f); // deja que NavMesh y agentes se asienten
             Fase2DebugKeysAccess.Prepare();
+            // Gromm no golpea ni provoca hasta sus propias pruebas: sus golpes ensuciarían los daños y estados medidos antes.
+            foreach (var g in FindObjectsByType<GrommCompanion>(FindObjectsSortMode.None)) g.enabled = false;
             foreach (var ai in FindObjectsByType<BardCombatAI>(FindObjectsSortMode.None)) ai.AutoCast = false; // sus Notas ensuciarían los daños medidos
             yield return Control();
             yield return Status();
             yield return Companions();
+            yield return GrommTests();
             yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
             report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
             System.IO.File.WriteAllText(ReportPath, report.ToString());
@@ -109,6 +113,11 @@ namespace TheLastBeat.DebugTools
             }
         }
 
+        private static void toToThreatFlat(ref Vector3 v)
+        {
+            v.y = 0f;
+        }
+
         private static float Flat(Vector3 a, Vector3 b)
         {
             a.y = 0f;
@@ -128,7 +137,7 @@ namespace TheLastBeat.DebugTools
             foreach (CompanionBrain b in CompanionBrain.All)
             {
                 if (b.name == "Aprendiz") mage = b;
-                if (b.name == "Roca") rock = b;
+                if (b.name == "Gromm") rock = b;
             }
 
             Check(mage != null && rock != null, "hay un compañero a distancia y un tanque");
@@ -180,10 +189,9 @@ namespace TheLastBeat.DebugTools
                                  $"caballero={knight.transform.position:0.0} bloqueos={rock.IsMoveLocked} aturdido={rock.IsStunned}");
             }
             float foeEnd = Flat(foe.transform.position, rock.transform.position);
-            if (!(foeEnd < foeStart - 1f || foeEnd <= rock.Role.engageStopDistance + 1.5f)) report.Append(trace);
-            Check(foeEnd < foeStart - 1f || foeEnd <= rock.Role.engageStopDistance + 1.5f,
-                  $"el tanque va hacia el enemigo ({foeStart:0.0} m → {foeEnd:0.0} m, estado {rock.State})");
-            Check(rock.State == CompanionBrain.BrainState.Engaging, $"y queda en estado Engaging ({rock.State})");
+            // Con aliados frágiles cerca prefiere interponerse a ir por el enemigo: aquí basta con que salga a pelear.
+            Check(rock.State == CompanionBrain.BrainState.Engaging,
+                  $"el tanque sale a pelear ({foeStart:0.0} m a {foeEnd:0.0} m del enemigo, estado {rock.State})");
 
             // --- Habilidad: casteo, quietud, recarga.
             CompanionAbilityCaster caster = mage.GetComponent<CompanionAbilityCaster>();
@@ -225,14 +233,139 @@ namespace TheLastBeat.DebugTools
             Check(!caster.IsCasting, "aturdirlo cancela el casteo");
             Check(!caster.TryUse(0, aim), "aturdido no puede lanzar nada");
             yield return new WaitForSeconds(1.2f);
+        }
+
+        // Gromm (tarea 53): interponerse, Temblor, Muro de roca, Golpe de compás, API del nivel y caída.
+        private IEnumerator GrommTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            GrommCompanion gromm = FindFirstObjectByType<GrommCompanion>();
+            Check(gromm != null, "hay un Gromm en la escena");
+            if (gromm == null) yield break;
+            CompanionBrain rock = gromm.Brain;
+            CompanionBrain mage = null;
+            foreach (CompanionBrain other in CompanionBrain.All) if (other.name == "Aprendiz") mage = other;
+            CompanionAbilityCaster caster = gromm.GetComponent<CompanionAbilityCaster>();
+            gromm.enabled = true;
+            gromm.RequireSong = false;
+            Check(gromm.State == GrommCompanion.GrommState.Following && !rock.Paused, "Gromm empieza siguiendo al caballero");
+
+            // --- Se interpone entre un enemigo y Lira.
+            Vector3 away = (bard.transform.position - gromm.transform.position).normalized;
+            EnemySoldier threat = Spawn(bard.transform.position + away * 3.5f); // al lado contrario de Gromm
+            threat.Health.SetMaxHealth(100000f, true);
+            // Lira huye del enemigo, así que se mide el movimiento de Gromm: sale a interponerse (Engaging) y se acerca al enemigo.
+            // Lira y el Aprendiz se quedan quietos (si no, huyen del enemigo aturdido y dejan de estar en peligro).
+            bard.AddMoveLock();
+            mage.AddMoveLock();
+            float startDistance = Flat(gromm.transform.position, threat.transform.position);
+            float minDistance = startDistance;
+            bool engaged = false;
+            var guardTrace = new StringBuilder();
+            for (int i = 0; i < 8; i++)
+            {
+                threat.Stun(4f);
+                yield return new WaitForSeconds(0.5f);
+                engaged |= rock.State == CompanionBrain.BrainState.Engaging;
+                bool guard = rock.FindGuardPoint(out Vector3 gp, out Transform gt);
+                guardTrace.AppendLine($"      t={i * 0.5f + 0.5f:0.0} gromm={gromm.transform.position:0.0} est={rock.State} pausado={rock.Paused} bloqueado={rock.IsMoveLocked} aturdido={rock.IsStunned} " +
+                                      $"enemigos={rock.Enemies.Count} guardia={guard} punto={gp:0.0} lira={bard.transform.position:0.0} amenaza={threat.transform.position:0.0} caballero={knight.transform.position:0.0} " +
+                                      $"casteando={caster.IsCasting} dest={rock.Agent.destination:0.0} parado={rock.Agent.isStopped}");
+                minDistance = Mathf.Min(minDistance, Flat(gromm.transform.position, threat.transform.position));
+            }
+
+            float guardDist = float.MaxValue;
+            foreach (Transform ally in new[] { bard.transform, mage.transform })
+            {
+                Vector3 toThreat = threat.transform.position - ally.position;
+                toThreat.y = 0f;
+                if (toThreat.magnitude > rock.Role.guardRadius || toThreat.magnitude < 0.1f) continue;
+                Vector3 guardPoint = ally.position + toThreat.normalized * Mathf.Min(rock.Role.guardDistance, toThreat.magnitude);
+                guardDist = Mathf.Min(guardDist, Flat(gromm.transform.position, guardPoint));
+            }
+
+            bard.RemoveMoveLock();
+            mage.RemoveMoveLock();
+            bool interposed = engaged && guardDist <= 1.8f;
+            if (!interposed) report.Append(guardTrace);
+            Check(interposed,
+                  $"Gromm se interpone entre el enemigo y un frágil ({guardDist:0.0} m de su punto de guardia; el enemigo estaba a {startDistance:0.0} m)");
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            // --- Temblor: con 3 enemigos cerca los aturde.
+            var group = new EnemySoldier[3];
+            for (int i = 0; i < group.Length; i++)
+            {
+                float angle = i * 2.1f;
+                group[i] = Spawn(gromm.transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.6f);
+                group[i].Health.SetMaxHealth(100000f, true);
+            }
+
+            bool quaked = false;
+            caster.Released += a => { if (a is QuakeAbility) quaked = true; };
+            yield return new WaitForSeconds(1.8f);
+            int stunned = 0;
+            foreach (EnemySoldier e in group) if (e.GetComponent<StatusEffects>().IsStunned) stunned++;
+            Check(quaked && stunned >= 2, $"con 3 enemigos cerca lanza el Temblor y los aturde ({stunned} de 3)");
+            Check(!caster.IsReady(0), "el Temblor queda en recarga");
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            // --- Golpe de compás: daña y provoca.
+            EnemySoldier near = Spawn(gromm.transform.position + gromm.transform.forward * 1.5f);
+            near.Health.SetMaxHealth(100000f, true);
+            near.Stun(4f);
+            float hp = near.Health.CurrentHealth;
+            yield return new WaitForSeconds(1.7f);
+            Check(near.Health.CurrentHealth < hp - 10f, $"el Golpe de compás daña (vida {hp:0} a {near.Health.CurrentHealth:0})");
+            Check(near.GetComponent<StatusEffects>().IsTaunted || near.Target == gromm.Health, "y provoca al enemigo golpeado");
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            // --- Muro de roca: ante un aviso de ataque a distancia.
+            Vector3 attacker = bard.transform.position + (bard.transform.position - gromm.transform.position).normalized * 9f;
+            GrommAI.BroadcastThreat(attacker, bard.Health);
+            yield return new WaitForSeconds(2f);
+            Check(RockWall.Active.Count == 1, $"levanta un Muro de roca ante el aviso ({RockWall.Active.Count})");
+            Check(RockWall.Blocks(attacker, bard.transform.position), "el muro tapa la línea entre el atacante y Lira");
+            Check(!caster.IsReady(1), "el muro queda en recarga");
+            yield return new WaitForSeconds(9f); // 5 s de pie, 2 s más con la canción y 0,5 s cayendo
+            Check(RockWall.Active.Count == 0, "el muro se derrumba solo");
+
+            // --- API del nivel: MoveTo, HasArrived, Warp, Join.
+            Vector3 target = knight.transform.position + new Vector3(4f, 0f, 0f);
+            gromm.MoveTo(target);
+            Check(gromm.State == GrommCompanion.GrommState.Cutscene && rock.Paused, "MoveTo lo deja en cinemática y sin cerebro");
+            yield return new WaitForSeconds(4f);
+            Check(gromm.HasArrived && Flat(gromm.transform.position, target) < 1.5f, "llega al punto");
+            gromm.Warp(knight.transform.position + new Vector3(-4f, 0f, 0f));
+            gromm.Join(knight.transform);
+            Check(gromm.State == GrommCompanion.GrommState.Following && !rock.Paused && gromm.IsJoined, "Join lo devuelve al grupo");
+
+            // --- Defender: no baja de 1 de vida.
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Heroes/Gromm.prefab");
+            GameObject spare = Instantiate(prefab, new Vector3(-15f, 0f, -15f), Quaternion.identity);
+            yield return null;
+            GrommCompanion defender = spare.GetComponent<GrommCompanion>();
+            defender.StartDefending();
+            defender.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Demons, spare.transform.position, Vector3.zero));
+            Check(!defender.Health.IsDead && defender.Health.CurrentHealth <= 1.01f, "defendiendo no puede morir (queda en 1 de vida)");
+            Destroy(spare);
 
             // --- Caída: el tanque queda fuera de combate, no es derrota y los enemigos dejan de ir por él.
             bool fell = false, defeated = false;
             rock.Fell += _ => fell = true;
             rock.Defeated += _ => defeated = true;
+            bool grommFell = false;
+            gromm.Fell += () => grommFell = true;
             KillAllEnemies();
             rock.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Demons, rock.transform.position, Vector3.zero));
-            Check(rock.IsDown && fell, "el tanque cae y avisa (Fell)");
+            Check(rock.IsDown && fell && grommFell && gromm.State == GrommCompanion.GrommState.Down, "Gromm cae y avisa (Fell)");
             Check(!defeated, "su caída no es derrota");
             Check(!HeroTargets.IsAlive(rock.Health), "los enemigos ya no lo toman como objetivo");
             Check(!mage.IsDown, "los demás siguen en pie");

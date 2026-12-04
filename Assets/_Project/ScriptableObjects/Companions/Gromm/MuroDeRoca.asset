@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 911e8d982f86a27aaa6d26ce5bd347b9, type: 3}
+  m_Name: MuroDeRoca
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Gromm.RockWallAbilityData
+  displayName: Muro de roca
+  description: 
+  icon: {fileID: 0}
+  castTime: 0.6
+  cooldown: 14
+  cancelCooldown: 2
+  damage: 0
+  radius: 2.5
+  range: 12
+  interrupts: 1
+  cancelledByHit: 0
+  rootsCaster: 1
+  animTrigger: Wall
+  length: 5
+  height: 2
+  thickness: 0.8
+  duration: 5
+  songBonusDuration: 2
+  riseTime: 0.25
+  crumbleTime: 0.5
+  material: {fileID: 2100000, guid: 8e63b913075960923a505798bc09f358, type: 2}

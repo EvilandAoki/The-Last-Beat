@@ -1,6 +1,7 @@
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
+using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
 using TheLastBeat.Player;
@@ -32,6 +33,7 @@ namespace TheLastBeat.EditorTools
         private const string SoldierPath = "Assets/_Project/Prefabs/Enemies/Soldado.prefab";
         private const string BrutePath = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
         public const string RolesFolder = "Assets/_Project/ScriptableObjects/Companions";
+        public const string GrommPath = "Assets/_Project/Prefabs/Heroes/Gromm.prefab";
         private const string NavMeshFolder = "Assets/_Project/Scenes/Test_Fase2";
         private const string GroundMaterialPath = "Assets/_Project/Scenes/Test_Fase2_Suelo.mat";
 
@@ -92,6 +94,129 @@ namespace TheLastBeat.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log($"[{Tag}] Biblioteca de efectos: {added} entradas nuevas para la fase 2 (arrastra ahí cada prefab). " +
                       $"Carpeta de modelos lista: {Nivel1V2Builder.ModelosFolder}.");
+        }
+
+        // ---------------------------------------------------------------- Gromm (tarea 53)
+
+        private static T EnsureAsset<T>(string path, System.Action<T> init) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            init(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        [MenuItem("The Last Beat/Fase 2/4. Crear prefab de Gromm provisional")]
+        public static void SetupGrommMenu() => SetupGromm();
+
+        /// <summary>
+        /// Crea Prefabs/Heroes/Gromm.prefab con su modelo provisional (cápsula ocre con cuernos), el cerebro, el Temblor, el Muro
+        /// de roca y la IA. Si el prefab ya existe NO lo pisa: la línea C le pone su modelo definitivo como hijo "Modelo".
+        /// </summary>
+        public static void SetupGromm()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(GrommPath) != null)
+            {
+                Debug.Log($"[{Tag}] {GrommPath} ya existe: no se pisa (puede llevar el modelo definitivo).");
+                return;
+            }
+
+            string dataFolder = RolesFolder + "/Gromm";
+            SetupUtils.EnsureFolder(dataFolder);
+            CompanionRole tank = EnsureRoles()[2];
+            Material rock = SetupUtils.CreateMaterial(dataFolder + "/Mat_MuroDeRoca.mat", new Color(0.55f, 0.42f, 0.28f), false);
+            var quake = EnsureAsset<QuakeAbilityData>(dataFolder + "/Temblor.asset", d =>
+            {
+                d.displayName = "Temblor"; d.castTime = 0.5f; d.cooldown = 10f; d.cancelCooldown = 1f; d.damage = 0f;
+                d.radius = 4f; d.range = 4f; d.stunSeconds = 1.5f; d.songBonusStun = 0.5f; d.cancelledByHit = false;
+                d.animTrigger = "Quake";
+            });
+            var wall = EnsureAsset<RockWallAbilityData>(dataFolder + "/MuroDeRoca.asset", d =>
+            {
+                d.displayName = "Muro de roca"; d.castTime = 0.6f; d.cooldown = 14f; d.cancelCooldown = 2f; d.damage = 0f;
+                d.radius = 2.5f; d.range = 12f; d.length = 5f; d.duration = 5f; d.songBonusDuration = 2f; d.cancelledByHit = false;
+                d.animTrigger = "Wall"; d.material = rock;
+            });
+
+            var root = new GameObject("Gromm") { layer = GameLayers.Ally };
+            try
+            {
+                var model = new GameObject("Modelo") { layer = GameLayers.Ally };
+                model.transform.SetParent(root.transform, false);
+                var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                body.name = "Cuerpo";
+                Object.DestroyImmediate(body.GetComponent<Collider>());
+                body.transform.SetParent(model.transform, false);
+                body.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+                body.transform.localScale = new Vector3(1.3f, 1.25f, 1.3f);
+                body.layer = GameLayers.Ally;
+                body.GetComponent<Renderer>().sharedMaterial = SetupUtils.CreateMaterial(dataFolder + "/Mat_Gromm.mat", new Color(0.7f, 0.55f, 0.3f), false);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var horn = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    horn.name = side < 0f ? "Cuerno_I" : "Cuerno_D";
+                    Object.DestroyImmediate(horn.GetComponent<Collider>());
+                    horn.transform.SetParent(model.transform, false);
+                    horn.transform.localPosition = new Vector3(side * 0.4f, 2.6f, 0.05f);
+                    horn.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 25f);
+                    horn.transform.localScale = new Vector3(0.16f, 0.3f, 0.16f);
+                    horn.layer = GameLayers.Ally;
+                    horn.GetComponent<Renderer>().sharedMaterial = SetupUtils.CreateMaterial(dataFolder + "/Mat_GrommCuerno.mat", new Color(0.85f, 0.8f, 0.7f), false);
+                }
+
+                // Anclajes para los efectos de la línea C.
+                MakeAnchor(root.transform, "Anclaje_Cabeza", new Vector3(0f, 2.9f, 0f));
+                MakeAnchor(root.transform, "Anclaje_PunoIzq", new Vector3(-0.9f, 1.2f, 0.4f));
+                MakeAnchor(root.transform, "Anclaje_PunoDer", new Vector3(0.9f, 1.2f, 0.4f));
+
+                var capsule = root.AddComponent<CapsuleCollider>();
+                capsule.center = new Vector3(0f, 1.25f, 0f);
+                capsule.height = 2.5f;
+                capsule.radius = 0.7f;
+                var agent = root.AddComponent<NavMeshAgent>();
+                agent.radius = 0.6f;
+                agent.height = 2.5f;
+                var health = root.AddComponent<Health>();
+                SetupUtils.SetFloat(health, "maxHealth", 400f);
+                SetupUtils.SetInt(health, "team", (int)Team.Heroes);
+                var knockback = root.AddComponent<KnockbackReceiver>();
+                SetupUtils.SetFloat(knockback, "resistance", 0.8f);
+                root.AddComponent<StatusEffects>();
+                root.AddComponent<StatusEffectVfx>();
+                root.AddComponent<StatusEffectDebugView>();
+                root.AddComponent<TheLastBeat.Buffs.BuffReceiver>();
+                var brain = root.AddComponent<CompanionBrain>();
+                SetupUtils.Set(brain, "role", tank);
+                root.AddComponent<CompanionAbilityCaster>();
+                var quakeAbility = root.AddComponent<QuakeAbility>();
+                SetupUtils.Set(quakeAbility, "data", quake);
+                SetupUtils.SetInt(quakeAbility, "slot", 0);
+                var wallAbility = root.AddComponent<RockWallAbility>();
+                SetupUtils.Set(wallAbility, "data", wall);
+                SetupUtils.SetInt(wallAbility, "slot", 1);
+                root.AddComponent<GrommCompanion>();
+                root.AddComponent<GrommAI>();
+
+                SetupUtils.EnsureFolder("Assets/_Project/Prefabs/Heroes");
+                PrefabUtility.SaveAsPrefabAsset(root, GrommPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] Creado {GrommPath} con el Temblor y el Muro de roca. Kevin cambia el hijo 'Modelo' por el definitivo.");
+        }
+
+        private static void MakeAnchor(Transform parent, string name, Vector3 localPosition)
+        {
+            var anchor = new GameObject(name);
+            anchor.transform.SetParent(parent, false);
+            anchor.transform.localPosition = localPosition;
         }
 
         // ---------------------------------------------------------------- Roles de compañeros
@@ -259,7 +384,11 @@ namespace TheLastBeat.EditorTools
             // Compañeros provisionales: una a distancia (con el golpe de prueba) y un tanque.
             CompanionRole[] roles = EnsureRoles();
             MakeCompanion("Aprendiz", roles[1], new Color(0.95f, 0.5f, 0.15f), 90f, new Vector3(3f, 0f, -3f), true, scene);
-            MakeCompanion("Roca", roles[2], new Color(0.7f, 0.55f, 0.3f), 400f, new Vector3(-3f, 0f, -3f), false, scene);
+            SetupGromm();
+            var grommPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GrommPath);
+            var gromm = (GameObject)PrefabUtility.InstantiatePrefab(grommPrefab, scene);
+            gromm.name = "Gromm";
+            gromm.transform.position = new Vector3(-3f, 0f, -3f);
 
             // Cámara cenital, igual que la de Pueblo: FOV 40, 55 grados, a (0, 12, -8) del caballero.
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };

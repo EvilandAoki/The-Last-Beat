@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: be7dae5dc5853712e9b085bd5dc1bf1e, type: 3}
   m_Name: Debug_GolpeDePrueba
-  m_EditorClassIdentifier: Assembly-CSharp:TheLastBeat.DebugTools:DebugAreaAbilityData
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.DebugTools.DebugAreaAbilityData
   displayName: Golpe de prueba
   description: 
   icon: {fileID: 0}

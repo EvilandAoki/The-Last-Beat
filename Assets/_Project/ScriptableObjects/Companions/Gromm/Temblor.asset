@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cb6a50d494e8f9e4990d4324c7bfda8, type: 3}
+  m_Name: Temblor
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Gromm.QuakeAbilityData
+  displayName: Temblor
+  description: 
+  icon: {fileID: 0}
+  castTime: 0.5
+  cooldown: 10
+  cancelCooldown: 1
+  damage: 0
+  radius: 4
+  range: 4
+  interrupts: 1
+  cancelledByHit: 0
+  rootsCaster: 1
+  animTrigger: Quake
+  stunSeconds: 1.5
+  songBonusStun: 0.5

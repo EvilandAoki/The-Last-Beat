@@ -62,6 +62,13 @@ namespace TheLastBeat.Companions
         [Tooltip("A distancia: radio en el que busca enemigos para atacar.")]
         [Min(1f)] public float attackRange = 10f;
 
+        [Tooltip("Tanque: se interpone entre los enemigos y los compañeros frágiles (Lira, Brasa) en lugar de ir por el enemigo más cercano.")]
+        public bool guardAllies = true;
+        [Tooltip("Tanque: a qué distancia del aliado se coloca, hacia el enemigo.")]
+        [Min(0.5f)] public float guardDistance = 2.2f;
+        [Tooltip("Tanque: un enemigo a menos de esto de un aliado frágil lo pone en peligro.")]
+        [Min(1f)] public float guardRadius = 6f;
+
         [Header("Atascos")]
         [Min(0.5f)] public float stuckTime = 1.5f;
         [Tooltip("Si el caballero está más lejos que esto, se teletransporta junto a él.")]
