@@ -266,3 +266,35 @@ Efectos (`VfxKind`): `SparkTrail`, `SparkImpact`, `FireballMark`, `FireballFligh
 quemado, sale solo por `StatusEffectVfx`). Animator (opcional): `Speed`, `Hit`, `Die` y los triggers `Spark`, `FireballCast`, `FireballThrow`,
 `CurtainCast` y `CastInterrupted`. Los materiales de los proyectiles y las marcas son provisionales: están en los assets de datos de cada hechizo.
 
+## 12. Varkas, el teniente corrupto (tarea #57)
+
+`Varkas` es un componente que va en `Prefabs/Enemies/Teniente.prefab` junto al `EnemySoldier` (menú *The Last Beat > Fase 2 > 6. Convertir el
+Teniente en Varkas*, que también le pone 600 de vida). El soldado le da el movimiento, la muerte y el pool, así que **`Nivel1_v2` lo usa sin
+cambios**: sigue siendo el Teniente del pool de la arena F2 y `ArenaEncounter` lo cuenta como siempre. Mientras Varkas ataca, el soldado no se
+mueve (`EnemySoldier.AddHold`) y no prepara sus propios golpes (`SuppressOwnAttacks`).
+
+### Ataques
+| Fase | Ataque | Qué hace |
+|---|---|---|
+| 1 | **Barrido** | Media luna de 4,5 m, 20 de daño, aviso de 0,9 s |
+| 1 | **Lanzada** | Línea de 9 m hacia Lira, 25 de daño, aviso de 1 s; después queda **clavado 1,5 s** y recibe un 50 % más de daño. La detienen las paredes y el Muro de roca |
+| 2 | **Orden de silencio** | Anillo que crece hasta 9 m en 1,5 s; corta la canción y el casteo de los compañeros y Lira no canta durante 6 s (`SongBuff.Silence`). **El Muro de roca de Gromm la bloquea** |
+| 2 | **Salto** | Círculo de 3 m sobre Lira o Brasa, 30 de daño, aviso de 1,2 s |
+
+A media vida (`phase2At` = 0,5) pasa a la fase 2, avisa con el letrero **«Varkas: ¡Basta de ruido!»** (`LevelFlow.Announce`) y sigue usando el Barrido.
+Un **aturdimiento** (el Temblor de Gromm) cancela el ataque en curso y apaga su aviso.
+
+### Para el HUD y las escenas (líneas A y B)
+`Varkas.Health`, `Normalized` (para la barra de jefe de #64, con la marca en `Phase2Threshold`), `Phase`, los eventos `PhaseChanged(int)` y `Defeated(Varkas)`
+(para la escena `teniente_cae` de #60), y los estáticos `Varkas.AnyPhaseChanged` y `Varkas.AnyDefeated`. `SongBuff.IsSilenced` dice si Lira está silenciada
+(el ícono de la canción en #64). `Varkas.AutoAttack = false` lo deja sin elegir ataques (cinemáticas); `DebugForceAttack(ataque, blanco)` lanza uno ya.
+
+### Avisos en el suelo (A1)
+Mientras la línea B no entregue el componente de A1 (#121), Varkas usa `PlaceholderTelegraph` (`Enemies/Varkas/`): círculo, línea, media luna y anillo que crece,
+rojos y planos, con la misma forma que se acordó en la sección 7 (`Circle`, `Line`, `Cone`, `Ring`). Al llegar A1, se cambia ese único archivo por el suyo.
+
+### Sonidos y arte (líneas B y C)
+Usa los `EnemySounds` del prefab: `windup` (Teniente_Aviso) al empezar cada ataque, `swing` (Teniente_Golpe) al soltarlo y `spawn` (Teniente_Grito) en la Orden de silencio y
+en el cambio de fase. Animator (opcional): `Speed`, `Sweep`, `Lance`, `Silence`, `Leap` y `PhaseChange`. Efectos de la línea C: `SweepTrail`, `LanceTrail`, `SilenceWave`,
+`LeapImpact` y `PhaseChange`.
+

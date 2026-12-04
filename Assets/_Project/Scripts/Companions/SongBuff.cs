@@ -60,6 +60,10 @@ namespace TheLastBeat.Companions
         private bool started;
 
         public SongState State { get; private set; } = SongState.Recovering;
+
+        /// <summary>true mientras dura un silencio largo (la Orden de silencio de Varkas): el HUD la muestra "silenciada".</summary>
+        public bool IsSilenced => Time.time < silencedUntil;
+        private float silencedUntil;
         public bool IsSinging => State == SongState.Singing;
         public float Radius => radius;
         public BuffEffect Effect => effect;
@@ -194,6 +198,26 @@ namespace TheLastBeat.Companions
             }
         }
 
+        /// <summary>
+        /// Silencio largo (Orden de silencio de Varkas): corta la canción y Lira no vuelve a cantar hasta pasados <paramref name="seconds"/>
+        /// (un corte normal son Interrupted + Recovering). Si ya estaba callada, el silencio se alarga hasta ese tiempo si es mayor.
+        /// </summary>
+        public void Silence(float seconds)
+        {
+            if (!enabled || seconds <= 0f) return;
+            float now = Time.time;
+            bool wasSinging = State == SongState.Singing;
+            if (wasSinging) ClearAll();
+            float interruptedPart = Mathf.Max(interruptedDuration, seconds - recoveryDuration);
+            float end = now + interruptedPart;
+            if (State == SongState.Interrupted && stateEndsAt > end) end = stateEndsAt;
+            if (State == SongState.Recovering && now + Mathf.Max(0f, stateEndsAt - now) > now + seconds) return; // ya calla más tiempo
+            stateEndsAt = end;
+            silencedUntil = Mathf.Max(silencedUntil, now + seconds);
+            if (State != SongState.Interrupted) SetState(SongState.Interrupted);
+            NotifyInterrupted(!wasSinging);
+        }
+
         private void NotifyInterrupted(bool restarted)
         {
             Vfx.Play(VfxKind.SongBreak, transform.position + Vector3.up);
@@ -211,6 +235,7 @@ namespace TheLastBeat.Companions
         public void ResetSong()
         {
             ClearAll();
+            silencedUntil = 0f;
             enabled = true;
             nextScan = 0f;
             SetState(SongState.Singing);
