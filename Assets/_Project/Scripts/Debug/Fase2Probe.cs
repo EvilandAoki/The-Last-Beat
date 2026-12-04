@@ -6,6 +6,7 @@ using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Companions.Brasa;
 using TheLastBeat.Companions.Gromm;
+using TheLastBeat.Enemies.Boss;
 using TheLastBeat.Enemies;
 using TheLastBeat.VFX;
 using TheLastBeat.Player;
@@ -39,9 +40,14 @@ namespace TheLastBeat.DebugTools
             foreach (var g in FindObjectsByType<GrommCompanion>(FindObjectsSortMode.None)) g.enabled = false;
             foreach (var ai in FindObjectsByType<BardCombatAI>(FindObjectsSortMode.None)) ai.AutoCast = false; // sus Notas ensuciarían los daños medidos
             // FASE2_SOLO=brasa corre solo las pruebas de Brasa (para iterar rápido); sin la variable corre todas.
-            if (System.Environment.GetEnvironmentVariable("FASE2_SOLO") == "brasa")
+            string only = System.Environment.GetEnvironmentVariable("FASE2_SOLO");
+            if (only == "brasa")
             {
                 yield return BrasaTests();
+            }
+            else if (only == "varkas")
+            {
+                yield return VarkasTests();
             }
             else
             {
@@ -50,6 +56,7 @@ namespace TheLastBeat.DebugTools
                 yield return Companions();
                 yield return GrommTests();
                 yield return BrasaTests();
+                yield return VarkasTests();
                 yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
             }
 
@@ -518,6 +525,154 @@ namespace TheLastBeat.DebugTools
             Check(brain.IsDown && fell, "Brasa cae y avisa (Fell)");
             Check(!defeated, "su caída no es derrota");
             Check(!HeroTargets.IsAlive(brasa.Health), "los enemigos ya no la toman como objetivo");
+        }
+
+        private Varkas SpawnVarkas(Vector3 at)
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Teniente.prefab");
+            GameObject go = Instantiate(prefab, at, Quaternion.identity);
+            EnemySoldier soldier = go.GetComponent<EnemySoldier>();
+            soldier.ResetForSpawn(at, Quaternion.identity);
+            Varkas v = go.GetComponent<Varkas>();
+            v.AutoAttack = false; // las pruebas lanzan cada ataque a mano
+            return v;
+        }
+
+        private static int ActiveTelegraphs()
+        {
+            int n = 0;
+            foreach (var t in FindObjectsByType<TelegraphShape>(FindObjectsSortMode.None)) if (t.IsActive) n++;
+            return n;
+        }
+
+        // Varkas (tarea 57): ataques con aviso, clavado, cambio de fase, silencio con y sin muro, salto, aturdimiento y caída.
+        private IEnumerator VarkasTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            CompanionBrain mage = null;
+            foreach (CompanionBrain other in CompanionBrain.All) if (other.name == "Aprendiz") mage = other;
+            foreach (var g in FindObjectsByType<GrommCompanion>(FindObjectsSortMode.None)) g.enabled = false;
+            foreach (var ai in FindObjectsByType<BardCombatAI>(FindObjectsSortMode.None)) ai.AutoCast = false;
+            var song = bard.GetComponent<SongBuff>();
+            // Las pruebas anteriores dejan a los héroes heridos: si Lira cae en la Lanzada, ya no puede cantar para el resto de la prueba.
+            bard.Health.Heal(bard.Health.MaxHealth);
+            knight.GetComponent<Health>().Heal(knight.GetComponent<Health>().MaxHealth);
+            if (mage != null) mage.Health.Heal(mage.Health.MaxHealth);
+
+            // Todos quietos para que cada ataque tenga un blanco que no se mueva.
+            bard.AddMoveLock();
+            if (mage != null) mage.AddMoveLock();
+
+            Varkas varkas = SpawnVarkas(knight.transform.position + new Vector3(3f, 0f, 0f));
+            Check(varkas != null && varkas.Health.MaxHealth >= 599f, $"el Teniente lleva Varkas con {varkas.Health.MaxHealth:0} de vida");
+            yield return null;
+
+            // --- Barrido: aviso y daño.
+            song.Interrupt(); // con la canción el caballero esquiva el 25 % de los golpes: así el daño medido es seguro
+            float kHp = knight.GetComponent<Health>().CurrentHealth;
+            varkas.transform.position = knight.transform.position + new Vector3(2.5f, 0f, 0f);
+            varkas.DebugForceAttack(VarkasAttack.Sweep, knight.GetComponent<Health>());
+            yield return new WaitForSeconds(0.4f);
+            Check(ActiveTelegraphs() >= 1 && varkas.CurrentAttack == VarkasAttack.Sweep, "el Barrido muestra su aviso en el suelo");
+            yield return new WaitForSeconds(1.2f);
+            Check(knight.GetComponent<Health>().CurrentHealth <= kHp - 15f, $"el Barrido le hace daño al caballero ({kHp:0} a {knight.GetComponent<Health>().CurrentHealth:0})");
+            Check(ActiveTelegraphs() == 0 && !varkas.IsAttacking, "el aviso se apaga al terminar");
+            yield return new WaitForSeconds(0.8f);
+
+            // --- Lanzada: línea hacia Lira, y queda clavado.
+            float bHp = bard.Health.CurrentHealth;
+            Vector3 lineDir = Vector3.right;
+            varkas.transform.position = bard.transform.position - lineDir * 6f;
+            varkas.GetComponent<NavMeshAgent>().Warp(varkas.transform.position);
+            varkas.DebugForceAttack(VarkasAttack.Lance);
+            yield return new WaitForSeconds(1.3f);
+            Check(bard.Health.CurrentHealth <= bHp - 20f, $"la Lanzada le hace daño a Lira ({bHp:0} a {bard.Health.CurrentHealth:0})");
+            Check(varkas.IsStuck, "después de la Lanzada queda clavado");
+            float vHp = varkas.Health.CurrentHealth;
+            varkas.Health.TakeDamage(DamageInfo.Create(10f, null, Team.Heroes, varkas.transform.position, Vector3.zero));
+            float loss = vHp - varkas.Health.CurrentHealth;
+            Check(Mathf.Abs(loss - 15f) < 0.5f, $"clavado recibe un 50 % más de daño (10 de golpe, perdió {loss:0.0})");
+            yield return new WaitForSeconds(1.5f);
+            Check(!varkas.IsStuck, "el clavado dura 1,5 s");
+            vHp = varkas.Health.CurrentHealth;
+            varkas.Health.TakeDamage(DamageInfo.Create(10f, null, Team.Heroes, varkas.transform.position, Vector3.zero));
+            Check(Mathf.Abs(vHp - varkas.Health.CurrentHealth - 10f) < 0.5f, "y luego recibe el daño normal");
+            yield return new WaitForSeconds(0.8f);
+
+            // --- Cambio de fase a media vida.
+            int phaseEvents = 0;
+            varkas.PhaseChanged += _ => phaseEvents++;
+            Check(varkas.Phase == 1, "empieza en la fase 1");
+            float toHalf = varkas.Health.CurrentHealth - varkas.Health.MaxHealth * 0.49f;
+            varkas.Health.TakeDamage(DamageInfo.Create(toHalf, null, Team.Heroes, varkas.transform.position, Vector3.zero));
+            Check(varkas.Phase == 2 && phaseEvents == 1, "a media vida pasa a la fase 2 y avisa");
+
+            // --- Orden de silencio: corta la canción y los hechizos, y Lira calla 6 s.
+            song.ResetSong();
+            varkas.transform.position = bard.transform.position + new Vector3(0f, 0f, 5f);
+            varkas.GetComponent<NavMeshAgent>().Warp(varkas.transform.position);
+            if (mage != null) mage.GetComponent<CompanionAbilityCaster>().TryUse(0, varkas.transform.position);
+            Check(song.IsSinging, "Lira canta antes de la orden");
+            varkas.DebugForceAttack(VarkasAttack.Silence);
+            yield return new WaitForSeconds(0.8f);
+            Check(ActiveTelegraphs() >= 1, "la Orden de silencio muestra el anillo que crece");
+            yield return new WaitForSeconds(1.3f);
+            Check(song.IsSilenced && !song.IsSinging, "la Orden de silencio corta la canción de Lira");
+            if (mage != null) Check(!mage.GetComponent<CompanionAbilityCaster>().IsCasting, "y corta el casteo de los hechizos");
+            yield return new WaitForSeconds(4.5f);
+            Check(!song.IsSinging && song.IsSilenced, "Lira sigue sin cantar 4,5 s después (el corte normal ya habría pasado)");
+            yield return new WaitForSeconds(2f);
+            Check(song.IsSinging && !song.IsSilenced, "pasados 6 s vuelve a cantar");
+
+            // --- El Muro de roca de Gromm bloquea la Orden de silencio.
+            song.ResetSong();
+            Vector3 mid = (varkas.transform.position + bard.transform.position) * 0.5f;
+            RockWall.Raise(mid, bard.transform.position - varkas.transform.position, 5f, 2f, 0.8f, 6f, 0.1f, 0.5f, null);
+            yield return new WaitForSeconds(0.5f);
+            varkas.DebugForceAttack(VarkasAttack.Silence);
+            yield return new WaitForSeconds(2.3f);
+            Check(song.IsSinging && !song.IsSilenced, "con un Muro de roca de por medio, Lira sigue cantando");
+            yield return new WaitForSeconds(0.8f);
+
+            // --- Salto: círculo sobre Lira o Brasa y daño al caer.
+            Health jumpTarget = mage != null ? mage.Health : bard.Health;
+            Transform jumpTransform = jumpTarget.transform;
+            Vector3 markedPoint = jumpTransform.position;
+            varkas.transform.position = jumpTransform.position + new Vector3(0f, 0f, -7f);
+            varkas.GetComponent<NavMeshAgent>().Warp(varkas.transform.position);
+            float jHp = jumpTarget.CurrentHealth;
+            varkas.DebugForceAttack(VarkasAttack.Leap, jumpTarget); // el blanco lo elige la prueba: si no, salta sobre el más cercano (Lira o el Aprendiz)
+            yield return new WaitForSeconds(0.5f);
+            Check(ActiveTelegraphs() >= 1, "el Salto marca el círculo donde va a caer");
+            yield return new WaitForSeconds(1.8f);
+            Check(jumpTarget.CurrentHealth <= jHp - 25f, $"el Salto le hace daño a quien estaba marcado ({jHp:0} a {jumpTarget.CurrentHealth:0})");
+            Check(Flat(varkas.transform.position, markedPoint) < 2.5f, $"y Varkas cae sobre el punto marcado ({Flat(varkas.transform.position, markedPoint):0.0} m del punto; el blanco quedó a {Flat(jumpTransform.position, markedPoint):0.0} m)");
+            yield return new WaitForSeconds(0.8f);
+
+            // --- Un aturdimiento (el Temblor de Gromm) cancela el ataque.
+            kHp = knight.GetComponent<Health>().CurrentHealth;
+            varkas.transform.position = knight.transform.position + new Vector3(2.5f, 0f, 0f);
+            varkas.GetComponent<NavMeshAgent>().Warp(varkas.transform.position);
+            varkas.DebugForceAttack(VarkasAttack.Sweep, knight.GetComponent<Health>());
+            yield return new WaitForSeconds(0.3f);
+            varkas.GetComponent<StatusEffects>().Stun(1.5f);
+            yield return new WaitForSeconds(0.3f);
+            Check(!varkas.IsAttacking && ActiveTelegraphs() == 0, "aturdir a Varkas cancela el ataque y su aviso");
+            yield return new WaitForSeconds(1.5f);
+            Check(knight.GetComponent<Health>().CurrentHealth >= kHp - 0.1f, "el ataque cancelado no hace daño");
+
+            // --- Caída.
+            bool defeated = false;
+            varkas.Defeated += _ => defeated = true;
+            varkas.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Heroes, varkas.transform.position, Vector3.zero));
+            Check(defeated, "Varkas avisa al caer (Defeated)");
+
+            bard.RemoveMoveLock();
+            if (mage != null) mage.RemoveMoveLock();
         }
 
         // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.

@@ -20,6 +20,7 @@ namespace TheLastBeat.DebugTools
         [Header("Qué aparece")]
         [SerializeField] private GameObject soldierPrefab;
         [SerializeField] private GameObject brutePrefab;
+        [SerializeField] private GameObject lieutenantPrefab;
         [SerializeField, Min(1)] private int spawnCount = 5;
         [SerializeField, Min(2f)] private float spawnRadius = 10f;
 
@@ -58,6 +59,7 @@ namespace TheLastBeat.DebugTools
             if (k[Key.F9].wasPressedThisFrame && bard != null) Status(bard).Burn(burnDps, burnSeconds, null, Team.Demons);
             if (k[Key.F10].wasPressedThisFrame) KillAll();
             if (k[Key.F11].wasPressedThisFrame) CastTestAbility();
+            if (k[Key.F12].wasPressedThisFrame) SpawnOne(lieutenantPrefab);
         }
 
         private void OnGUI()
@@ -65,7 +67,7 @@ namespace TheLastBeat.DebugTools
             const string help =
                 "F1 soldados  F2 brutos  F3 aturdir  F4 ralentizar  F5 quemar  F6 provocar hacia Lira\n" +
                 "F7 aturdir al caballero  F8 aturdir a Lira  F9 quemar a Lira (no debe cortar la canción)  F10 borrar enemigos\n" +
-                "F11 el Aprendiz castea el golpe de prueba sobre el enemigo más cercano (un golpe lo cancela)";
+                "F11 el Aprendiz castea el golpe de prueba sobre el enemigo más cercano (un golpe lo cancela)  F12 Varkas";
             GUI.Label(new Rect(10, Screen.height - 62, 1100, 62), help);
         }
 #endif
@@ -107,6 +109,16 @@ namespace TheLastBeat.DebugTools
                 EnemySoldier soldier = go.GetComponent<EnemySoldier>();
                 if (soldier != null) soldier.ResetForSpawn(hit.position, Quaternion.identity);
             }
+        }
+
+        private void SpawnOne(GameObject prefab)
+        {
+            if (prefab == null || knight == null) return;
+            Vector3 p = knight.transform.position + knight.transform.forward * spawnRadius;
+            if (!NavMesh.SamplePosition(p, out NavMeshHit hit, 8f, NavMesh.AllAreas)) return;
+            GameObject go = Instantiate(prefab, hit.position, Quaternion.identity);
+            EnemySoldier soldier = go.GetComponent<EnemySoldier>();
+            if (soldier != null) soldier.ResetForSpawn(hit.position, Quaternion.identity);
         }
 
         private void ForEachEnemy(System.Action<EnemySoldier> action)

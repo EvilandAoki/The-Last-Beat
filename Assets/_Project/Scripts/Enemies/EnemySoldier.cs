@@ -98,6 +98,7 @@ namespace TheLastBeat.Enemies
         private Health target;
         private Vector3 deathStart;
         private bool released;
+        private int holds;
 
         /// <summary>Cualquier soldado recibió daño (por ejemplo, para el sonido del impacto).</summary>
         public static event Action<EnemySoldier, DamageInfo> AnyDamaged;
@@ -115,6 +116,20 @@ namespace TheLastBeat.Enemies
 
         /// <summary>Terminó de hundirse: puede volver al pool. Si nadie escucha, se desactiva solo.</summary>
         public event Action<EnemySoldier> Released;
+
+        /// <summary>
+        /// Un jefe (Varkas) que usa al soldado para moverse, morir y volver al pool pero ataca con su propia lógica: mientras sea
+        /// true el soldado no prepara sus golpes, y se detiene cuando está a su alcance.
+        /// </summary>
+        public bool SuppressOwnAttacks { get; set; }
+
+        /// <summary>true mientras alguien lo retiene (un ataque del jefe en curso): el soldado no se mueve ni elige objetivo.</summary>
+        public bool IsHeld => holds > 0;
+        public void AddHold() => holds++;
+        public void RemoveHold() => holds = Mathf.Max(0, holds - 1);
+
+        /// <summary>Se lanza cada vez que el pool lo deja como nuevo (para que Varkas reinicie su fase y sus recargas).</summary>
+        public event Action Respawned;
 
         public SoldierState State => state;
         public bool IsDead => state == SoldierState.Dead;
@@ -165,6 +180,7 @@ namespace TheLastBeat.Enemies
         public void ResetForSpawn(Vector3 position, Quaternion rotation)
         {
             released = false;
+            holds = 0;
             health.ResetHealth();
             if (status != null) status.ClearAll();
             agent.speed = baseSpeed;
@@ -192,6 +208,7 @@ namespace TheLastBeat.Enemies
             }
 
             AnySpawned?.Invoke(this);
+            Respawned?.Invoke();
         }
 
         /// <summary>
@@ -283,8 +300,8 @@ namespace TheLastBeat.Enemies
                 retargetTimer = retargetInterval;
             }
 
-            // Sin objetivo, o mientras lo empujan: se queda quieto para que el empuje no pelee con el NavMeshAgent.
-            if (target == null || (knockbackReceiver != null && knockbackReceiver.IsBeingPushed))
+            // Sin objetivo, retenido por un ataque del jefe, o mientras lo empujan: se queda quieto para que no pelee con el NavMeshAgent.
+            if (target == null || holds > 0 || (knockbackReceiver != null && knockbackReceiver.IsBeingPushed))
             {
                 agent.isStopped = true;
                 return;
@@ -298,7 +315,16 @@ namespace TheLastBeat.Enemies
                 repathTimer = repathInterval;
             }
 
+            if (suppressStop(target)) return;
             if (cooldownTimer <= 0f && FlatDistanceTo(target.transform.position) <= attackRange) StartAttack();
+        }
+
+        // Con los ataques propios apagados (jefe), se planta a su alcance en lugar de preparar un golpe.
+        private bool suppressStop(Health toward)
+        {
+            if (!SuppressOwnAttacks) return false;
+            if (FlatDistanceTo(toward.transform.position) <= attackRange) agent.isStopped = true;
+            return true;
         }
 
         private void StartAttack()

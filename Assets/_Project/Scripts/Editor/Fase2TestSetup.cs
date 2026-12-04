@@ -3,6 +3,7 @@ using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Companions.Brasa;
 using TheLastBeat.Companions.Gromm;
+using TheLastBeat.Enemies.Boss;
 using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
 using TheLastBeat.Player;
@@ -34,6 +35,7 @@ namespace TheLastBeat.EditorTools
         private const string SoldierPath = "Assets/_Project/Prefabs/Enemies/Soldado.prefab";
         private const string BrutePath = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
         public const string RolesFolder = "Assets/_Project/ScriptableObjects/Companions";
+        private const string LieutenantPath = "Assets/_Project/Prefabs/Enemies/Teniente.prefab";
         public const string BrasaPath = "Assets/_Project/Prefabs/Heroes/Brasa.prefab";
         public const string GrommPath = "Assets/_Project/Prefabs/Heroes/Gromm.prefab";
         private const string NavMeshFolder = "Assets/_Project/Scenes/Test_Fase2";
@@ -212,6 +214,39 @@ namespace TheLastBeat.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[{Tag}] Creado {GrommPath} con el Temblor y el Muro de roca. Kevin cambia el hijo 'Modelo' por el definitivo.");
+        }
+
+        [MenuItem("The Last Beat/Fase 2/6. Convertir el Teniente en Varkas")]
+        public static void SetupVarkas()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(LieutenantPath) == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {LieutenantPath}. Corre antes The Last Beat > Nivel v2 > 1. Construir.");
+                return;
+            }
+
+            GameObject root = PrefabUtility.LoadPrefabContents(LieutenantPath);
+            try
+            {
+                bool dirty = false;
+                if (root.GetComponent<Varkas>() == null) { root.AddComponent<Varkas>(); dirty = true; }
+                var health = root.GetComponent<Health>();
+                if (health != null && !Mathf.Approximately(health.MaxHealth, 600f))
+                {
+                    SetupUtils.SetFloat(health, "maxHealth", 600f);
+                    dirty = true;
+                }
+
+                if (dirty) PrefabUtility.SaveAsPrefabAsset(root, LieutenantPath);
+                Debug.Log($"[{Tag}] {LieutenantPath}: Varkas {(dirty ? "añadido (600 de vida)" : "ya estaba")}. El nivel lo usa sin cambios: sigue siendo el Teniente del pool.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         [MenuItem("The Last Beat/Fase 2/5. Crear prefab de Brasa provisional")]
@@ -523,6 +558,8 @@ namespace TheLastBeat.EditorTools
             var keys = new GameObject("Fase2_Teclas").AddComponent<Fase2DebugKeys>();
             SetupUtils.Set(keys, "soldierPrefab", soldierPrefab);
             SetupUtils.Set(keys, "brutePrefab", brutePrefab != null ? brutePrefab : soldierPrefab);
+            SetupVarkas();
+            SetupUtils.Set(keys, "lieutenantPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(LieutenantPath));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             // Las escenas del repo son de texto: así Git las puede comparar y mezclar.
