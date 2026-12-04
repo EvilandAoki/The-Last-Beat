@@ -77,3 +77,51 @@ componentes de comportamiento (`NavMeshAgent`, `BardCompanion`, `SongBuff`, `Hea
   lo muestra en su ranura sin tocar nada más.
 - **Efectos de partículas**: viven en `VFX/Prefabs` y se registran en `VFX/Resources/VfxLibrary.asset`. Colores: azul el
   caballero, morado la bardo. Cada sistema tiene `maxParticles`: no lo subas sin necesidad.
+
+## 6. Fase 2: personajes nuevos (animaciones, eventos y efectos)
+
+Esto es lo que la línea C entrega en #46, #47, #63 y K4. Valores y tiempos en `docs/DISENO_COMBATE.md`. Regla general: el
+nombre de cada estado y de cada parámetro es el de la tabla; si hay que cambiar uno, avisa a la línea A antes.
+
+### Parámetros del Animator
+
+| Personaje | Parámetros | Estados (clips) |
+|---|---|---|
+| Brasa | `Speed` (float), `Hit`, `Die`, `Spark`, `FireballCast`, `FireballThrow`, `CurtainCast`, `CastInterrupted` (triggers) | Idle, Run, Spark, FireballCast, FireballThrow, CurtainCast, CastInterrupted, Hit, Die |
+| Gromm | `Speed` (float), `Hit`, `Die`, `Beat`, `Quake`, `Wall` (triggers), `Kneel` (bool) | Idle, Run, Beat, Quake, Wall, Kneel, Down, Hit, Die |
+| Arquero | `Speed` (float), `Attack`, `Hit`, `Die`, `Aim`, `Rain`, `Retreat` (triggers) | Idle, Run, Aim, Shoot, Rain, Retreat, Hit, Die |
+| Bruto | `Speed` (float), `Attack`, `Hit`, `Die`, `Charge`, `Stunned` (triggers) | Idle, Run, Smash, Charge, Crash, Stunned, Hit, Die |
+| Varkas | `Speed` (float), `Hit`, `Die`, `Sweep`, `Lance`, `Silence`, `Leap`, `PhaseChange` (triggers) | Idle, Run, Sweep, Lance, LanceStuck, Silence, Leap, PhaseChange, Hit, Die |
+| Aldeanos | `Speed` (float), `Cower`, `Celebrate`, `Push` (bool/trigger) | Idle, Walk, Cower, Push, Celebrate |
+
+Los de los enemigos de horda siguen la convención del soldado (`Speed`, `Attack`, `Hit`, `Die`). Los parámetros de ataque
+de los héroes nuevos siguen la de la bardo (un disparador por ataque).
+
+### Evento `OnHit`
+
+Cada clip de ataque lleva el evento `OnHit` en el frame del golpe (o del disparo, o de la suelta del hechizo). **Sin él no
+hay daño.** El tiempo de anticipación de cada clip dura lo que dice el aviso de la tabla de diseño (Mazazo 1,2 s, Barrido 0,9 s,
+Lanzada 1 s, Salto 1,2 s, Flecha 0,8 s, casteo de la Bola de fuego 1,5 s, de la Cortina 1 s).
+
+### Anclajes para los efectos
+
+Un hijo vacío en el prefab de modelo, con estos nombres: `Anclaje_PuntaBaculo` (Brasa), `Anclaje_PunoIzq` y
+`Anclaje_PunoDer` (Gromm), `Anclaje_Arco` (arquero), `Anclaje_Maza` (bruto), `Anclaje_Alabarda` (Varkas), y `Anclaje_Cabeza`
+en todos (ahí se ponen los iconos de estado: aturdido, ralentizado, quemado y provocado).
+
+### Entradas nuevas de `VfxKind` (#63 y K4)
+
+Cada una es un prefab con `PooledEffect` registrado en `VfxLibrary.asset`. Mientras no exista el prefab, `Vfx.Play` no hace nada
+y el juego funciona igual.
+
+| Quién | Entradas |
+|---|---|
+| Brasa (naranja) | `SparkTrail`, `SparkImpact`, `FireballMark`, `FireballFlight`, `FireballExplosion`, `FireCurtain` (línea de 8 m), `Burning` (llama pequeña sobre el enemigo) |
+| Gromm (ocre) | `BeatWave`, `QuakeRing`, `QuakeCracks`, `RockWallRise`, `RockWallCrumble`, `TauntMark` |
+| Estados | `StunStars`, `SlowFrost`, `Silenced` (Lira) |
+| Arquero, bruto, Varkas (K4) | `ArrowTrail`, `ArrowImpact`, `ArrowRain`, `SmashImpact`, `ChargeDust`, `ChargeCrash`, `SweepTrail`, `LanceTrail`, `SilenceWave`, `LeapImpact`, `PhaseChange`, `EnemyDeath` |
+
+Los efectos de estado se enganchan a `StatusEffects.Started(StatusKind)` y `Ended(StatusKind)` del enemigo o del héroe, sin tocar
+código de combate. Hoy hay un indicador provisional (`StatusEffectDebugView`: una esfera de color) que se quita o apaga cuando
+llegue el definitivo.
+
