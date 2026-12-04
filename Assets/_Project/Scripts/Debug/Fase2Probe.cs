@@ -1,0 +1,198 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Text;
+using TheLastBeat.Combat;
+using TheLastBeat.Companions;
+using TheLastBeat.Enemies;
+using TheLastBeat.Player;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace TheLastBeat.DebugTools
+{
+    /// <summary>
+    /// Prueba automática de las mecánicas de la fase 2 en Play, para correr en batchmode sobre Test_Fase2
+    /// (menú de editor: Fase2TestSetup / comando en el README de la tarea). Escribe el resultado en
+    /// Logs/fase2_probe.txt y cierra Unity con código 0 si todo pasó. Solo existe en el editor.
+    /// </summary>
+    public class Fase2Probe : MonoBehaviour
+    {
+        public const string ReportPath = "Logs/fase2_probe.txt";
+        private readonly StringBuilder report = new StringBuilder();
+        private int failures;
+
+        private IEnumerator Start()
+        {
+            yield return new WaitForSeconds(1f); // deja que NavMesh y agentes se asienten
+            Fase2DebugKeysAccess.Prepare();
+            yield return Control();
+            yield return Status();
+            report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
+            System.IO.File.WriteAllText(ReportPath, report.ToString());
+            EditorApplication.Exit(failures == 0 ? 0 : 1);
+        }
+
+        private void Check(bool ok, string what)
+        {
+            report.AppendLine((ok ? "OK    " : "FALLA ") + what);
+            if (!ok) failures++;
+        }
+
+        private EnemySoldier Spawn(Vector3 at)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Soldado.prefab");
+            GameObject go = Instantiate(prefab, at, Quaternion.identity);
+            EnemySoldier s = go.GetComponent<EnemySoldier>();
+            s.ResetForSpawn(at, Quaternion.identity);
+            return s;
+        }
+
+        // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.
+        private IEnumerator Control()
+        {
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Vector3 start = knight.transform.position;
+            Vector3 camStart = Camera.main.transform.position;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+            yield return new WaitForSeconds(1.2f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return new WaitForSeconds(0.8f);
+            Vector3 moved = knight.transform.position - start;
+            Check(moved.magnitude > 2f, $"el caballero se mueve con W ({moved.magnitude:0.0} m)");
+            Check((Camera.main.transform.position - camStart).magnitude > 1.5f, "la cámara sigue al caballero");
+            Check(Camera.main.GetComponent<Unity.Cinemachine.CinemachineBrain>() != null, "la cámara tiene CinemachineBrain");
+            Check(FindFirstObjectByType<TheLastBeat.UI.GameHud>() != null, "hay HUD");
+            Capture("Logs/fase2_game.png");
+            InputSystem.RemoveDevice(keyboard);
+        }
+
+        private static void Capture(string path)
+        {
+            Camera cam = Camera.main;
+            var rt = new RenderTexture(1280, 720, 24);
+            cam.targetTexture = rt;
+            cam.Render();
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            tex.Apply();
+            cam.targetTexture = null;
+            RenderTexture.active = null;
+            System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.Destroy(rt);
+            Object.Destroy(tex);
+        }
+
+        private IEnumerator Status()
+        {
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            Check(knight != null && bard != null, "hay caballero y bardo");
+
+            // --- Aturdir
+            EnemySoldier a = Spawn(new Vector3(8f, 0f, 8f));
+            StatusEffects sa = a.GetComponent<StatusEffects>();
+            Check(sa != null, "el soldado tiene StatusEffects (prefab)");
+            int started = 0, ended = 0;
+            sa.Started += k => { if (k == StatusKind.Stun) started++; };
+            sa.Ended += k => { if (k == StatusKind.Stun) ended++; };
+            yield return null;
+            a.Stun(1.5f);
+            Check(a.State == EnemySoldier.SoldierState.Stunned, "Stun deja al soldado aturdido");
+            Vector3 before = a.transform.position;
+            yield return new WaitForSeconds(1f);
+            Check((a.transform.position - before).sqrMagnitude < 0.01f, "aturdido no se mueve");
+            yield return new WaitForSeconds(1f);
+            Check(a.State != EnemySoldier.SoldierState.Stunned, "sale del aturdimiento al acabar el tiempo");
+            Check(started == 1 && ended == 1, $"eventos Started/Ended del aturdimiento (started={started}, ended={ended})");
+
+            // --- Tope de duración
+            sa.Stun(100f);
+            Check(sa.Remaining(StatusKind.Stun) <= 4.01f, $"el aturdimiento tiene tope ({sa.Remaining(StatusKind.Stun):0.0} s)");
+            sa.Stun(0.5f);
+            Check(sa.Remaining(StatusKind.Stun) > 3f, "una duración más corta no acorta el aturdimiento");
+            sa.Clear(StatusKind.Stun);
+            Check(!sa.IsStunned, "Clear quita el aturdimiento");
+
+            // --- Ralentizar
+            NavMeshAgent agent = a.GetComponent<NavMeshAgent>();
+            float baseSpeed = agent.speed;
+            sa.Slow(0.5f, 2f);
+            yield return null;
+            Check(Mathf.Abs(agent.speed - baseSpeed * 0.5f) < 0.05f, $"ralentizar 50 %: {agent.speed:0.00} de {baseSpeed:0.00}");
+            sa.Slow(0.2f, 2f);
+            Check(Mathf.Abs(sa.SpeedMultiplier - 0.5f) < 0.01f, "manda la ralentización más fuerte");
+            sa.Clear(StatusKind.Slow);
+            yield return null;
+            Check(Mathf.Abs(agent.speed - baseSpeed) < 0.05f, "la velocidad vuelve a la normal");
+
+            // --- Quemar
+            EnemySoldier b = Spawn(new Vector3(-8f, 0f, 8f));
+            StatusEffects sb = b.GetComponent<StatusEffects>();
+            b.Stun(10f);
+            float hp = b.Health.CurrentHealth;
+            sb.Burn(8f, 3f, null, Team.Heroes);
+            yield return new WaitForSeconds(3.3f);
+            float lost = hp - b.Health.CurrentHealth;
+            Check(Mathf.Abs(lost - 24f) < 5f, $"quemadura: 8 por segundo durante 3 s = {lost:0.0} de 24");
+            Check(!sb.IsBurning, "la quemadura termina sola");
+
+            // --- La quemadura no corta la canción de Lira
+            SongBuff song = bard.GetComponent<SongBuff>();
+            bool cut = false;
+            if (song != null) song.OnInterrupted += _ => cut = true;
+            StatusEffects sbard = bard.GetComponent<StatusEffects>();
+            Check(sbard != null, "la bardo tiene StatusEffects (prefab)");
+            float bardHp = bard.Health.CurrentHealth;
+            sbard.Burn(8f, 2f, null, Team.Demons);
+            yield return new WaitForSeconds(2.3f);
+            Check(bard.Health.CurrentHealth < bardHp, "la quemadura le baja vida a Lira");
+            Check(!cut, "la quemadura no corta la canción");
+
+            // --- Provocar
+            EnemySoldier c = Spawn(knight.transform.position + new Vector3(0f, 0f, 3f)); // el caballero está más cerca
+            StatusEffects sc = c.GetComponent<StatusEffects>();
+            c.Health.SetMaxHealth(100000f, true);
+            sc.Taunt(bard.Health, 2f);
+            yield return new WaitForSeconds(0.8f);
+            Check(c.Target == bard.Health, "provocado va por Lira aunque el caballero esté más cerca");
+            yield return new WaitForSeconds(2f);
+            Check(!sc.IsTaunted, "la provocación termina sola");
+
+            // --- Héroes aturdidos
+            StatusEffects sk = knight.GetComponent<StatusEffects>();
+            Check(sk != null, "el caballero tiene StatusEffects (prefab)");
+            sk.Stun(1f);
+            Check(!knight.CanMove && knight.IsStunned, "el caballero aturdido no puede moverse");
+            yield return new WaitForSeconds(1.2f);
+            Check(knight.CanMove, "el caballero se recupera");
+            sbard.Stun(1f);
+            Check(bard.IsStunned, "Lira aturdida");
+            yield return new WaitForSeconds(1.2f);
+            Check(!bard.IsStunned, "Lira se recupera");
+
+            // --- Muerte y pool limpian los estados
+            EnemySoldier d = Spawn(new Vector3(0f, 0f, -10f));
+            StatusEffects sd = d.GetComponent<StatusEffects>();
+            sd.Burn(1f, 3f);
+            sd.Slow(0.3f, 3f);
+            d.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Heroes, d.transform.position, Vector3.zero));
+            Check(!sd.IsBurning && !sd.IsSlowed, "al morir se limpian los estados");
+        }
+    }
+
+    /// <summary>Puente para dejar a los héroes sin aliados raros antes de la prueba.</summary>
+    internal static class Fase2DebugKeysAccess
+    {
+        public static void Prepare()
+        {
+            foreach (var d in Object.FindObjectsByType<Fase2DebugKeys>(FindObjectsSortMode.None)) d.enabled = false;
+        }
+    }
+}
+#endif

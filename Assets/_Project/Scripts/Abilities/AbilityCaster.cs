@@ -174,6 +174,7 @@ namespace TheLastBeat.Abilities
         public bool TryCast(int slot)
         {
             if (!IsReady(slot) || IsCasting) return false;
+            if (controller != null && controller.IsStunned) return false; // aturdido: no lanza habilidades
             if (combat != null && combat.IsAttacking) return false;
 
             Slot s = slots[slot];

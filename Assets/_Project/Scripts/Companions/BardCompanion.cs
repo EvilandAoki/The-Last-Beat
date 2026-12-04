@@ -66,6 +66,8 @@ namespace TheLastBeat.Companions
         private NavMeshAgent agent;
         private Health health;
         private int moveLocks;
+        private StatusEffects status;
+        private bool stunHeld;
         private Vector3 aimPoint;
         private float aimTimer;
         private readonly Collider[] overlaps = new Collider[16];
@@ -76,6 +78,11 @@ namespace TheLastBeat.Companions
         public Health Health => health;
         public bool IsDead => State == CompanionState.Dead;
         public bool IsMoveLocked => moveLocks > 0;
+
+        /// <summary>true mientras está aturdida (StatusEffects): no se mueve ni usa habilidades.</summary>
+        public bool IsStunned => status != null && status.IsStunned;
+
+        private float Slow => status != null ? status.SpeedMultiplier : 1f;
 
         /// <summary>Radio en el que considera que un enemigo es peligro y huye. La IA de combate usa el mismo.</summary>
         public float DangerRadius => dangerRadius;
@@ -125,6 +132,7 @@ namespace TheLastBeat.Companions
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
+            status = GetComponent<StatusEffects>();
             if (enemyMask.value == 0) enemyMask = GameLayers.EnemyMask;
             agent.stoppingDistance = 0.1f;
             agent.speed = followSpeed;
@@ -154,6 +162,24 @@ namespace TheLastBeat.Companions
             }
 
             UpdateAim(Time.deltaTime);
+            if (IsStunned)
+            {
+                if (!stunHeld)
+                {
+                    stunHeld = true;
+                    agent.ResetPath();
+                    agent.isStopped = true;
+                    agent.velocity = Vector3.zero;
+                }
+                return;
+            }
+            if (stunHeld)
+            {
+                stunHeld = false;
+                if (moveLocks == 0) agent.isStopped = false;
+                nextRepath = 0f;
+            }
+
             if (moveLocks > 0) return; // clavada por una habilidad
 
             // Estado: huir con histéresis (entra en dangerRadius, sale en safeRadius).
@@ -188,7 +214,7 @@ namespace TheLastBeat.Companions
 
             // Va al punto del anillo que tiene más cerca, sin importar hacia dónde mire el caballero.
             Vector3 destination = leader.position + fromLeader.normalized * followDistance;
-            agent.speed = followSpeed;
+            agent.speed = followSpeed * Slow;
             agent.isStopped = false;
             MoveTo(destination);
         }
@@ -200,7 +226,7 @@ namespace TheLastBeat.Companions
             Vector3 toLeader = Flat(leader.position - transform.position);
             Vector3 direction = (away.normalized + toLeader.normalized * leaderBias).normalized;
 
-            agent.speed = fleeSpeed;
+            agent.speed = fleeSpeed * Slow;
             agent.isStopped = false;
             if (!MoveTo(Leashed(transform.position + direction * fleeDistance)))
                 MoveTo(Leashed(transform.position + direction * fleeDistance * 0.5f));
@@ -260,6 +286,8 @@ namespace TheLastBeat.Companions
         {
             moveLocks = 0;
             aimTimer = 0f;
+            stunHeld = false;
+            if (status != null) status.ClearAll();
             if (agent.enabled) agent.updateRotation = true;
         }
 

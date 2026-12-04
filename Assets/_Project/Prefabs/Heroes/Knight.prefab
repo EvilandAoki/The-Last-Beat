@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 7795488136700798749}
   - component: {fileID: 6857095057031534736}
   - component: {fileID: 4317925580199160722}
+  - component: {fileID: 7022606654728918798}
   m_Layer: 6
   m_Name: Knight
   m_TagString: Untagged
@@ -313,6 +314,24 @@ MonoBehaviour:
   chargeDust: {fileID: 5457024756660588996}
   chargeStreak: {fileID: 4231743390678886481}
   buffRing: {fileID: 4355943905016802396}
+--- !u!114 &7022606654728918798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1138230949336321400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 155d8ce26ff4aa69a9d4cbf5117fcc50, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Combat.StatusEffects
+  maxStun: 4
+  maxSlow: 6
+  maxBurn: 6
+  maxTaunt: 5
+  minSpeedFactor: 0.2
+  burnTickInterval: 0.5
 --- !u!1 &2670568548348616413
 GameObject:
   m_ObjectHideFlags: 0

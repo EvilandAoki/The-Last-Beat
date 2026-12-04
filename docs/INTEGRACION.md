@@ -90,3 +90,37 @@ El Knight ignora la capa `Ally` al moverse (`CharacterController.excludeLayers`)
 
 > Aviso: la matriz de colisiones física (`Project Settings > Physics`) está con todas las capas activadas entre sí;
 > el commit de la tarea 3 no la cambió. Si con muchos enemigos se empujan entre ellos, desactiva allí `Enemy` con `Enemy`.
+
+## 7. Fase 2: acuerdos entre las líneas A y B
+
+### Efectos de estado (`StatusEffects`, tarea #50)
+
+Componente junto al `Health`. Todo enemigo nuevo que pueda ser aturdido, ralentizado, quemado o provocado debe llevarlo y
+respetarlo (el prefab del soldado ya lo tiene; Bruto y Teniente lo heredan):
+
+- Aturdido (`IsStunned`): no se mueve, no ataca ni lanza nada. `EnemySoldier.Stun(s)` ya delega en él.
+- Ralentizado (`SpeedMultiplier`): multiplica la velocidad del `NavMeshAgent` (el soldado lo hace solo).
+- Quemado: `StatusEffects.Burn(dps, segundos, fuente, equipoDeLaFuente)`. Daña con `Interrupts=false` y `Quiet=true`.
+- Provocado (`TauntTarget`): si no es null, es el objetivo obligado. El soldado ya lo respeta en `UpdateChase`.
+- Eventos `Started(StatusKind)` y `Ended(StatusKind)` para efectos y sonido.
+
+Un enemigo propio de la línea B (arquero, bruto) solo tiene que: leer `IsStunned` antes de moverse o atacar, multiplicar su
+velocidad por `SpeedMultiplier` y usar `TauntTarget` si no es null. Sin el componente se comporta como antes.
+
+### Aviso de ataque (A1)
+
+La línea A (Varkas, Brasa) llama a los avisos con esta forma. Mientras A1 no esté, se usan formas rojas planas internas:
+
+- `Telegraph.Circle(posición, radio, segundos)`, `Line(origen, dirección, largo, ancho, segundos)`,
+  `Cone(origen, dirección, radio, ángulo, segundos)` y `Ring(centro, radioFinal, segundos)`.
+- Quien dibuja el aviso es la línea B; el tiempo de aviso y el daño los pone quien programa el ataque.
+
+### Caída de héroes y compañeros
+
+Aldren o Lira caen = derrota (`LevelFlow`). Brasa y Gromm caen = `Fell`, fuera de combate, sin derrota.
+
+### Escena de pruebas de la línea A
+
+Las mecánicas nuevas se prueban en `Scenes/Test_Fase2.unity` (menú *The Last Beat > Fase 2 > 2. Construir Test_Fase2*), no en
+`Nivel1_v2`, que es de la línea B. Brasa y Gromm entran a `Nivel1_v2` en un PR aparte, acordado con la línea B.
+
