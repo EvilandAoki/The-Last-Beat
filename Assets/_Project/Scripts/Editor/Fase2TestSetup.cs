@@ -29,6 +29,7 @@ namespace TheLastBeat.EditorTools
         private const string HudPath = "Assets/_Project/Prefabs/UI/Hud.prefab";
         private const string SoldierPath = "Assets/_Project/Prefabs/Enemies/Soldado.prefab";
         private const string BrutePath = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
+        private const string NavMeshFolder = "Assets/_Project/Scenes/Test_Fase2";
         private const string GroundMaterialPath = "Assets/_Project/Scenes/Test_Fase2_Suelo.mat";
 
         // ---------------------------------------------------------------- 1. Prefabs
@@ -117,6 +118,10 @@ namespace TheLastBeat.EditorTools
             surface.ignoreNavMeshAgent = true;
             surface.ignoreNavMeshObstacle = true;
             surface.BuildNavMesh();
+            // El NavMesh va como asset aparte: dentro de la escena la dejaba en formato binario.
+            SetupUtils.EnsureFolder(NavMeshFolder);
+            AssetDatabase.DeleteAsset(NavMeshFolder + "/NavMesh.asset");
+            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshFolder + "/NavMesh.asset");
 
             // Héroes y HUD
             var knight = (GameObject)PrefabUtility.InstantiatePrefab(knightPrefab, scene);
@@ -152,6 +157,8 @@ namespace TheLastBeat.EditorTools
             SetupUtils.Set(keys, "brutePrefab", brutePrefab != null ? brutePrefab : soldierPrefab);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+            // Las escenas del repo son de texto: así Git las puede comparar y mezclar.
+            AssetDatabase.ForceReserializeAssets(new[] { ScenePath }, ForceReserializeAssetsOptions.ReserializeAssets);
             AssetDatabase.SaveAssets();
             Debug.Log($"[{Tag}] Listo: {ScenePath}. Ábrela, dale Play y usa las teclas F1 a F10 (se ven abajo en pantalla).");
         }

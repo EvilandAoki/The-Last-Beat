@@ -8,6 +8,9 @@ using TheLastBeat.Player;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace TheLastBeat.DebugTools
 {
@@ -26,6 +29,7 @@ namespace TheLastBeat.DebugTools
         {
             yield return new WaitForSeconds(1f); // deja que NavMesh y agentes se asienten
             Fase2DebugKeysAccess.Prepare();
+            yield return Control();
             yield return Status();
             report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
             System.IO.File.WriteAllText(ReportPath, report.ToString());
@@ -45,6 +49,43 @@ namespace TheLastBeat.DebugTools
             EnemySoldier s = go.GetComponent<EnemySoldier>();
             s.ResetForSpawn(at, Quaternion.identity);
             return s;
+        }
+
+        // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.
+        private IEnumerator Control()
+        {
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Vector3 start = knight.transform.position;
+            Vector3 camStart = Camera.main.transform.position;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+            yield return new WaitForSeconds(1.2f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return new WaitForSeconds(0.8f);
+            Vector3 moved = knight.transform.position - start;
+            Check(moved.magnitude > 2f, $"el caballero se mueve con W ({moved.magnitude:0.0} m)");
+            Check((Camera.main.transform.position - camStart).magnitude > 1.5f, "la cámara sigue al caballero");
+            Check(Camera.main.GetComponent<Unity.Cinemachine.CinemachineBrain>() != null, "la cámara tiene CinemachineBrain");
+            Check(FindFirstObjectByType<TheLastBeat.UI.GameHud>() != null, "hay HUD");
+            Capture("Logs/fase2_game.png");
+            InputSystem.RemoveDevice(keyboard);
+        }
+
+        private static void Capture(string path)
+        {
+            Camera cam = Camera.main;
+            var rt = new RenderTexture(1280, 720, 24);
+            cam.targetTexture = rt;
+            cam.Render();
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            tex.Apply();
+            cam.targetTexture = null;
+            RenderTexture.active = null;
+            System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.Destroy(rt);
+            Object.Destroy(tex);
         }
 
         private IEnumerator Status()
