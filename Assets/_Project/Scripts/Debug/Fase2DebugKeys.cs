@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Enemies;
 using TheLastBeat.Player;
 using UnityEngine;
@@ -56,16 +57,36 @@ namespace TheLastBeat.DebugTools
             if (k[Key.F8].wasPressedThisFrame && bard != null) Status(bard).Stun(stunSeconds);
             if (k[Key.F9].wasPressedThisFrame && bard != null) Status(bard).Burn(burnDps, burnSeconds, null, Team.Demons);
             if (k[Key.F10].wasPressedThisFrame) KillAll();
+            if (k[Key.F11].wasPressedThisFrame) CastTestAbility();
         }
 
         private void OnGUI()
         {
             const string help =
                 "F1 soldados  F2 brutos  F3 aturdir  F4 ralentizar  F5 quemar  F6 provocar hacia Lira\n" +
-                "F7 aturdir al caballero  F8 aturdir a Lira  F9 quemar a Lira (no debe cortar la canción)  F10 borrar enemigos";
-            GUI.Label(new Rect(10, Screen.height - 44, 1100, 44), help);
+                "F7 aturdir al caballero  F8 aturdir a Lira  F9 quemar a Lira (no debe cortar la canción)  F10 borrar enemigos\n" +
+                "F11 el Aprendiz castea el golpe de prueba sobre el enemigo más cercano (un golpe lo cancela)";
+            GUI.Label(new Rect(10, Screen.height - 62, 1100, 62), help);
         }
 #endif
+
+        private void CastTestAbility()
+        {
+            foreach (CompanionAbilityCaster caster in FindObjectsByType<CompanionAbilityCaster>(FindObjectsSortMode.None))
+            {
+                if (caster.SlotCount == 0) continue;
+                Vector3 aim = caster.transform.position + caster.transform.forward * 5f;
+                float best = float.MaxValue;
+                foreach (EnemySoldier e in FindObjectsByType<EnemySoldier>(FindObjectsSortMode.None))
+                {
+                    if (e.IsDead) continue;
+                    float d = (e.transform.position - caster.transform.position).sqrMagnitude;
+                    if (d < best) { best = d; aim = e.transform.position; }
+                }
+
+                caster.TryUse(0, aim);
+            }
+        }
 
         private static StatusEffects Status(Component c)
         {

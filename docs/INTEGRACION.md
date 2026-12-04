@@ -159,3 +159,47 @@ Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las 
 `Bruto.prefab` y `Teniente.prefab` son variantes de `Soldado.prefab`: cambia el hijo del modelo en la variante. Los
 parámetros de Animator son los de la sección 6 de `ARTE_Y_AUDIO.md`.
 
+## 9. Base de IA de compañeros (tarea #51)
+
+Para Gromm, Brasa y, más adelante, Lira (#52). Todo está en `Scripts/Companions`.
+
+### Cómo se monta un compañero
+Un objeto con `NavMeshAgent`, `Health`, `StatusEffects` y `CompanionBrain` (más el caster si tiene habilidades). El
+comportamiento sale de un `CompanionRole` (ScriptableObject en `ScriptableObjects/Companions/`):
+
+| Rol | Asset | Qué hace |
+|---|---|---|
+| Apoyo (Lira) | `Rol_Apoyo` | Se queda atrás y huye. Perderlo es derrota |
+| Daño a distancia (Brasa) | `Rol_Distancia` | Se queda a distancia y se aleja si alguien se acerca |
+| Tanque (Gromm) | `Rol_Tanque` | No huye: sale a pelear con el enemigo más cercano a él o al caballero |
+
+Todo se ajusta en el asset (puesto, radios, velocidades, correa, si los enemigos lo atacan, si caerlo es derrota). Los
+assets no se pisan al regenerar la escena de pruebas.
+
+### Qué hace el cerebro
+- **Puesto sin estorbar:** a `Follow Distance` del caballero, a un lado de su espalda (`Slot Angle`), nunca por delante.
+  Se aparta de los demás compañeros y de Lira (`Separation`).
+- **Peligro:** huye con histéresis (entra en `Danger Radius`, sale en `Safe Radius`).
+- **Atascos:** se recoloca; si el caballero se aleja mucho, se teletransporta junto a él.
+- **Efectos de estado:** aturdido no se mueve, ralentizado va más lento (`StatusEffects`).
+- **Caída:** `Fell` avisa y queda fuera de combate; `Defeated` solo si el rol lo marca. Los enemigos dejan de atacarlo.
+- **Depuración:** selecciona al compañero en Play para ver sus Gizmos (puesto, radios, objetivo y estado).
+
+### Lo que el cerebro le ofrece a las habilidades
+`Enemies`, `NearestEnemy(radio)`, `CountEnemiesNear(punto, radio)`, `BestCluster(alcance, radioGrupo)` (el centro del grupo
+más grande, para la Bola de fuego), `AnyoneWindingUpAgainst(héroe)` (reaccionar a un golpe preparado) y
+`AddMoveLock`/`RemoveMoveLock`. No reserva memoria durante el combate.
+
+### Habilidades
+Subclasa `CompanionAbility` y `CompanionAbilityData` (ver `Debug/DebugAreaAbility.cs` como ejemplo mínimo). El
+`CompanionAbilityCaster` lleva la recarga, el casteo, la quietud y el "una a la vez":
+- Un golpe que interrumpe (`DamageInfo.Interrupts`), un aturdimiento o la caída **cancelan el casteo** y dejan una recarga corta.
+- Eventos para animación, efectos y HUD: `CastStarted`, `Released`, `Cancelled`, `CooldownStarted`, `CooldownFinished`.
+- `CastSpeedMultiplier` y `AreaMultiplier` los pide quien los necesite (la canción de Lira, en #54).
+- Animación opcional: el trigger de `animTrigger` al empezar y `CastInterrupted` al cortarse, solo si el controller los tiene.
+
+### Probarlo
+`Test_Fase2` trae un compañero de distancia (**Aprendiz**, con un golpe de prueba) y un tanque (**Roca**): se ponen junto al
+caballero, el Aprendiz huye de quien se le acerca, la Roca sale a pelear, y **F11** hace que el Aprendiz castee sobre el
+enemigo más cercano (un golpe que interrumpe lo cancela).
+

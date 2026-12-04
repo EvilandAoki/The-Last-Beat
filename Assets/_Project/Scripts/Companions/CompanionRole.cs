@@ -1,0 +1,81 @@
+using UnityEngine;
+
+namespace TheLastBeat.Companions
+{
+    /// <summary>
+    /// Cómo se comporta un compañero de la IA (tarea 51): dónde se coloca respecto al caballero, de qué huye y a quién va a
+    /// buscar. Es un ScriptableObject: cada rol (apoyo, daño a distancia y tanque) es un asset en ScriptableObjects/Companions
+    /// y se afina sin tocar código. Crear uno nuevo: Create > The Last Beat > Rol de compañero.
+    /// </summary>
+    [CreateAssetMenu(menuName = "The Last Beat/Rol de compañero", fileName = "Rol")]
+    public class CompanionRole : ScriptableObject
+    {
+        public enum Behavior
+        {
+            /// <summary>Se queda atrás y huye de los enemigos (Lira).</summary>
+            Support,
+            /// <summary>Se queda a distancia y se aleja si alguien se le acerca (Brasa).</summary>
+            Ranged,
+            /// <summary>Sale al encuentro de los enemigos que amenazan al grupo (Gromm).</summary>
+            Tank
+        }
+
+        [Header("Presentación")]
+        public string displayName = "Compañero";
+        public Behavior behavior = Behavior.Support;
+
+        [Header("Puesto junto al caballero")]
+        [Tooltip("Distancia a la que se queda del caballero.")]
+        [Min(0.5f)] public float followDistance = 4f;
+        [Tooltip("Margen sobre el puesto antes de volver a moverse (evita que se agite).")]
+        [Min(0f)] public float tolerance = 1f;
+        [Tooltip("Si el caballero se acerca más que esto, se aparta para no estorbarle.")]
+        [Min(0.1f)] public float minDistance = 2f;
+        [Tooltip("Lado en que se coloca respecto a la espalda del caballero (grados, 0 = justo detrás; positivo = a la derecha).")]
+        [Range(-150f, 150f)] public float slotAngle = 35f;
+        [Min(0.1f)] public float followSpeed = 5f;
+        [Tooltip("Cada cuántos segundos decide qué hacer.")]
+        [Min(0.05f)] public float decisionInterval = 0.2f;
+
+        [Header("Convivencia")]
+        [Tooltip("Distancia mínima que respeta con otros compañeros y con la bardo, para no amontonarse.")]
+        [Min(0f)] public float separation = 2.5f;
+
+        [Header("Peligro")]
+        [Tooltip("Si es verdadero, huye de los enemigos que entran en Danger Radius.")]
+        public bool flees = true;
+        [Min(0.5f)] public float dangerRadius = 5f;
+        [Tooltip("Deja de huir cuando no hay enemigos dentro de este radio (mayor que Danger Radius).")]
+        [Min(0.5f)] public float safeRadius = 7.5f;
+        [Min(1f)] public float fleeDistance = 6f;
+        [Min(0.1f)] public float fleeSpeed = 6f;
+        [Tooltip("Cuánto prefiere huir hacia el caballero (0 = directo lejos del enemigo).")]
+        [Range(0f, 2f)] public float leaderBias = 0.5f;
+        [Tooltip("Lo más lejos del caballero que puede huir o salir a pelear.")]
+        [Min(1f)] public float leashRadius = 9f;
+
+        [Header("Combate")]
+        [Tooltip("Tanque: radio en el que sale a buscar enemigos, alrededor suyo y de quienes protege.")]
+        [Min(1f)] public float engageRadius = 7f;
+        [Tooltip("Tanque: distancia a la que se detiene del enemigo.")]
+        [Min(0.5f)] public float engageStopDistance = 1.8f;
+        [Tooltip("A distancia: radio en el que busca enemigos para atacar.")]
+        [Min(1f)] public float attackRange = 10f;
+
+        [Header("Atascos")]
+        [Min(0.5f)] public float stuckTime = 1.5f;
+        [Tooltip("Si el caballero está más lejos que esto, se teletransporta junto a él.")]
+        [Min(5f)] public float teleportDistance = 25f;
+
+        [Header("Objetivo de los enemigos")]
+        [Tooltip("Si es verdadero, los enemigos la atacan (se registra en HeroTargets). Lira y el caballero ya lo son.")]
+        public bool attackable = true;
+        [Tooltip("Si es verdadero, que caiga es una derrota del nivel. Si no, queda fuera de combate y el nivel sigue.")]
+        public bool lossIsDefeat;
+
+        private void OnValidate()
+        {
+            if (safeRadius < dangerRadius) safeRadius = dangerRadius + 1f;
+        }
+    }
+}
