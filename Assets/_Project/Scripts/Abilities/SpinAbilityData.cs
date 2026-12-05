@@ -37,9 +37,11 @@ namespace TheLastBeat.Abilities
         [Tooltip("Segundos que el héroe queda quieto tras la explosión.")]
         [Min(0f)] public float recovery = 0.4f;
         [Tooltip("Estado del Animator que se reproduce en la explosión (el golpe vertical).")]
-        public string explosionState = "Heavy1";
+        public string explosionState = "SpinFinish";
         [Tooltip("Punto del clip de la explosión (0-1) en el que entra, para llegar directo al golpe.")]
-        [Range(0f, 1f)] public float explosionStateOffset = 0.4f;
+        [Range(0f, 1f)] public float explosionStateOffset = 0f;
+        [Tooltip("Efectos genéricos del pool (anillo y explosión). Apágalo si el personaje lleva los suyos en el modelo, como el caballero.")]
+        public bool pooledEffects = true;
 
         public override IEnumerator Cast(AbilityContext context)
         {
@@ -50,7 +52,7 @@ namespace TheLastBeat.Abilities
 
             // Giro: el modelo da vueltas y el héroe puede desplazarse despacio. Un anillo de luz gira con él.
             context.SetMovementSpeed(moveSpeedWhileSpinning);
-            PooledEffect spinFx = Vfx.Follow(VfxKind.Spin, context.Transform, Vector3.up, context.Radius);
+            PooledEffect spinFx = pooledEffects ? Vfx.Follow(VfxKind.Spin, context.Transform, Vector3.up, context.Radius) : null;
             context.RegisterCleanup(() => Vfx.Stop(ref spinFx));
             float elapsed = 0f;
             float nextTick = 0f;
@@ -80,7 +82,7 @@ namespace TheLastBeat.Abilities
             Vector3 center = Center(context);
             caster.HitArea(center, context.Radius * explosionRadiusMultiplier,
                 context.Damage * explosionDamageMultiplier, explosionKnockback, true, ImpactKind.Explosion);
-            Vfx.Play(VfxKind.Explosion, context.Transform.position + Vector3.up * 0.05f, context.Radius * explosionRadiusMultiplier);
+            if (pooledEffects) Vfx.Play(VfxKind.Explosion, context.Transform.position + Vector3.up * 0.05f, context.Radius * explosionRadiusMultiplier);
 
             if (recovery > 0f) yield return new WaitForSeconds(recovery);
         }
