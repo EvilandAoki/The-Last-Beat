@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Core;
 using TheLastBeat.DebugTools;
 using TheLastBeat.Enemies;
@@ -250,7 +251,8 @@ namespace TheLastBeat.EditorTools
             Barricade[] barricades = BuildBarricades(gen);
             Transform points = BuildPoints(gen, out Transform bardPoint, out Transform tankFinal, out Transform[] audience, out Transform[] entrances, out CinemachineCamera finalCamera);
             VillagerPlaceholder[] villagers = BuildVillagers(gen, audience);
-            TankPlaceholder tank = BuildTank(gen);
+            GrommCompanion tank = BuildTank(gen);
+            BuildBrasa(gen);
             EnemyPool brutePool = BuildVariantPool(gen, "Bruto", 2);
             EnemyPool lieutenantPool = BuildVariantPool(gen, "Teniente", 1);
             ArenaEncounter[] arenas = BuildArenas(gen, soldierPool, brutePool, lieutenantPool, barricades);
@@ -262,7 +264,7 @@ namespace TheLastBeat.EditorTools
             SetupUtils.Set(director, "flow", flow);
             SetupUtils.Set(director, "knight", knight);
             SetupUtils.Set(director, "bard", bard);
-            SetupUtils.Set(director, "tank", tank);
+            SetupUtils.Set(director, "gromm", tank);
             SetupUtils.Set(director, "arenaMercado", arenas[0]);
             SetupUtils.Set(director, "arenaPatio", arenas[1]);
             SetupUtils.Set(director, "arenaRescate", arenas[2]);
@@ -1003,62 +1005,43 @@ namespace TheLastBeat.EditorTools
             return list;
         }
 
-        private static TankPlaceholder BuildTank(Transform gen)
+        private const string GrommPrefabPath = "Assets/_Project/Prefabs/Heroes/Gromm.prefab";
+        private const string BrasaPrefabPath = "Assets/_Project/Prefabs/Heroes/Brasa.prefab";
+        private static readonly Vector3 InicioBrasa = new Vector3(2.5f, 0f, -80f);
+
+        /// <summary>
+        /// El demonio tanque del rescate: el prefab de Gromm (Prefabs/Heroes/Gromm.prefab) en su punto, mirando al pueblo. El director lo deja
+        /// defendiendo su sitio hasta el rescate. La línea C cambia el modelo editando el hijo "Modelo" del prefab.
+        /// </summary>
+        internal static GrommCompanion BuildTank(Transform gen)
         {
-            var root = new GameObject("DemonioTanque");
-            root.transform.SetParent(gen, false);
-            root.transform.SetPositionAndRotation(PuntoTanque, Quaternion.LookRotation(new Vector3(0f, 0f, 68f) - PuntoTanque));
-            root.transform.localScale = Vector3.one * 1.6f;
-            root.layer = GameLayers.Ally;
-
-            var tmp = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Mesh capsule = tmp.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(tmp);
-
-            var body = new GameObject("Modelo");
-            body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0f, 1f, 0f);
-            body.layer = GameLayers.Ally;
-            body.AddComponent<MeshFilter>().sharedMesh = capsule;
-            body.AddComponent<MeshRenderer>().sharedMaterial = ColorMat("Mat_Kit_PiedraTanque", new Color(0.54f, 0.54f, 0.51f));
-
-            // Un cuerno entero y uno roto.
-            Material horn = ColorMat("Mat_Kit_Cuerno", new Color(0.85f, 0.8f, 0.7f));
-            var hornFull = new GameObject("Cuerno_D");
-            hornFull.transform.SetParent(root.transform, false);
-            hornFull.transform.localPosition = new Vector3(0.22f, 1.95f, 0.05f);
-            hornFull.transform.localRotation = Quaternion.Euler(0f, 0f, -20f);
-            hornFull.AddComponent<MeshFilter>().sharedMesh = Nivel1Meshes.Cone(0.1f, 0.32f, 8);
-            hornFull.AddComponent<MeshRenderer>().sharedMaterial = horn;
-            var hornBroken = new GameObject("Cuerno_I_Roto");
-            hornBroken.transform.SetParent(root.transform, false);
-            hornBroken.transform.localPosition = new Vector3(-0.22f, 1.95f, 0.05f);
-            hornBroken.transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
-            hornBroken.AddComponent<MeshFilter>().sharedMesh = Nivel1Meshes.Cone(0.1f, 0.12f, 8);
-            hornBroken.AddComponent<MeshRenderer>().sharedMaterial = horn;
-
-            // Con el modelo definitivo (Prefabs/Modelos/Gromm.prefab) se quita la cápsula con cuernos y se usa su escala real.
-            if (TryModelo("Gromm", root.transform, root.layer) != null)
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GrommPrefabPath);
+            if (prefab == null)
             {
-                Object.DestroyImmediate(body);
-                Object.DestroyImmediate(hornFull);
-                Object.DestroyImmediate(hornBroken);
-                root.transform.localScale = Vector3.one;
+                Debug.LogError($"[{Tag}] No existe {GrommPrefabPath}. Corre antes The Last Beat > Fase 2 > 4. Crear prefab de Gromm provisional.");
+                return null;
             }
 
-            var capsuleCollider = root.AddComponent<CapsuleCollider>();
-            capsuleCollider.center = new Vector3(0f, 1f, 0f);
-            capsuleCollider.height = 2f;
-            capsuleCollider.radius = 0.5f;
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, gen);
+            instance.name = "DemonioTanque";
+            instance.transform.SetPositionAndRotation(PuntoTanque, Quaternion.LookRotation(new Vector3(0f, 0f, 68f) - PuntoTanque));
+            return instance.GetComponent<GrommCompanion>();
+        }
 
-            var agent = root.AddComponent<NavMeshAgent>();
-            agent.radius = 0.5f;   // el agente no hereda la escala del objeto
-            agent.height = 2f;
-            var health = root.AddComponent<Health>();
-            SetupUtils.SetFloat(health, "maxHealth", 1600f);          // 8 veces la del caballero (200)
-            SetupUtils.SetInt(health, "team", (int)Team.Heroes);
-            var tank = root.AddComponent<TankPlaceholder>();
-            return tank;
+        /// <summary>Brasa, la bruja de fuego: acompaña al grupo desde el inicio del nivel, junto a la bardo.</summary>
+        internal static GameObject BuildBrasa(Transform parent)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BrasaPrefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {BrasaPrefabPath}. Corre antes The Last Beat > Fase 2 > 5. Crear prefab de Brasa provisional.");
+                return null;
+            }
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.name = "Brasa";
+            instance.transform.SetPositionAndRotation(InicioBrasa, Quaternion.identity);
+            return instance;
         }
 
         /// <summary>Pool de una variante del soldado (Bruto o Teniente) con su prefab variant, creado si no existe.</summary>

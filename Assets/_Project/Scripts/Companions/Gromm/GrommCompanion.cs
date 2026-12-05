@@ -26,7 +26,7 @@ namespace TheLastBeat.Companions.Gromm
     /// Beat (golpe de compás), Quake y Wall (triggers). Anclajes para los efectos: Anclaje_PunoIzq, Anclaje_PunoDer.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health), typeof(CompanionBrain))]
-    public class GrommCompanion : MonoBehaviour, IDamageFilter
+    public class GrommCompanion : MonoBehaviour, IDamageFilter, IRescuedCompanion
     {
         public enum GrommState { Defending, Following, Cutscene, Down }
 

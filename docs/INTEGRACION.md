@@ -333,3 +333,21 @@ canción y sus habilidades al revivir.
 - Para poner la bardo sobre la IA en un proyecto que no la tenga: *The Last Beat > Fase 2 > 9. Poner la bardo sobre la IA de compañeros*. Las instancias del prefab
   (Pueblo, Nivel1_v2, Test_Combo) lo reciben solas, sin cambios en las escenas.
 
+## 15. Brasa, Gromm y Varkas en Nivel1_v2 (tarea #60)
+
+Están integrados en `Nivel1_v2.unity` con los modelos provisionales:
+
+- **Gromm** (`Prefabs/Heroes/Gromm.prefab`, objeto `DemonioTanque`) reemplazó al tanque provisional, en el mismo punto y mirando al mismo lado. `Nivel1Director` lo usa por la interfaz
+  `IRescuedCompanion` (`Join`, `MoveTo`, `Warp`, `HasArrived`, `IsJoined`, `Fell`) que cumplen Gromm y el tanque provisional, y al empezar el nivel le ordena `StartDefending()`: defiende su
+  punto (no baja de 1 de vida) hasta que se limpia la arena del rescate (F1), donde se une al grupo.
+- **Brasa** (`Prefabs/Heroes/Brasa.prefab`) acompaña al grupo desde el inicio, junto a la bardo. No hay que hacerle nada desde el director.
+- **Varkas** va en `Teniente.prefab`, el del pool de la arena F2: sale como siempre y la arena cuenta su muerte. Sale el letrero «Varkas: ¡Basta de ruido!» al pasar a la fase 2.
+- El HUD (`Hud.prefab`) ya trae el panel del grupo y la barra de Varkas.
+
+**Cómo se hizo sin pisar el vestido del kit:** *The Last Beat > Nivel v2 > Integrar Brasa, Gromm y Varkas (sin regenerar)* cambia solo esas piezas y se puede repetir.
+*Nivel v2 > 1. Construir* también coloca ahora a Gromm y a Brasa (con las mismas piezas), pero sigue regenerando `Generado` y borra el vestido: después del kit, usar solo el menú de integración y el de Ambiente.
+
+**Para cambiar los modelos** (línea C): editar el hijo `Modelo` de los prefabs `Gromm`, `Brasa` y `Teniente` (Varkas), nunca la escena.
+
+**Comprobado:** *Nivel v2 > 3. Validar nivel* da todo ✅ y `Nivel1V2Builder.RunLevelProbe` (con pantalla) juega el nivel de punta a punta (rescate con Gromm, Varkas con las dos fases y el final) hasta la victoria, con 0 errores en la consola.
+

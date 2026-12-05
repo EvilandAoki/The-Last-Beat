@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using System.Text;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Brasa;
+using TheLastBeat.Companions.Gromm;
+using TheLastBeat.Enemies.Boss;
 using TheLastBeat.Core;
 using TheLastBeat.Level;
 using Unity.AI.Navigation;
@@ -86,7 +89,11 @@ namespace TheLastBeat.EditorTools
             Check(SetupUtils.FindAllInScene<ArenaEncounter>().Count == 4, $"4 arenas (hay {SetupUtils.FindAllInScene<ArenaEncounter>().Count})");
             Check(SetupUtils.FindAllInScene<Barricade>().Count == 4, $"4 barricadas (hay {SetupUtils.FindAllInScene<Barricade>().Count})");
             Check(SetupUtils.FindAllInScene<ZoneTrigger>().Count == 4, $"4 triggers (hay {SetupUtils.FindAllInScene<ZoneTrigger>().Count})");
-            Check(SetupUtils.FindAllInScene<TankPlaceholder>().Count == 1, "1 TankPlaceholder");
+            Check(SetupUtils.FindAllInScene<GrommCompanion>().Count == 1, "1 Gromm (el demonio tanque)");
+            Check(SetupUtils.FindAllInScene<TankPlaceholder>().Count == 0, "ya no queda el tanque provisional");
+            Check(SetupUtils.FindAllInScene<BrasaCompanion>().Count == 1, "1 Brasa desde el inicio");
+            var lieutenant = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Teniente.prefab");
+            Check(lieutenant != null && lieutenant.GetComponent<Varkas>() != null, "el Teniente del pool de la arena F2 lleva a Varkas");
             Check(SetupUtils.FindAllInScene<WaveSpawner>().Count == 7, $"7 spawners (hay {SetupUtils.FindAllInScene<WaveSpawner>().Count})");
             Check(SetupUtils.FindAllInScene<VillagerPlaceholder>().Count == 8, "8 aldeanos");
         }
@@ -94,7 +101,7 @@ namespace TheLastBeat.EditorTools
         private static void CheckSemantics()
         {
             bool ok = true;
-            foreach (TankPlaceholder tank in SetupUtils.FindAllInScene<TankPlaceholder>())
+            foreach (GrommCompanion tank in SetupUtils.FindAllInScene<GrommCompanion>())
             {
                 Health h = tank.GetComponent<Health>();
                 ok &= tank.gameObject.layer == GameLayers.Ally && h != null && h.Team == Team.Heroes;
