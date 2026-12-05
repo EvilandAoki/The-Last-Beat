@@ -34,9 +34,20 @@ namespace TheLastBeat.Companions.Brasa
         public static FireballProjectile Throw(Vector3 from, Vector3 to, GameObject source, float damage, float radius, float speed,
                                                float arcHeight, bool interrupts, Material material, GroundMark mark)
         {
-            FireballProjectile p = pool.Count > 0 ? pool.Pop() : Create();
+            FireballProjectile p = PoolUtil.PopLive(pool) ?? Create();
             p.Launch(from, to, source, damage, radius, speed, arcHeight, interrupts, material, mark);
             return p;
+        }
+
+        /// <summary>Crea de antemano hasta count bolas de fuego (apagadas).</summary>
+        public static void Prewarm(int count)
+        {
+            for (int i = PoolUtil.LiveCount(pool); i < count; i++)
+            {
+                FireballProjectile p = Create();
+                p.gameObject.SetActive(false);
+                pool.Push(p);
+            }
         }
 
         private static FireballProjectile Create()

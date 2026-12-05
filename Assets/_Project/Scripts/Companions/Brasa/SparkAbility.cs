@@ -31,6 +31,8 @@ namespace TheLastBeat.Companions.Brasa
             }
         }
 
+        private void Awake() => SparkProjectile.Prewarm(8);
+
         protected override void OnCastStart(Vector3 aim) { }
 
         protected override void OnRelease(Vector3 aim)

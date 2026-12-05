@@ -20,6 +20,8 @@ namespace TheLastBeat.Companions.Brasa
         /// <summary>Dirección (en el plano) hacia donde mira la cortina. Cero = de Brasa hacia el punto.</summary>
         public Vector3 PreferredFacing { get; set; }
 
+        private void Awake() => FlameCurtain.Prewarm(2);
+
         public override bool CanStart(Vector3 aim) =>
             data != null && Vector3.Distance(new Vector3(aim.x, 0f, aim.z), new Vector3(transform.position.x, 0f, transform.position.z)) <= data.range + 0.5f;
 

@@ -145,6 +145,7 @@ namespace TheLastBeat.Enemies.Boss
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
             heroesMask = GameLayers.HeroesMask;
             soldier.SuppressOwnAttacks = true;
+            PlaceholderTelegraph.Prewarm(4);
         }
 
         private void OnEnable()

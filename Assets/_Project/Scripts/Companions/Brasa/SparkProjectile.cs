@@ -34,9 +34,20 @@ namespace TheLastBeat.Companions.Brasa
         public static SparkProjectile Fire(Vector3 origin, Vector3 direction, GameObject source, float damage, float range, float speed,
                                            float radius, bool interrupts, Material material)
         {
-            SparkProjectile p = pool.Count > 0 ? pool.Pop() : Create();
+            SparkProjectile p = PoolUtil.PopLive(pool) ?? Create();
             p.Launch(origin, direction, source, damage, range, speed, radius, interrupts, material);
             return p;
+        }
+
+        /// <summary>Crea de antemano hasta count proyectiles (apagados) para no reservar memoria en el primer disparo del combate.</summary>
+        public static void Prewarm(int count)
+        {
+            for (int i = PoolUtil.LiveCount(pool); i < count; i++)
+            {
+                SparkProjectile p = Create();
+                p.gameObject.SetActive(false);
+                pool.Push(p);
+            }
         }
 
         private static SparkProjectile Create()

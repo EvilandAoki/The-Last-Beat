@@ -53,10 +53,22 @@ namespace TheLastBeat.Enemies.Boss
 
         // ---------------------------------------------------------------- Pool y mallas
 
+        /// <summary>Crea de antemano hasta count avisos (apagados) y las mallas y materiales compartidos.</summary>
+        public static void Prewarm(int count)
+        {
+            Disc(); Strip(); Ring(); Sector(180f); Dark(); Bright();
+            for (int i = Core.PoolUtil.LiveCount(pool); i < count; i++)
+            {
+                TelegraphShape shape = TelegraphShape.Create();
+                shape.gameObject.SetActive(false);
+                pool.Push(shape);
+            }
+        }
+
         private static TelegraphShape Spawn(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, TelegraphShape.FillMode mode,
                                             float seconds, bool withBase)
         {
-            TelegraphShape shape = pool.Count > 0 ? pool.Pop() : TelegraphShape.Create();
+            TelegraphShape shape = Core.PoolUtil.PopLive(pool) ?? TelegraphShape.Create();
             shape.Show(mesh, new Vector3(position.x, position.y + 0.03f, position.z), rotation, scale, mode, Mathf.Max(0.05f, seconds),
                        Dark(), Bright(), withBase, Release);
             return shape;

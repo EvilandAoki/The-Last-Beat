@@ -49,6 +49,8 @@ namespace TheLastBeat.UI
             public Color color;
             public SlotView[] slots;
             public int shownHealth = -1;
+            public bool shownDown;
+            public bool initialized;
         }
 
         private Canvas canvas;
@@ -65,6 +67,7 @@ namespace TheLastBeat.UI
         private float bossDefeatedAt = -1f;
         private float bossPulseUntil;
         private int bossShownPhase;
+        private int bossShownHealth = -1;
 
         private const float RowHeight = 112f;
         private const float BarWidth = 360f;
@@ -226,10 +229,18 @@ namespace TheLastBeat.UI
         {
             if (row.brain == null || row.health == null) return;
             bool down = row.brain.IsDown;
-            row.fill.color = down ? downColor : row.color;
-            row.fill.fillAmount = row.health.MaxHealth > 0f ? row.health.CurrentHealth / row.health.MaxHealth : 0f;
-            row.downLabel.SetActive(down);
-            row.value.enabled = !down;
+            if (!row.initialized || down != row.shownDown)
+            {
+                // Solo cuando cambia: asignar colores y activar objetos cada frame marca el Canvas como sucio sin necesidad.
+                row.initialized = true;
+                row.shownDown = down;
+                row.fill.color = down ? downColor : row.color;
+                row.downLabel.SetActive(down);
+                row.value.enabled = !down;
+            }
+
+            float fillAmount = row.health.MaxHealth > 0f ? row.health.CurrentHealth / row.health.MaxHealth : 0f;
+            if (!Mathf.Approximately(row.fill.fillAmount, fillAmount)) row.fill.fillAmount = fillAmount;
             int health = Mathf.CeilToInt(row.health.CurrentHealth);
             if (health != row.shownHealth)
             {
@@ -244,9 +255,11 @@ namespace TheLastBeat.UI
         {
             SlotView view = row.slots[index];
             float remaining = row.caster.CooldownRemaining(index);
-            view.overlay.fillAmount = down ? 1f : row.caster.CooldownNormalized(index);
-            view.border.color = down || remaining > 0f ? new Color(0.55f, 0.55f, 0.55f) : new Color(0.4f, 0.95f, 0.5f);
-            if (row.caster.IsCasting && row.caster.Current == row.caster.GetAbility(index)) view.border.color = new Color(1f, 0.85f, 0.25f); // casteando
+            float overlay = down ? 1f : row.caster.CooldownNormalized(index);
+            if (!Mathf.Approximately(view.overlay.fillAmount, overlay)) view.overlay.fillAmount = overlay;
+            Color border = down || remaining > 0f ? new Color(0.55f, 0.55f, 0.55f) : new Color(0.4f, 0.95f, 0.5f);
+            if (row.caster.IsCasting && row.caster.Current == row.caster.GetAbility(index)) border = new Color(1f, 0.85f, 0.25f); // casteando
+            if (view.border.color != border) view.border.color = border;
             int seconds = !down && remaining > 0f ? Mathf.CeilToInt(remaining) : -1;
             if (seconds == view.shownSeconds) return;
             view.shownSeconds = seconds;
@@ -317,12 +330,24 @@ namespace TheLastBeat.UI
             }
 
             bossPanel.gameObject.SetActive(true);
-            bossFill.fillAmount = Mathf.Clamp01(boss.Normalized);
-            bossValue.text = $"{Mathf.CeilToInt(boss.Health.CurrentHealth)} / {Mathf.CeilToInt(boss.Health.MaxHealth)}";
-            bossMark.anchorMin = new Vector2(boss.Phase2Threshold, 0f);
-            bossMark.anchorMax = new Vector2(boss.Phase2Threshold, 1f);
-            bossMark.anchoredPosition = Vector2.zero;
-            bossMark.gameObject.SetActive(boss.Phase < 2);
+            float bossFillAmount = Mathf.Clamp01(boss.Normalized);
+            if (!Mathf.Approximately(bossFill.fillAmount, bossFillAmount)) bossFill.fillAmount = bossFillAmount;
+            int bossHealth = Mathf.CeilToInt(boss.Health.CurrentHealth);
+            if (bossHealth != bossShownHealth)
+            {
+                // El texto solo se arma cuando cambia la vida: una cadena nueva cada frame es basura para el GC.
+                bossShownHealth = bossHealth;
+                bossValue.text = $"{bossHealth} / {Mathf.CeilToInt(boss.Health.MaxHealth)}";
+            }
+            if (bossMark.anchorMin.x != boss.Phase2Threshold)
+            {
+                bossMark.anchorMin = new Vector2(boss.Phase2Threshold, 0f);
+                bossMark.anchorMax = new Vector2(boss.Phase2Threshold, 1f);
+                bossMark.anchoredPosition = Vector2.zero;
+            }
+
+            bool markVisible = boss.Phase < 2;
+            if (bossMark.gameObject.activeSelf != markVisible) bossMark.gameObject.SetActive(markVisible);
 
             if (boss.Phase != bossShownPhase)
             {
