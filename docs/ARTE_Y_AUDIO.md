@@ -125,3 +125,22 @@ Los efectos de estado se enganchan a `StatusEffects.Started(StatusKind)` y `Ende
 código de combate. Hoy hay un indicador provisional (`StatusEffectDebugView`: una esfera de color) que se quita o apaga cuando
 llegue el definitivo.
 
+## 7. Revisar tu entrega antes del PR (línea C)
+
+Menú **The Last Beat > Fase 2 > 10. Revisar animaciones y modelos entregados**. No cambia nada: lee los controllers, los clips y los prefabs, los compara con lo que el
+código espera y deja un informe en `Logs/revision_animaciones.md` (y un resumen en la consola). Cada fila sale **✅** (bien), **❌** (hay que corregirlo), **⚠️** (revisarlo a mano)
+o **⏳** (todavía no se entregó). Conviene correrlo antes de abrir el PR de cada tarea; en batchmode: `-executeMethod TheLastBeat.EditorTools.AnimationReview.RunBatch`
+(sale con código 1 si hay algo ❌).
+
+Qué comprueba, por tarea:
+
+| Tarea | Revisa |
+|---|---|
+| **K1 · caballero** | Los parámetros `Speed`, `MoveX` y `MoveZ`; los 10 estados (`Idle`, `Run`, `Light1`, `Light2`, `Heavy1`, `Heavy2`, `Spin`, `Charge`, `Hit`, `Die`); el evento `OnHit` en cada clip de ataque y en qué fotograma está; que los estados que usan las habilidades existan; si la animación del Giro y la de la Embestida duran lo que sus assets (para S1); peso y altura |
+| **K2 · bardo** | Los 8 parámetros (`Speed`, `Singing`, `Hit`, `Die`, `Attack`, `Note`, `BassDrop`, `DanceFloor`) con su tipo; las capas `Tocar`, `Ataque` y `Habilidades`; los fotogramas de la Nota, el Golpe de bajo y la Pista de baile frente a los instantes de `BardActionMoments` (si cambian, avisa cuál valor ajustar); que los clips no lleven malla; menos de 20 000 triángulos |
+| **K3 · soldado** | `Speed`, `Attack`, `Hit`, `Die`; que la anticipación del ataque dure lo que el aviso (`windupTime`, 0,6 s) comparando el `OnHit` del clip; que el peso no suba de los 13 491 triángulos de hoy (objetivo propuesto: 5 000, ver `docs/RENDIMIENTO.md`) |
+| **#43 a #47** | Brasa y Gromm: parámetros de Animator, anclajes para los efectos (`Anclaje_*`) y peso; `Prefabs/Modelos/Gromm.prefab` y `Aldeano.prefab` (parámetros, `Anclaje_Cabeza`, sin colliders); si el bruto y Varkas ya tienen modelo propio |
+
+Lo que el informe dice hoy (5 de diciembre): lo del caballero, la bardo y el soldado está **✅ sin errores**; quedan dos ⚠️ para K3 (el golpe del clip de ataque del soldado sale a los 0,30 s y su aviso dura 0,60 s,
+y el soldado pesa 13 491 triángulos para una horda de 30) y lo de Brasa, Gromm, aldeanos, bruto y Varkas aparece como ⏳ hasta que lleguen los modelos.
+
