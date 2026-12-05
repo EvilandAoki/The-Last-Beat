@@ -53,11 +53,16 @@ namespace TheLastBeat.DebugTools
             {
                 yield return HudTests();
             }
+            else if (only == "bard")
+            {
+                yield return BardTests();
+            }
             else
             {
                 yield return Control();
                 yield return Status();
                 yield return Companions();
+                yield return BardTests();
                 yield return GrommTests();
                 yield return BrasaTests();
                 yield return VarkasTests();
@@ -760,6 +765,71 @@ namespace TheLastBeat.DebugTools
             song.ResetSong();
             yield return new WaitForSeconds(0.5f);
             Check(songLabel != null && songLabel.text == "CANCIÓN", "al volver a cantar vuelve a decir CANCIÓN");
+        }
+
+        // La bardo sobre la IA de compañeros (tarea 52): seguir, refugiarse detrás de Gromm, caer y revivir.
+        private IEnumerator BardTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            GrommCompanion gromm = FindFirstObjectByType<GrommCompanion>();
+            CompanionBrain brain = bard.Brain;
+            bard.Health.Heal(bard.Health.MaxHealth);
+
+            Check(brain != null && brain.Role != null && brain.Role.behavior == CompanionRole.Behavior.Support && brain.Role.lossIsDefeat,
+                  "la bardo se mueve con el CompanionBrain del rol de apoyo y perderla es derrota");
+            Check(brain.Role.seeksShelter, "el rol de apoyo busca refugio detrás de Gromm");
+
+            // --- Sigue al caballero cuando se aleja.
+            var controller = knight.GetComponent<CharacterController>();
+            controller.enabled = false;
+            knight.transform.position += new Vector3(7f, 0f, 0f);
+            controller.enabled = true;
+            yield return new WaitForSeconds(4f);
+            float dist = Flat(bard.transform.position, knight.transform.position);
+            Check(dist <= brain.Role.followDistance + brain.Role.tolerance + 2f, $"la bardo sigue al caballero cuando se aleja ({dist:0.0} m)");
+            Check(bard.State == BardCompanion.CompanionState.Following, "y está en estado Following");
+
+            // --- Se refugia detrás de Gromm cuando un enemigo se le acerca.
+            if (gromm != null)
+            {
+                Vector3 away = (bard.transform.position - gromm.transform.position).normalized;
+                EnemySoldier threat = Spawn(bard.transform.position + away * 3.5f);
+                threat.Health.SetMaxHealth(100000f, true);
+                bool fled = false;
+                for (int i = 0; i < 10; i++)
+                {
+                    threat.Stun(4f);
+                    yield return new WaitForSeconds(0.5f);
+                    fled |= bard.State == BardCompanion.CompanionState.Fleeing;
+                }
+
+                float bardToThreat = Flat(bard.transform.position, threat.transform.position);
+                float grommToThreat = Flat(gromm.transform.position, threat.transform.position);
+                Check(fled, "ante el enemigo la bardo entra en estado Fleeing");
+                Check(bardToThreat >= grommToThreat - 0.3f, $"y queda detrás de Gromm (bardo a {bardToThreat:0.0} m del enemigo, Gromm a {grommToThreat:0.0} m)");
+                KillAllEnemies();
+                yield return new WaitForSeconds(1.5f);
+            }
+
+            // --- Cae: derrota, una sola vez.
+            int died = 0, states = 0;
+            bard.Died += () => died++;
+            bard.StateChanged += _ => states++;
+            bard.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Demons, bard.transform.position, Vector3.zero));
+            Check(died == 1 && bard.IsDead && bard.State == BardCompanion.CompanionState.Dead, "la bardo cae: avisa una vez (Died) y queda en Dead");
+            Check(states >= 1, "y avisa del cambio de estado (StateChanged)");
+
+            // --- Revive: vida llena, siguiendo y cantando.
+            bard.Revive(knight.transform.position + new Vector3(-2f, 0f, -2f));
+            yield return new WaitForSeconds(2f);
+            Check(!bard.IsDead && bard.State != BardCompanion.CompanionState.Dead, "al revivir deja de estar caída");
+            Check(Mathf.Approximately(bard.Health.CurrentHealth, bard.Health.MaxHealth), "con la vida llena");
+            Check(bard.GetComponent<SongBuff>().IsSinging, "y cantando");
+            Check(Flat(bard.transform.position, knight.transform.position) < 7f, "y junto al caballero");
         }
 
         // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.

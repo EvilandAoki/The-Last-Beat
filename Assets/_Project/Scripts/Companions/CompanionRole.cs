@@ -54,6 +54,11 @@ namespace TheLastBeat.Companions
         [Tooltip("Lo más lejos del caballero que puede huir o salir a pelear.")]
         [Min(1f)] public float leashRadius = 9f;
 
+        [Tooltip("Apoyo: cuando huye, busca refugio detrás del tanque (Gromm) en lugar de correr lejos del grupo.")]
+        public bool seeksShelter;
+        [Tooltip("Apoyo: a qué distancia detrás del tanque se coloca, en dirección opuesta al enemigo.")]
+        [Min(0.5f)] public float shelterDistance = 2.2f;
+
         [Header("Combate")]
         [Tooltip("Tanque: radio en el que sale a buscar enemigos, alrededor suyo y de quienes protege.")]
         [Min(1f)] public float engageRadius = 7f;
@@ -79,6 +84,22 @@ namespace TheLastBeat.Companions
         public bool attackable = true;
         [Tooltip("Si es verdadero, que caiga es una derrota del nivel. Si no, queda fuera de combate y el nivel sigue.")]
         public bool lossIsDefeat;
+
+        /// <summary>
+        /// Un rol de apoyo con los valores de Rol_Apoyo, creado en tiempo de ejecución. Es solo un respaldo para un prefab de la bardo al
+        /// que todavía no se le asignó el asset: el rol normal es el asset de ScriptableObjects/Companions.
+        /// </summary>
+        public static CompanionRole CreateSupport()
+        {
+            var r = CreateInstance<CompanionRole>();
+            r.name = "Rol_Apoyo (respaldo)";
+            r.displayName = "Apoyo";
+            r.behavior = Behavior.Support;
+            r.followDistance = 3.5f; r.tolerance = 0.75f; r.minDistance = 2f; r.slotAngle = 20f; r.followSpeed = 5.5f;
+            r.dangerRadius = 5f; r.safeRadius = 7.5f; r.fleeDistance = 6f; r.fleeSpeed = 6.5f; r.leashRadius = 7f;
+            r.lossIsDefeat = true; r.attackable = false; r.seeksShelter = true;
+            return r;
+        }
 
         private void OnValidate()
         {

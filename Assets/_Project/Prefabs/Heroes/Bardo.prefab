@@ -14599,6 +14599,7 @@ GameObject:
   - component: {fileID: 159501351863559888}
   - component: {fileID: 4503997338714090268}
   - component: {fileID: 8581174956583063938}
+  - component: {fileID: 995036323947978322}
   m_Layer: 7
   m_Name: Bardo
   m_TagString: Untagged
@@ -14755,22 +14756,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.BardCompanion
   leader: {fileID: 0}
-  followDistance: 3.5
-  minDistance: 2
-  tolerance: 0.75
-  followSpeed: 5.5
-  repathInterval: 0.2
-  dangerRadius: 5
-  safeRadius: 7.5
-  fleeDistance: 6
-  fleeSpeed: 6.5
-  leaderBias: 0.5
-  leashRadius: 7
-  enemyMask:
-    serializedVersion: 2
-    m_Bits: 0
-  stuckTime: 1.5
-  teleportDistance: 25
   aimTurnSpeed: 720
 --- !u!114 &6336561118280671649
 MonoBehaviour:
@@ -15127,6 +15112,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.VFX.StatusEffectVfx
   fallbackHeight: 2.4
   scale: 1
+--- !u!114 &995036323947978322
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626591140499315512}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2191b13690cd2d8de8dbc3e2e5206df9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.CompanionBrain
+  role: {fileID: 11400000, guid: 5509ae887258de0e19fcf052fb02ad69, type: 2}
+  displayName: 
+  leader: {fileID: 0}
+  drawGizmos: 1
 --- !u!1 &1639568215820338720
 GameObject:
   m_ObjectHideFlags: 0

@@ -28,9 +28,14 @@ MonoBehaviour:
   fleeSpeed: 6.5
   leaderBias: 0.5
   leashRadius: 7
+  seeksShelter: 1
+  shelterDistance: 2.2
   engageRadius: 7
   engageStopDistance: 1.8
   attackRange: 10
+  guardAllies: 1
+  guardDistance: 2.2
+  guardRadius: 6
   stuckTime: 1.5
   teleportDistance: 25
   attackable: 0

@@ -263,8 +263,39 @@ namespace TheLastBeat.Companions
 
             agent.speed = role.fleeSpeed * slow;
             agent.isStopped = false;
+
+            // Con un tanque en el grupo (Gromm), el apoyo se refugia detrás de él en lugar de correr lejos.
+            if (role.seeksShelter && FindShelter(threat, out Vector3 shelter))
+            {
+                if (Flat(shelter - transform.position).magnitude <= 0.8f) agent.isStopped = true; // ya está a salvo
+                else MoveTo(shelter);
+                return;
+            }
+
             if (!MoveTo(Leashed(transform.position + direction * role.fleeDistance)))
                 MoveTo(Leashed(transform.position + direction * role.fleeDistance * 0.5f));
+        }
+
+        /// <summary>El punto detrás del tanque más cercano (lejos del enemigo), dentro de la correa del caballero.</summary>
+        private bool FindShelter(Vector3 threat, out Vector3 point)
+        {
+            point = default;
+            float best = float.MaxValue;
+            for (int i = 0; i < all.Count; i++)
+            {
+                CompanionBrain tank = all[i];
+                if (tank == this || tank == null || tank.IsDown || tank.role == null || tank.role.behavior != CompanionRole.Behavior.Tank) continue;
+                Vector3 awayFromThreat = Flat(tank.transform.position - threat);
+                if (awayFromThreat.sqrMagnitude < 0.01f) continue;
+                Vector3 candidate = tank.transform.position + awayFromThreat.normalized * role.shelterDistance;
+                if (Flat(candidate - leader.position).magnitude > role.leashRadius) continue;
+                float sqr = Flat(candidate - transform.position).sqrMagnitude;
+                if (sqr >= best) continue;
+                best = sqr;
+                point = candidate;
+            }
+
+            return best < float.MaxValue;
         }
 
         private bool TryEngage(float slow)
@@ -324,7 +355,7 @@ namespace TheLastBeat.Companions
             {
                 CompanionBrain other = all[i];
                 if (other == this || other == null || other.IsDown || other.role == null) continue;
-                if (other.role.behavior == CompanionRole.Behavior.Tank) continue;
+                if (other.role.behavior != CompanionRole.Behavior.Ranged) continue; // el apoyo (Lira) ya entra por HeroTargets.Bard
                 ConsiderAlly(other.transform, ref best, ref point, ref threat);
             }
 
