@@ -192,7 +192,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   team: 1
-  logHits: 1
+  logHits: 0
 --- !u!114 &16587274764370855
 MonoBehaviour:
   m_ObjectHideFlags: 0

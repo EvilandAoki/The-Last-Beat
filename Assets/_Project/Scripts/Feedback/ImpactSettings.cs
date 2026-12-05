@@ -44,7 +44,7 @@ namespace TheLastBeat.Feedback
         public bool showDamageNumbers = true;
         [Tooltip("Cuántos números caben en el pool y cuántos pueden verse a la vez.")]
         [Min(4)] public int maxNumbers = 40;
-        [Min(1)] public int prewarmNumbers = 16;
+        [Min(1)] public int prewarmNumbers = 40; // los que caben a la vez (maxNumbers): una Bola de fuego sobre una horda reparte 30 números de golpe
         [Min(0.1f)] public float numberDuration = 0.8f;
         [Tooltip("Metros que sube el número mientras se desvanece.")]
         [Min(0f)] public float numberRise = 1.4f;

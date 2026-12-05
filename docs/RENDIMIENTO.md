@@ -49,9 +49,24 @@ la de las pruebas es una gráfica integrada Intel Iris Xe. Para decidir si el PC
 La tarea K3 (#115) ya pide no subir el peso del soldado. Con la horda de 30 el objetivo razonable es **soldado y arquero de 5 000 triángulos o menos** (hoy 13 491), bruto de unos 8 000 y los héroes y Varkas de hasta 20 000 (como pide #44). Brasa y Gromm definitivos: hasta 20 000 cada uno (#43). Conviene también que el soldado proyecte sombra solo con el cuerpo: hoy 6 de sus 7 renderers la proyectan.
 Cuando lleguen los modelos nuevos, volver a correr las dos mediciones de arriba.
 
+## Picos de memoria: de dónde venían (5 de diciembre)
+
+Los picos de hasta 340 KB en un solo frame **no venían de los hechizos de Brasa**, como se pensó al principio: medidos uno por uno (`Fase2TestSetup.RunAllocs`), cada habilidad asigna entre 2 y 9 KB por uso y
+solo el Barrido de Varkas llega a 17 KB la primera vez. Con una captura del Profiler analizada por código (`RunPerf` con `PERF_RAW=1` y luego `AnalyzeProfile`, que lista bajo qué componente cae cada `GC.Alloc`) se encontró:
+
+| Causa | Qué pasaba | Arreglo |
+|---|---|---|
+| **Registro de cada golpe** | `Knight.prefab` tenía `logHits` activado: 44 mensajes de consola en 25 s, cada uno con su asignación | Desactivado (`logHits: 0`) |
+| **Pool de números de daño corto** | Se creaban 16 de antemano y una Bola de fuego sobre la horda reparte unos 30 de golpe: creaba 14 más de una vez (el pico de 131 KB dentro de `FireballProjectile.Update`) | `ImpactSettings.prewarmNumbers` = 40 (el máximo) |
+| Esfera de estado provisional | `StatusEffectDebugView` crea su esfera la primera vez que un enemigo arde o se ralentiza (28 KB en total) | Se queda: es provisional y se apaga sola cuando existan los efectos de #63; el enemigo del pool la crea una sola vez |
+| Editor | `SceneViewDrawMode` (94 KB) es del editor, no del juego | Nada |
+
+Resultado en la horda completa (30 soldados, 3 brutos, Varkas y los cuatro héroes; dos corridas): memoria total en 25 s **de 911 KB a 540 KB**, frame que más asigna **de 340 KB a unos 105 KB**,
+frames de más de 1 KB **de 53 a 20** y 0 mensajes de consola por golpe.
+
 ## Lo que queda abierto
 
 - **FPS estables en el PC de la demo:** no se puede comprobar desde aquí; con una gráfica integrada se mantienen unos 95 fps con la horda completa. Repetir `RunPerf` en el PC de la demo.
-- **Picos de memoria de una sola vez** (hasta unos 340 KB en un frame) la primera vez que Brasa lanza un hechizo: apagando su IA desaparecen, pero no se encontró qué objeto concreto los causa (medido en el editor, donde también cuentan la carga y el JIT). No provocan una recolección por sí solos; hay que revisarlo con el Profiler en una build de desarrollo.
+- **Picos de memoria que quedan:** unos 80 a 110 KB en un par de frames (el primer choque con la horda y alguna explosión de la Bola de fuego), medidos en el editor, donde también cuentan la carga y el JIT. No provocan una recolección por sí solos; conviene confirmarlo con el Profiler en una build de desarrollo en el PC de la demo.
 - **Asignaciones por frame en combate:** unos 100 a 400 bytes por frame con toda la IA; sin ella, 93.
 - **15 luces puntuales en tiempo real** en el nivel (antorchas y faroles con parpadeo): barato con la cámara cenital porque casi todas quedan fuera del encuadre, pero si falta rendimiento es lo primero que se pasa a luz horneada.
