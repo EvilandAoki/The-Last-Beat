@@ -87,6 +87,15 @@ namespace TheLastBeat.DebugTools
             Spawn(lieutenant, knight.transform.position, 1, 9f);
 
             yield return new WaitForSeconds(2f); // calentamiento: el primer frame de cada sistema reserva memoria
+            // PERF_RAW=1 graba una captura del Profiler (Logs/perf.raw) para analizar qué componente asigna memoria (Fase2TestSetup.AnalyzeProfile).
+            bool raw = System.Environment.GetEnvironmentVariable("PERF_RAW") == "1";
+            if (raw)
+            {
+                UnityEngine.Profiling.Profiler.logFile = "Logs/perf";
+                UnityEngine.Profiling.Profiler.enableBinaryLog = true;
+                UnityEngine.Profiling.Profiler.enabled = true;
+            }
+
             measuring = true;
             float end = Time.realtimeSinceStartup + 25f;
             float nextHit = 0f;
@@ -115,6 +124,12 @@ namespace TheLastBeat.DebugTools
             }
 
             measuring = false;
+            if (raw)
+            {
+                UnityEngine.Profiling.Profiler.enabled = false;
+                UnityEngine.Profiling.Profiler.enableBinaryLog = false;
+            }
+
             Camera.main.targetTexture = null;
             Write(noHud, noAi);
             EditorApplication.Exit(0);

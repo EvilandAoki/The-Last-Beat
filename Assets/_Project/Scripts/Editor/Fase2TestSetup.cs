@@ -1,3 +1,4 @@
+using System.Linq;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
@@ -753,6 +754,73 @@ namespace TheLastBeat.EditorTools
             report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
             System.IO.File.WriteAllText("Logs/fase2_integracion.txt", report.ToString());
             EditorApplication.Exit(failures == 0 ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Analiza la captura del Profiler que graba RunPerf con PERF_RAW=1 (Logs/perf.raw): en los frames que más memoria asignan lista qué muestras
+        /// de GC.Alloc hay y bajo qué componentes (la cadena de marcadores que las contiene). Resultado en Logs/fase2_alloc_stacks.txt.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.AnalyzeProfile
+        /// </summary>
+        public static void AnalyzeProfile()
+        {
+            var sb = new System.Text.StringBuilder();
+            string path = "Logs/perf.raw";
+            if (!System.IO.File.Exists(path)) { System.IO.File.WriteAllText("Logs/fase2_alloc_stacks.txt", "No existe Logs/perf.raw"); return; }
+            UnityEditorInternal.ProfilerDriver.LoadProfile(path, false);
+            int first = UnityEditorInternal.ProfilerDriver.firstFrameIndex, last = UnityEditorInternal.ProfilerDriver.lastFrameIndex;
+            sb.AppendLine($"Frames capturados: {first} a {last}");
+
+            // Por frame: bytes de GC.Alloc en el hilo principal.
+            var perFrame = new System.Collections.Generic.List<(int frame, long bytes)>();
+            var byOwner = new System.Collections.Generic.Dictionary<string, long>();
+            for (int f = first; f <= last; f++)
+            {
+                using (var view = UnityEditorInternal.ProfilerDriver.GetRawFrameDataView(f, 0))
+                {
+                    if (view == null || !view.valid) continue;
+                    long total = 0;
+                    // Las muestras vienen en orden de profundidad: una muestra con N descendientes los tiene en las N siguientes.
+                    var stack = new System.Collections.Generic.List<string>();
+                    var ends = new System.Collections.Generic.List<int>();
+                    for (int i = 0; i < view.sampleCount; i++)
+                    {
+                        string name = view.GetSampleName(i);
+                        while (ends.Count > 0 && ends[ends.Count - 1] < i) { ends.RemoveAt(ends.Count - 1); stack.RemoveAt(stack.Count - 1); }
+                        stack.Add(name);
+                        ends.Add(i + view.GetSampleChildrenCountRecursive(i));
+                        if (name != "GC.Alloc") continue;
+                        long bytes = view.GetSampleMetadataAsLong(i, 0);
+                        total += bytes;
+                        // El dueño: el marcador más profundo que no es un detalle del motor (Update, LateUpdate, FixedUpdate o un evento).
+                        string owner = stack.Count >= 2 ? stack[stack.Count - 2] : "?";
+                        string chain = string.Join(" > ", stack.Skip(System.Math.Max(0, stack.Count - 5)));
+                        string key = chain;
+                        byOwner[key] = (byOwner.TryGetValue(key, out long prev) ? prev : 0) + bytes;
+                    }
+
+                    perFrame.Add((f, total));
+                }
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("Frames que más asignan (KB):");
+            foreach (var (frame, bytes) in perFrame.OrderByDescending(x => x.bytes).Take(8)) sb.AppendLine($"  frame {frame}: {bytes / 1024f:0.0} KB");
+            sb.AppendLine();
+            sb.AppendLine("Quién asigna (cadena de marcadores que contiene cada GC.Alloc, suma de todos los frames capturados):");
+            foreach (var kv in byOwner.OrderByDescending(x => x.Value).Take(25)) sb.AppendLine($"  {kv.Value / 1024f,8:0.0} KB  {kv.Key}");
+            System.IO.File.WriteAllText("Logs/fase2_alloc_stacks.txt", sb.ToString());
+        }
+
+        /// <summary>
+        /// Abre Test_Fase2, pone la medición de memoria por habilidad (AllocProbe) y entra en Play. Resultado en Logs/fase2_allocs.md.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.RunAllocs (con pantalla).
+        /// </summary>
+        public static void RunAllocs()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) b.gameObject.SetActive(true);
+            new GameObject("Fase2_Allocs").AddComponent<AllocProbe>();
+            EditorApplication.EnterPlaymode();
         }
 
         /// <summary>
