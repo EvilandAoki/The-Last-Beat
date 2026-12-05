@@ -23,10 +23,14 @@ namespace TheLastBeat.EditorTools
                 Cue("Bruto_Golpe", 2, 1f, 0.1f), Cue("Bruto_Muerte_01", 0, 1f, 0.2f));
             Apply("Teniente", Cue("Teniente_Grito_01", 0, 1f, 1f), Cue("Teniente_Aviso", 2, 1f, 0.15f),
                 Cue("Teniente_Golpe", 2, 1f, 0.1f), Cue("Teniente_Muerte_01", 0, 1f, 1f));
+            // El arquero (tarea 55): apunta y dispara con sus sonidos; la voz y la muerte, las del soldado.
+            if (AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}Arquero.prefab") != null)
+                Apply("Arquero", Cue("Demonio_Grunido", 3, 0.55f, 0.4f), Cue("Flecha_Aviso", 2, 0.9f, 0.12f),
+                    Cue("Flecha_Disparo", 2, 0.9f, 0.08f), null);
             AssetDatabase.SaveAssets();
         }
 
-        private static SfxCue Cue(string name, int variants, float volume, float minInterval)
+        internal static SfxCue Cue(string name, int variants, float volume, float minInterval)
         {
             string[] names = variants == 0 ? new[] { name } : Enumerable.Range(1, variants).Select(i => $"{name}_{i:00}").ToArray();
             var cue = new SfxCue { volume = volume, minInterval = minInterval, pitchVariation = 0.06f };

@@ -27,7 +27,7 @@ Cada héroe tiene ataque básico y 2 habilidades en este nivel (la tercera, la d
 |---|---|---|---|
 | Soldado, 60 de vida | Golpe de cimitarra | Ya está en `main` (aviso de 0,6 s) | Esquivar el disco rojo |
 | Arquero, 40 de vida | Flecha apuntada | Apunta 0,8 s con una línea, 12 de daño, alcance 14 m; huye si un héroe se acerca a 4 m | Salir de la línea o taparla con el muro de Gromm; perseguirlo |
-| | Lluvia de flechas | Círculo de 2,5 m bajo su blanco, cae a los 1,2 s | Salir del círculo |
+| | Lluvia de flechas | Círculo de 2,5 m bajo su blanco, cae a los 1,2 s, 14 de daño, recarga 9 s | Salir del círculo |
 | Bruto, 180 de vida | Mazazo | Aviso de 1,2 s, 25 de daño, empuja y corta canción y hechizos; 1,2 s de recuperación | Alejarse; pegarle en la recuperación |
 | | Arremetida | Línea de aviso de 1 s, corre 10 m; si choca con un muro queda aturdido 2 s | Apartarse de la línea o ponerle un muro |
 | Varkas, fase 1 | Barrido | Media luna de 4,5 m, 20 de daño, aviso de 0,9 s | Salir del arco o rodearlo |

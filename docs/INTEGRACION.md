@@ -363,3 +363,22 @@ Están integrados en `Nivel1_v2.unity` con los modelos provisionales:
 
 **Comprobado:** *Nivel v2 > 3. Validar nivel* da todo ✅ y `Nivel1V2Builder.RunLevelProbe` (con pantalla) juega el nivel de punta a punta (rescate con Gromm, Varkas con las dos fases y el final) hasta la victoria, con 0 errores en la consola.
 
+## 16. Demonio arquero (tarea #55, línea B)
+
+`Prefabs/Enemies/Arquero.prefab` es una variante del soldado (más bajo, verde oliva y con un arco provisional) con el componente
+`ArcherAttack`. Como Varkas, el soldado le da el movimiento, la muerte, el pool y los estados (`SuppressOwnAttacks`), y se planta a
+distancia de tiro (`attackRange` 10 m). Menú *The Last Beat > Enemigos > Crear o actualizar el arquero*.
+
+| Acción | Qué hace |
+|---|---|
+| **Flecha apuntada** | Línea de aviso de 0,8 s hasta la primera pared; dispara en esa dirección: 12 de daño, 14 m. Se clava en paredes y en el Muro de roca |
+| **Lluvia de flechas** | Círculo de 2,5 m bajo su blanco; a los 1,2 s caen las flechas: 14 de daño a quien siga dentro. Recarga 9 s |
+| **Huida** | Si un héroe se acerca a 4 m, se aleja 1,2 s por el NavMesh (abriéndose a los lados si choca); después puede disparar |
+
+- Blanco: el que lo provocó (`StatusEffects.TauntTarget`), si no Lira, si no Brasa (o la compañera a distancia más cercana), y siempre con
+  línea de tiro limpia. Al apuntar avisa a Gromm con `GrommAI.BroadcastThreat`, que puede levantar el muro antes del disparo.
+- Un aturdimiento (o un golpe pesado) cancela el disparo y su aviso. `AutoAttack = false` lo deja quieto; `DebugForce(acción, blanco)` lanza una.
+- Flechas: `EnemyArrow`, con pool. Sonidos: `windup` = `Flecha_Aviso`, `swing` = `Flecha_Disparo` (EnemySounds) e `impact` = `Flecha_Impacto`.
+- Línea C: Animator `Speed`, `Aim`, `Attack`, `Rain`, `Retreat`; efectos `ArrowTrail`, `ArrowImpact` y `ArrowRain`; anclaje `Anclaje_Arco`.
+  El modelo definitivo (#47) se cambia en el hijo del modelo de la variante.
+- Prueba automática: `-executeMethod TheLastBeat.DebugTools.ArcherProbe.Run` (sin `-quit`) sobre `Test_Fase2`; resultado en `Logs/arquero_probe.txt`.
