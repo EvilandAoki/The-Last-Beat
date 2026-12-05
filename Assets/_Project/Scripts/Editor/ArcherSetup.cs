@@ -11,7 +11,7 @@ namespace TheLastBeat.EditorTools
 {
     /// <summary>
     /// Demonio arquero (tarea 55). Menú The Last Beat > Enemigos > Crear o actualizar el arquero: crea Prefabs/Enemies/Arquero.prefab
-    /// como variante del soldado (más bajo, verde oliva y con un arco provisional) y le pone ArcherAttack, sus valores de
+    /// como variante del soldado (más bajo, verde oliva, sin cimitarra y con un arco provisional en la mano izquierda) y le pone ArcherAttack, sus valores de
     /// docs/DISENO_COMBATE.md y sus sonidos. Repetible: si el prefab ya existe solo vuelve a poner los valores y los sonidos.
     /// El modelo definitivo (#47) se cambia en el hijo del modelo de la variante, igual que el bruto.
     /// </summary>
@@ -42,7 +42,8 @@ namespace TheLastBeat.EditorTools
                 typeof(ArcherAttack).GetField("impact", BindingFlags.NonPublic | BindingFlags.Instance)
                     .SetValue(archer, EnemySoundsSetup.Cue("Flecha_Impacto", 2, 0.8f, 0.06f));
                 EditorUtility.SetDirty(archer);
-                Bow(root.transform);
+                EnemyProps.HideSoldierWeapon(root);
+                Bow(root);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally
@@ -95,10 +96,11 @@ namespace TheLastBeat.EditorTools
         }
 
         // Arco provisional en la mano izquierda (un arco de cinco tramos y la cuerda) y el anclaje para los efectos de la línea C.
-        private static void Bow(Transform root)
+        private static void Bow(GameObject rootObject)
         {
-            Transform old = root.Find("Arco");
-            if (old != null) Object.DestroyImmediate(old.gameObject);
+            Transform root = rootObject.transform;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t != null && (t.name == "Arco" || t.name == "Anclaje_Arco")) Object.DestroyImmediate(t.gameObject);
             var bow = new GameObject("Arco").transform;
             bow.SetParent(root, false);
             bow.localPosition = new Vector3(-0.55f, 1.15f, 0.25f);
@@ -113,12 +115,12 @@ namespace TheLastBeat.EditorTools
             }
 
             Piece(bow, "Cuerda", new Vector3(0f, 0f, -0.07f), Quaternion.identity, new Vector3(0.015f, 0.92f, 0.015f), cord);
-            if (root.Find("Anclaje_Arco") == null)
-            {
-                var anchor = new GameObject("Anclaje_Arco").transform;
-                anchor.SetParent(root, false);
-                anchor.localPosition = bow.localPosition + new Vector3(0f, 0f, 0.2f);
-            }
+            var anchor = new GameObject("Anclaje_Arco").transform;
+            anchor.SetParent(bow, false);
+            anchor.localPosition = new Vector3(0f, 0f, 0.15f);
+            // En la mano izquierda, vertical y con la empuñadura (el centro del arco, 15 cm por delante) en la palma.
+            if (!EnemyProps.AttachToHand(rootObject, bow, false, false, new Vector3(0f, 0f, 0.15f)))
+                Debug.LogWarning($"[{Tag}] El modelo no es humanoide: el arco queda junto al cuerpo.");
         }
 
         private static void Piece(Transform parent, string name, Vector3 position, Quaternion rotation, Vector3 scale, Material material)
