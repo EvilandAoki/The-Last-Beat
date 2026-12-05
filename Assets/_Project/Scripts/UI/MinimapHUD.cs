@@ -241,17 +241,18 @@ namespace TheLastBeat.UI
             EnsureSprites();
 
             Canvas canvas = UiKit.CreateCanvas(transform, "MinimapaCanvas", 5, false);
-            // Columna derecha, debajo del panel de hordas (460 x 150 arriba a la derecha).
+            // Columna derecha, debajo del panel de hordas (460 x 150 arriba a la derecha). El mapa entra 28 px: el marco del
+            // panel (borde de 40 px, esquinas redondeadas y remaches) queda entero alrededor.
             RectTransform panel = UiKit.Rect(canvas.transform, "Minimapa", Vector2.one, Vector2.one, Vector2.one,
-                new Vector2(-32f, -198f), new Vector2(mapSize + 36f, mapSize + 112f));
+                new Vector2(-32f, -198f), new Vector2(mapSize + 56f, mapSize + 122f));
             UiKit.Panel(panel);
             root = panel.gameObject;
 
             RectTransform border = UiKit.Rect(panel, "Filete", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -15f), new Vector2(mapSize + 6f, mapSize + 6f));
+                new Vector2(0f, -25f), new Vector2(mapSize + 6f, mapSize + 6f));
             UiKit.Fill(border, gold);
             RectTransform view = UiKit.Rect(panel, "Vista", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -18f), new Vector2(mapSize, mapSize));
+                new Vector2(0f, -28f), new Vector2(mapSize, mapSize));
             view.gameObject.AddComponent<RectMask2D>();
             map = view.gameObject.AddComponent<RawImage>();
             map.texture = mapTexture;
