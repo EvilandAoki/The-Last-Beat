@@ -19,6 +19,12 @@ namespace TheLastBeat.Companions.Brasa
         public override CompanionAbilityData BaseData => data;
         public FireballAbilityData Data => data;
 
+        private void Awake()
+        {
+            FireballProjectile.Prewarm(3);
+            GroundMark.Prewarm(3);
+        }
+
         public override bool CanStart(Vector3 aim) =>
             data != null && Vector3.Distance(new Vector3(aim.x, 0f, aim.z), new Vector3(transform.position.x, 0f, transform.position.z)) <= data.range + 0.5f;
 

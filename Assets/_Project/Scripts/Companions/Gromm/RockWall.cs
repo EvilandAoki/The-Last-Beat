@@ -62,10 +62,21 @@ namespace TheLastBeat.Companions.Gromm
         public static RockWall Raise(Vector3 center, Vector3 facing, float length, float wallHeight, float thickness,
                                      float duration, float rise, float crumble, Material material)
         {
-            RockWall wall = pool.Count > 0 ? pool.Pop() : Create();
+            RockWall wall = PoolUtil.PopLive(pool) ?? Create();
             wall.Setup(center, facing, length, wallHeight, thickness, duration, rise, crumble, material);
             active.Add(wall);
             return wall;
+        }
+
+        /// <summary>Crea de antemano hasta count muros (apagados).</summary>
+        public static void Prewarm(int count)
+        {
+            for (int i = PoolUtil.LiveCount(pool); i < count; i++)
+            {
+                RockWall w = Create();
+                w.gameObject.SetActive(false);
+                pool.Push(w);
+            }
         }
 
         private static RockWall Create()

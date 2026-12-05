@@ -19,6 +19,8 @@ namespace TheLastBeat.Companions.Gromm
         /// <summary>Dirección (en el plano) que mira el muro: de los aliados hacia el enemigo. Cero = de Gromm hacia el punto.</summary>
         public Vector3 PreferredFacing { get; set; }
 
+        private void Awake() => RockWall.Prewarm(2);
+
         protected override void OnCastStart(Vector3 aim) { }
 
         protected override void OnRelease(Vector3 aim)

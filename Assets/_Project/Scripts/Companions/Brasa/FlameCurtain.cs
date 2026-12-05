@@ -40,10 +40,21 @@ namespace TheLastBeat.Companions.Brasa
 
         public static FlameCurtain Ignite(Vector3 center, Vector3 facing, float length, FlameCurtainAbilityData data, GameObject source, float damageMultiplier)
         {
-            FlameCurtain c = pool.Count > 0 ? pool.Pop() : Create();
+            FlameCurtain c = PoolUtil.PopLive(pool) ?? Create();
             c.Setup(center, facing, length, data, source, damageMultiplier);
             active.Add(c);
             return c;
+        }
+
+        /// <summary>Crea de antemano hasta count cortinas (apagadas).</summary>
+        public static void Prewarm(int count)
+        {
+            for (int i = PoolUtil.LiveCount(pool); i < count; i++)
+            {
+                FlameCurtain c = Create();
+                c.gameObject.SetActive(false);
+                pool.Push(c);
+            }
         }
 
         private static FlameCurtain Create()

@@ -731,6 +731,135 @@ namespace TheLastBeat.EditorTools
             EditorApplication.Exit(failures == 0 ? 0 : 1);
         }
 
+        /// <summary>
+        /// Abre Test_Fase2, pone la medición de rendimiento (PerfProbe) y entra en Play. Resultado en Logs/fase2_perf.txt.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.RunPerf
+        /// </summary>
+        public static void RunPerf()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) b.gameObject.SetActive(true);
+            new GameObject("Fase2_Perf").AddComponent<PerfProbe>();
+            EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>
+        /// Pesos de los assets para la optimización (tarea 66): triángulos y materiales de cada personaje, partículas de cada efecto y
+        /// triángulos del Nivel 1 v2 (solo renderers encendidos). Resultado en Logs/fase2_assets.txt.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.MeasureAssets
+        /// </summary>
+        public static void MeasureAssets()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("PESO DE LOS ASSETS (fase 2)");
+            sb.AppendLine();
+            sb.AppendLine("Personajes (triángulos de todas las mallas del prefab, materiales distintos, ¿proyecta sombra?):");
+            foreach (string path in new[]
+            {
+                "Assets/_Project/Prefabs/Heroes/Knight.prefab", "Assets/_Project/Prefabs/Heroes/Bardo.prefab",
+                "Assets/_Project/Prefabs/Heroes/Brasa.prefab", "Assets/_Project/Prefabs/Heroes/Gromm.prefab",
+                "Assets/_Project/Prefabs/Enemies/Soldado.prefab", "Assets/_Project/Prefabs/Enemies/Bruto.prefab",
+                "Assets/_Project/Prefabs/Enemies/Teniente.prefab",
+            })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) continue;
+                sb.AppendLine("  " + Describe(prefab));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("Efectos (partículas máximas sumando todos sus sistemas, sistemas, ¿luces?):");
+            var library = Resources.Load<VfxLibrary>("VfxLibrary");
+            var seen = new System.Collections.Generic.HashSet<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/VFX/Prefabs" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!seen.Add(path)) continue;
+                var fx = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var systems = fx.GetComponentsInChildren<ParticleSystem>(true);
+                int max = 0;
+                foreach (var ps in systems) max += ps.main.maxParticles;
+                sb.AppendLine($"  {fx.name}: {max} partículas máx., {systems.Length} sistemas, {fx.GetComponentsInChildren<Light>(true).Length} luces");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("Nivel 1 v2 (renderers encendidos):");
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/Nivel1_v2.unity", OpenSceneMode.Single);
+            long tris = 0;
+            int renderers = 0;
+            var materials = new System.Collections.Generic.HashSet<Material>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                var f = r.GetComponent<MeshFilter>();
+                if (f == null || f.sharedMesh == null) continue;
+                renderers++;
+                tris += f.sharedMesh.triangles.Length / 3;
+                foreach (var m in r.sharedMaterials) if (m != null) materials.Add(m);
+            }
+
+            int lights = 0, realtime = 0;
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                lights++;
+                if (l.lightmapBakeType == LightmapBakeType.Realtime) realtime++;
+            }
+
+            sb.AppendLine($"  {tris} triángulos, {renderers} renderers, {materials.Count} materiales distintos, {lights} luces ({realtime} en tiempo real)");
+            // Triángulos visibles: lo que entra en el encuadre de la cámara cenital (FOV 40, a 12 m de altura y 8 detrás, 55 grados) con el
+            // caballero en distintos puntos del recorrido. Sin sombras ni personajes.
+            var camObject = new GameObject("CamaraMedicion");
+            var cam = camObject.AddComponent<Camera>();
+            cam.fieldOfView = 40f;
+            cam.farClipPlane = 1000f;
+            var meshRenderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            long maxVisible = 0, sumVisible = 0;
+            int points = 0;
+            var visibleReport = new System.Text.StringBuilder();
+            for (float z = -78f; z <= 70f; z += 8f)
+            {
+                camObject.transform.SetPositionAndRotation(new Vector3(0f, 12f, z - 8f), Quaternion.Euler(55f, 0f, 0f));
+                Plane[] planes = GeometryUtility.CalculateFrustumPlanes(cam);
+                long visible = 0;
+                foreach (var r in meshRenderers)
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    if (!GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                    var f = r.GetComponent<MeshFilter>();
+                    if (f != null && f.sharedMesh != null) visible += f.sharedMesh.triangles.Length / 3;
+                }
+
+                maxVisible = System.Math.Max(maxVisible, visible);
+                sumVisible += visible;
+                points++;
+                visibleReport.Append($"z={z:0}: {visible}  ");
+            }
+
+            Object.DestroyImmediate(camObject);
+            sb.AppendLine($"  Triángulos en el encuadre de la cámara, recorriendo el nivel: máximo {maxVisible}, media {sumVisible / System.Math.Max(1, points)}");
+            sb.AppendLine("  (" + visibleReport.ToString().Trim() + ")");
+            System.IO.File.WriteAllText("Logs/fase2_assets.txt", sb.ToString());
+        }
+
+        private static string Describe(GameObject prefab)
+        {
+            long tris = 0;
+            var mats = new System.Collections.Generic.HashSet<Material>();
+            int shadows = 0, renderers = 0;
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh mesh = null;
+                if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
+                else if (r is MeshRenderer) mesh = r.GetComponent<MeshFilter>() != null ? r.GetComponent<MeshFilter>().sharedMesh : null;
+                if (mesh != null) tris += mesh.triangles.Length / 3;
+                foreach (var m in r.sharedMaterials) if (m != null) mats.Add(m);
+                renderers++;
+                if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) shadows++;
+            }
+
+            return $"{prefab.name}: {tris} triángulos, {mats.Count} materiales, {renderers} renderers ({shadows} con sombra)";
+        }
+
         private static GameObject Load(string path)
         {
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);

@@ -1,3 +1,4 @@
+using TheLastBeat.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace TheLastBeat.Companions.Brasa
 
         public static GroundMark Show(Vector3 point, float radius, Material material)
         {
-            GroundMark mark = pool.Count > 0 ? pool.Pop() : Create();
+            GroundMark mark = PoolUtil.PopLive(pool) ?? Create();
             mark.transform.position = new Vector3(point.x, point.y + 0.04f, point.z);
             mark.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
             if (material != null) mark.meshRenderer.sharedMaterial = material;
@@ -34,6 +35,17 @@ namespace TheLastBeat.Companions.Brasa
         {
             gameObject.SetActive(false);
             pool.Push(this);
+        }
+
+        /// <summary>Crea de antemano hasta count marcas (apagadas).</summary>
+        public static void Prewarm(int count)
+        {
+            for (int i = PoolUtil.LiveCount(pool); i < count; i++)
+            {
+                GroundMark m = Create();
+                m.gameObject.SetActive(false);
+                pool.Push(m);
+            }
         }
 
         private static GroundMark Create()
