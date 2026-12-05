@@ -14740,7 +14740,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82c577dda710de84fa6ae54c93a79e70, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Combat.Health
-  maxHealth: 80
+  maxHealth: 110
   team: 1
   invulnerable: 0
 --- !u!114 &1982221142888466728

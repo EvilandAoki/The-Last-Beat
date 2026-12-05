@@ -134,6 +134,15 @@ namespace TheLastBeat.Companions.Gromm
             if (agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
         }
 
+        /// <summary>Lo levanta (reinicio del nivel o de una prueba): vida llena y a seguir al caballero.</summary>
+        public void Revive(Vector3 position)
+        {
+            Kneel(false);
+            State = GrommState.Following;
+            brain.Paused = false;
+            brain.Revive(position);
+        }
+
         /// <summary>Vuelve a defender su punto, como antes del rescate (el director del nivel lo pone así al empezar).</summary>
         public void StartDefending()
         {

@@ -30,10 +30,10 @@ Cada héroe tiene ataque básico y 2 habilidades en este nivel (la tercera, la d
 | | Lluvia de flechas | Círculo de 2,5 m bajo su blanco, cae a los 1,2 s | Salir del círculo |
 | Bruto, 180 de vida | Mazazo | Aviso de 1,2 s, 25 de daño, empuja y corta canción y hechizos; 1,2 s de recuperación | Alejarse; pegarle en la recuperación |
 | | Arremetida | Línea de aviso de 1 s, corre 10 m; si choca con un muro queda aturdido 2 s | Apartarse de la línea o ponerle un muro |
-| Varkas, fase 1 | Barrido | Media luna de 4,5 m, 20 de daño, aviso de 0,9 s | Salir del arco o rodearlo |
-| | Lanzada | Línea de 9 m hacia Lira, 25 de daño, aviso de 1 s; queda clavado 1,5 s | Apartar a Lira; pegarle mientras está clavado |
+| Varkas (1.500 de vida), fase 1 | Barrido | Media luna de 4,5 m, 16 de daño, aviso de 0,9 s | Salir del arco o rodearlo |
+| | Lanzada | Línea de 9 m hacia Lira, 18 de daño, aviso de 1 s; queda clavado 1,5 s | Apartar a Lira; pegarle mientras está clavado |
 | Varkas, fase 2 (a media vida) | Orden de silencio | Anillo que crece hasta 9 m en 1,5 s; corta canción y hechizos y Lira no canta durante 6 s (un corte normal son 4 s) | Muro de roca entre él y ellos, o salir del anillo |
-| | Salto | Círculo de 3 m sobre Lira o Brasa, 30 de daño, aviso de 1,2 s | Salir del círculo |
+| | Salto | Círculo de 3 m sobre Lira o Brasa, 22 de daño, aviso de 1,2 s | Salir del círculo |
 
 Toda forma de aviso es roja y se llena durante el tiempo de aviso (componente A1 de la línea B).
 
@@ -56,3 +56,10 @@ Toda forma de aviso es roja y se llena durante el tiempo de aviso (componente A1
 
 Decisión de Sebastian para #42: Brasa no pierde el nivel, para que la dificultad dependa de proteger a Lira y no de
 cuidar a cuatro personajes a la vez.
+
+## Ajuste por simulación (5 de diciembre)
+
+Varkas tiene **1.500 de vida**, espera **2 s** entre un ataque y el siguiente y sus daños son los de la tabla de arriba; **Lira tiene 110 de vida** (antes 80).
+Con los valores de partida la pelea duraba unos 18 s y la perdía el grupo siempre porque caía Lira. El detalle, las cinco configuraciones probadas y cómo repetir
+la simulación están en `docs/BALANCE.md`. Son valores de partida para las pruebas con personas (#67).
+
