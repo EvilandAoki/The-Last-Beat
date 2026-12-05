@@ -25,7 +25,7 @@ namespace TheLastBeat.Enemies.Boss
     ///           canción y los hechizos y Lira no canta durante 6 s; el Muro de roca de Gromm lo bloquea) y Salto (círculo de 3 m sobre
     ///           Lira o Brasa, 22 de daño, aviso de 1,2 s). Sigue usando el Barrido.
     ///
-    /// Un aturdimiento (el Temblor de Gromm) cancela el ataque en curso. Avisos en el suelo: PlaceholderTelegraph (provisional hasta A1).
+    /// Un aturdimiento (el Temblor de Gromm) cancela el ataque en curso. Avisos en el suelo: Telegraph (A1, tarea 121).
     /// Sonidos: los de EnemySounds del prefab (aviso, golpe y grito). Para el HUD y las escenas: Phase, Normalized, PhaseChanged y Defeated.
     /// </summary>
     [RequireComponent(typeof(EnemySoldier), typeof(NavMeshAgent), typeof(Health))]
@@ -145,7 +145,7 @@ namespace TheLastBeat.Enemies.Boss
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
             heroesMask = GameLayers.HeroesMask;
             soldier.SuppressOwnAttacks = true;
-            PlaceholderTelegraph.Prewarm(4);
+            Telegraph.Prewarm(4);
         }
 
         private void OnEnable()
@@ -310,7 +310,7 @@ namespace TheLastBeat.Enemies.Boss
             Face(target.transform.position);
             anim.SetTrigger(SweepHash);
             Windup();
-            telegraph = PlaceholderTelegraph.Cone(transform.position, transform.forward, sweepRadius, sweepAngle, sweepWindup);
+            telegraph = Telegraph.Cone(transform.position, transform.forward, sweepRadius, sweepAngle, sweepWindup);
             yield return WaitWhileNotInterrupted(sweepWindup);
             telegraph = null;
 
@@ -337,7 +337,7 @@ namespace TheLastBeat.Enemies.Boss
             Face(transform.position + direction);
             anim.SetTrigger(LanceHash);
             Windup();
-            telegraph = PlaceholderTelegraph.Line(transform.position, direction, lanceLength, lanceWidth, lanceWindup);
+            telegraph = Telegraph.Line(transform.position, direction, lanceLength, lanceWidth, lanceWindup);
             yield return WaitWhileNotInterrupted(lanceWindup);
             telegraph = null;
 
@@ -366,7 +366,7 @@ namespace TheLastBeat.Enemies.Boss
         {
             anim.SetTrigger(SilenceHash);
             Shout();
-            telegraph = PlaceholderTelegraph.Ring(transform.position, silenceRadius, silenceExpand);
+            telegraph = Telegraph.Ring(transform.position, silenceRadius, silenceExpand);
             yield return WaitWhileNotInterrupted(silenceExpand);
             telegraph = null;
 
@@ -402,7 +402,7 @@ namespace TheLastBeat.Enemies.Boss
             Face(landing);
             anim.SetTrigger(LeapHash);
             Windup();
-            telegraph = PlaceholderTelegraph.Circle(landing, leapRadius, leapWindup);
+            telegraph = Telegraph.Circle(landing, leapRadius, leapWindup);
             yield return WaitWhileNotInterrupted(leapWindup);
             telegraph = null;
 

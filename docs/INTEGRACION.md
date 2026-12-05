@@ -109,11 +109,17 @@ velocidad por `SpeedMultiplier` y usar `TauntTarget` si no es null. Sin el compo
 
 ### Aviso de ataque (A1)
 
-La línea A (Varkas, Brasa) llama a los avisos con esta forma. Mientras A1 no esté, se usan formas rojas planas internas:
+Componente `Telegraph` (`Scripts/Combat/Telegraph.cs`, tarea #121). Una llamada por forma, con posición, tamaño y duración:
 
 - `Telegraph.Circle(posición, radio, segundos)`, `Line(origen, dirección, largo, ancho, segundos)`,
   `Cone(origen, dirección, radio, ángulo, segundos)` y `Ring(centro, radioFinal, segundos)`.
+- Devuelven un `TelegraphShape` que se apaga solo al llenarse; `Cancel()` lo apaga antes (si aturden al atacante).
+  `Progress` (0 a 1) y `Remaining` dicen cuánto falta.
+- Tres capas: área en rojo oscuro, relleno que crece hasta el borde y destella los últimos 0,12 s, y un borde de 12 cm que
+  marca el límite exacto desde el primer instante. Se apoya en el suelo que haya debajo (capa `Ground`).
+- Salen de un pool y no reservan memoria en combate. `Telegraph.Prewarm(n)` los crea de antemano; `CancelAll()` los apaga todos.
 - Quien dibuja el aviso es la línea B; el tiempo de aviso y el daño los pone quien programa el ataque.
+- Fotos de prueba sobre el empedrado, la tierra y el pasto del nivel: *The Last Beat > Avisos de ataque > 2. Fotos en Nivel1_v2*.
 
 ### Caída de héroes y compañeros
 
@@ -149,6 +155,12 @@ Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las 
   - Gromm provisional (`TankPlaceholder`): `Speed` (float), `Kneel` (bool), `Hit` y `Die` (triggers).
   - Aldeano (`VillagerPlaceholder`): `Speed` (float), `Cower` y `Push` (bool) y `Celebrate` (trigger).
 - Con modelo animado, el aldeano y Gromm ya no se achatan para agacharse: lo hace su clip.
+
+### Avisos de ataque en el suelo (#116)
+Los avisos usan cuatro materiales de `Resources/Avisos`: `Aviso_Area`, `Aviso_Relleno`, `Aviso_Borde` y `Aviso_Destello` (el relleno en
+los últimos 0,12 s). Se pueden editar o cambiar por otros **con el mismo nombre** (textura, brillo, otro shader) sin tocar código. Las
+formas son mallas planas hacia arriba: círculo y media luna de radio 1, línea de 1 × 1 hacia +Z y anillo de radio 1. Ojo: con el
+pueblo apagado el posprocesado le quita color a todo; prueba el material con las fotos del menú *Avisos de ataque*.
 
 ### Casas y props (K5)
 - Para que *Kit > 2* y *Kit > 3* no pisen una pieza que mejoraste, añade el componente **`KitProtegido`** a la raíz de su
@@ -290,8 +302,8 @@ Un **aturdimiento** (el Temblor de Gromm) cancela el ataque en curso y apaga su 
 (el ícono de la canción en #64). `Varkas.AutoAttack = false` lo deja sin elegir ataques (cinemáticas); `DebugForceAttack(ataque, blanco)` lanza uno ya.
 
 ### Avisos en el suelo (A1)
-Mientras la línea B no entregue el componente de A1 (#121), Varkas usa `PlaceholderTelegraph` (`Enemies/Varkas/`): círculo, línea, media luna y anillo que crece,
-rojos y planos, con la misma forma que se acordó en la sección 7 (`Circle`, `Line`, `Cone`, `Ring`). Al llegar A1, se cambia ese único archivo por el suyo.
+Varkas usa el componente de A1 (`Telegraph`, tarea #121, sección 7): media luna en el Barrido, línea en la Lanzada, anillo que crece en la Orden de silencio y
+círculo en el Salto. Reemplazó a `PlaceholderTelegraph`, que dibujaba el círculo y la media luna de espaldas a la cámara cenital (no se veían).
 
 ### Sonidos y arte (líneas B y C)
 Usa los `EnemySounds` del prefab: `windup` (Teniente_Aviso) al empezar cada ataque, `swing` (Teniente_Golpe) al soltarlo y `spawn` (Teniente_Grito) en la Orden de silencio y
