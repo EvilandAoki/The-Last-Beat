@@ -19,11 +19,11 @@ namespace TheLastBeat.Enemies.Boss
     /// Va en el Teniente.prefab junto al EnemySoldier: el soldado le da el movimiento, la muerte y el pool (el nivel lo cuenta como
     /// siempre) y Varkas pone sus propios ataques. Mientras haya un aviso en el suelo, el soldado no se mueve (AddHold).
     ///
-    ///  Fase 1:  Barrido (media luna de 4,5 m, 20 de daño, aviso de 0,9 s) y Lanzada (línea de 9 m hacia Lira, 25 de daño, aviso de 1 s;
+    ///  Fase 1:  Barrido (media luna de 4,5 m, 16 de daño, aviso de 0,9 s) y Lanzada (línea de 9 m hacia Lira, 18 de daño, aviso de 1 s;
     ///           después queda clavado 1,5 s y recibe más daño).
     ///  Fase 2:  a media vida, con el letrero «Varkas: ¡Basta de ruido!»: Orden de silencio (anillo que crece hasta 9 m en 1,5 s; corta la
     ///           canción y los hechizos y Lira no canta durante 6 s; el Muro de roca de Gromm lo bloquea) y Salto (círculo de 3 m sobre
-    ///           Lira o Brasa, 30 de daño, aviso de 1,2 s). Sigue usando el Barrido.
+    ///           Lira o Brasa, 22 de daño, aviso de 1,2 s). Sigue usando el Barrido.
     ///
     /// Un aturdimiento (el Temblor de Gromm) cancela el ataque en curso. Avisos en el suelo: PlaceholderTelegraph (provisional hasta A1).
     /// Sonidos: los de EnemySounds del prefab (aviso, golpe y grito). Para el HUD y las escenas: Phase, Normalized, PhaseChanged y Defeated.
@@ -38,14 +38,14 @@ namespace TheLastBeat.Enemies.Boss
 
         [Header("Ritmo")]
         [Tooltip("Segundos entre el final de un ataque y el siguiente.")]
-        [SerializeField, Min(0f)] private float attackInterval = 1.2f;
+        [SerializeField, Min(0f)] private float attackInterval = 2f;
         [Tooltip("Si Lira está a menos de esto, va por ella aunque el caballero esté más cerca.")]
         [SerializeField, Min(0f)] private float bardPriorityRadius = 6f;
 
         [Header("Barrido")]
         [SerializeField, Min(0.5f)] private float sweepRadius = 4.5f;
         [SerializeField, Range(30f, 360f)] private float sweepAngle = 180f;
-        [SerializeField, Min(0f)] private float sweepDamage = 20f;
+        [SerializeField, Min(0f)] private float sweepDamage = 16f;
         [SerializeField, Min(0.1f)] private float sweepWindup = 0.9f;
         [SerializeField, Min(0f)] private float sweepRecover = 0.5f;
         [SerializeField, Min(0f)] private float sweepKnockback = 4f;
@@ -53,7 +53,7 @@ namespace TheLastBeat.Enemies.Boss
         [Header("Lanzada")]
         [SerializeField, Min(1f)] private float lanceLength = 9f;
         [SerializeField, Min(0.3f)] private float lanceWidth = 1.2f;
-        [SerializeField, Min(0f)] private float lanceDamage = 25f;
+        [SerializeField, Min(0f)] private float lanceDamage = 18f;
         [SerializeField, Min(0.1f)] private float lanceWindup = 1f;
         [Tooltip("Segundos que queda clavado después de la Lanzada.")]
         [SerializeField, Min(0f)] private float lanceStuck = 1.5f;
@@ -71,7 +71,7 @@ namespace TheLastBeat.Enemies.Boss
 
         [Header("Salto (fase 2)")]
         [SerializeField, Min(0.5f)] private float leapRadius = 3f;
-        [SerializeField, Min(0f)] private float leapDamage = 30f;
+        [SerializeField, Min(0f)] private float leapDamage = 22f;
         [SerializeField, Min(0.1f)] private float leapWindup = 1.2f;
         [SerializeField, Min(0.1f)] private float leapTime = 0.45f;
         [SerializeField, Min(0f)] private float leapCooldown = 8f;

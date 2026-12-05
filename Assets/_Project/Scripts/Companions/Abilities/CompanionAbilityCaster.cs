@@ -179,6 +179,17 @@ namespace TheLastBeat.Companions.Abilities
             Released?.Invoke(ability);
         }
 
+        /// <summary>Deja todas las habilidades listas (reinicio del nivel o de una prueba).</summary>
+        public void ResetCooldowns()
+        {
+            if (current != null) EndCast(true);
+            for (int i = 0; i < onCooldown.Length; i++)
+            {
+                if (onCooldown[i]) CooldownFinished?.Invoke(i);
+                onCooldown[i] = false;
+            }
+        }
+
         /// <summary>Corta el casteo en curso (golpe, aturdimiento, muerte o una orden de arriba).</summary>
         public void Cancel() => EndCast(true);
 

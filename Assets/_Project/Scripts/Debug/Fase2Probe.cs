@@ -578,7 +578,7 @@ namespace TheLastBeat.DebugTools
             if (mage != null) mage.AddMoveLock();
 
             Varkas varkas = SpawnVarkas(knight.transform.position + new Vector3(3f, 0f, 0f));
-            Check(varkas != null && varkas.Health.MaxHealth >= 599f, $"el Teniente lleva Varkas con {varkas.Health.MaxHealth:0} de vida");
+            Check(varkas != null && varkas.Health.MaxHealth >= 1499f, $"el Teniente lleva Varkas con {varkas.Health.MaxHealth:0} de vida");
             yield return null;
 
             // --- Barrido: aviso y daño.
@@ -600,7 +600,7 @@ namespace TheLastBeat.DebugTools
             varkas.GetComponent<NavMeshAgent>().Warp(varkas.transform.position);
             varkas.DebugForceAttack(VarkasAttack.Lance);
             yield return new WaitForSeconds(1.3f);
-            Check(bard.Health.CurrentHealth <= bHp - 20f, $"la Lanzada le hace daño a Lira ({bHp:0} a {bard.Health.CurrentHealth:0})");
+            Check(bard.Health.CurrentHealth <= bHp - 15f, $"la Lanzada le hace daño a Lira ({bHp:0} a {bard.Health.CurrentHealth:0})");
             Check(varkas.IsStuck, "después de la Lanzada queda clavado");
             float vHp = varkas.Health.CurrentHealth;
             varkas.Health.TakeDamage(DamageInfo.Create(10f, null, Team.Heroes, varkas.transform.position, Vector3.zero));
@@ -659,7 +659,7 @@ namespace TheLastBeat.DebugTools
             yield return new WaitForSeconds(0.5f);
             Check(ActiveTelegraphs() >= 1, "el Salto marca el círculo donde va a caer");
             yield return new WaitForSeconds(1.8f);
-            Check(jumpTarget.CurrentHealth <= jHp - 25f, $"el Salto le hace daño a quien estaba marcado ({jHp:0} a {jumpTarget.CurrentHealth:0})");
+            Check(jumpTarget.CurrentHealth <= jHp - 18f, $"el Salto le hace daño a quien estaba marcado ({jHp:0} a {jumpTarget.CurrentHealth:0})");
             Check(Flat(varkas.transform.position, markedPoint) < 2.5f, $"y Varkas cae sobre el punto marcado ({Flat(varkas.transform.position, markedPoint):0.0} m del punto; el blanco quedó a {Flat(jumpTransform.position, markedPoint):0.0} m)");
             yield return new WaitForSeconds(0.8f);
 

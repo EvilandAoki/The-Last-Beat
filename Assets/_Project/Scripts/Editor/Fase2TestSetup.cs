@@ -35,6 +35,8 @@ namespace TheLastBeat.EditorTools
         private const string SoldierPath = "Assets/_Project/Prefabs/Enemies/Soldado.prefab";
         private const string BrutePath = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
         public const string RolesFolder = "Assets/_Project/ScriptableObjects/Companions";
+        private const float VarkasHealth = 1500f; // balance (docs/BALANCE.md): la pelea dura unos 45 s
+        private const float BardHealth = 110f;     // balance: con 80, Lira cae en unos 15 s
         private const string LieutenantPath = "Assets/_Project/Prefabs/Enemies/Teniente.prefab";
         public const string BrasaPath = "Assets/_Project/Prefabs/Heroes/Brasa.prefab";
         public const string GrommPath = "Assets/_Project/Prefabs/Heroes/Gromm.prefab";
@@ -96,6 +98,13 @@ namespace TheLastBeat.EditorTools
                 if (roleProperty.objectReferenceValue != support)
                 {
                     SetupUtils.Set(brain, "role", support);
+                    dirty = true;
+                }
+
+                var bardHealth = root.GetComponent<Health>();
+                if (bardHealth != null && !Mathf.Approximately(bardHealth.MaxHealth, BardHealth))
+                {
+                    SetupUtils.SetFloat(bardHealth, "maxHealth", BardHealth);
                     dirty = true;
                 }
 
@@ -339,14 +348,29 @@ namespace TheLastBeat.EditorTools
                 bool dirty = false;
                 if (root.GetComponent<Varkas>() == null) { root.AddComponent<Varkas>(); dirty = true; }
                 var health = root.GetComponent<Health>();
-                if (health != null && !Mathf.Approximately(health.MaxHealth, 600f))
+                if (health != null && !Mathf.Approximately(health.MaxHealth, VarkasHealth))
                 {
-                    SetupUtils.SetFloat(health, "maxHealth", 600f);
+                    SetupUtils.SetFloat(health, "maxHealth", VarkasHealth);
                     dirty = true;
                 }
 
+                // Valores del balance (docs/BALANCE.md): se fijan aquí porque el prefab guarda los que tenía al añadir el componente.
+                var varkas = root.GetComponent<Varkas>();
+                var serialized = new SerializedObject(varkas);
+                foreach (var (field, value) in new[] { ("attackInterval", 2f), ("sweepDamage", 16f), ("lanceDamage", 18f), ("leapDamage", 22f) })
+                {
+                    SerializedProperty property = serialized.FindProperty(field);
+                    if (property != null && !Mathf.Approximately(property.floatValue, value))
+                    {
+                        property.floatValue = value;
+                        dirty = true;
+                    }
+                }
+
+                if (serialized.hasModifiedProperties) serialized.ApplyModifiedPropertiesWithoutUndo();
+
                 if (dirty) PrefabUtility.SaveAsPrefabAsset(root, LieutenantPath);
-                Debug.Log($"[{Tag}] {LieutenantPath}: Varkas {(dirty ? "añadido (600 de vida)" : "ya estaba")}. El nivel lo usa sin cambios: sigue siendo el Teniente del pool.");
+                Debug.Log($"[{Tag}] {LieutenantPath}: Varkas {(dirty ? $"listo ({VarkasHealth} de vida y los valores del balance)" : "ya estaba")}. El nivel lo usa sin cambios: sigue siendo el Teniente del pool.");
             }
             finally
             {
@@ -729,6 +753,18 @@ namespace TheLastBeat.EditorTools
             report.AppendLine(failures == 0 ? "RESULTADO: TODO BIEN" : $"RESULTADO: {failures} FALLOS");
             System.IO.File.WriteAllText("Logs/fase2_integracion.txt", report.ToString());
             EditorApplication.Exit(failures == 0 ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Abre Test_Fase2, pone la simulación de la pelea contra Varkas (BalanceProbe) y entra en Play. Resultado en Logs/fase2_balance.md.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.RunBalance (con pantalla). BAL_RUNS = peleas por modo.
+        /// </summary>
+        public static void RunBalance()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) b.gameObject.SetActive(true);
+            new GameObject("Fase2_Balance").AddComponent<BalanceProbe>();
+            EditorApplication.EnterPlaymode();
         }
 
         /// <summary>
