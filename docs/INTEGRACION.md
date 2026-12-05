@@ -382,3 +382,21 @@ distancia de tiro (`attackRange` 10 m). Menú *The Last Beat > Enemigos > Crear 
 - Línea C: Animator `Speed`, `Aim`, `Attack`, `Rain`, `Retreat`; efectos `ArrowTrail`, `ArrowImpact` y `ArrowRain`; anclaje `Anclaje_Arco`.
   El modelo definitivo (#47) se cambia en el hijo del modelo de la variante.
 - Prueba automática: `-executeMethod TheLastBeat.DebugTools.ArcherProbe.Run` (sin `-quit`) sobre `Test_Fase2`; resultado en `Logs/arquero_probe.txt`.
+
+## 17. Demonio bruto (tarea #56, línea B)
+
+`Prefabs/Enemies/Bruto.prefab` (la variante grande del soldado que ya usa la arena del patio) lleva el componente `BruteAttack` y una maza
+provisional en la mano derecha. Como el arquero, el soldado le da movimiento, muerte, pool y estados (`SuppressOwnAttacks`). No se tambalea
+con los golpes pesados (`heavyHitStun` 0): solo el aturdimiento le corta un ataque. Menú *The Last Beat > Enemigos > Actualizar el bruto*.
+
+| Ataque | Qué hace |
+|---|---|
+| **Mazazo** | Círculo de 2,2 m delante de él, 1,2 s de aviso; 25 de daño, empuja y corta la canción de Lira y el casteo de Brasa (golpe que interrumpe). Después queda 1,2 s recuperándose (`IsRecovering`) |
+| **Arremetida** | Línea de 10 × 1,6 m con 1 s de aviso; corre en línea recta y arrolla (20 de daño, aparta a un lado). Si choca con una pared o con el Muro de roca queda aturdido 2 s (`Crashed`) |
+
+- Blanco: el que lo provocó (`TauntTarget`) y si no el que persigue el soldado. La Arremetida avisa a Gromm con `GrommAI.BroadcastThreat`.
+- `AutoAttack = false` lo deja quieto; `DebugForce(ataque, blanco)` lanza uno. Eventos `ActionStarted`, `ActionLanded` y `Crashed`.
+- Sonidos: `windup` = `Bruto_Aviso` y `swing` = `Bruto_Golpe` (también en el choque). Línea C: Animator `Speed`, `Attack` (Mazazo), `Charge`
+  y `Stunned`; efectos `SmashImpact`, `ChargeDust` y `ChargeCrash`; anclaje `Anclaje_Maza`.
+- Prueba automática: `-executeMethod TheLastBeat.DebugTools.BruteProbe.Run` (sin `-quit`) sobre `Test_Fase2`; resultado en `Logs/bruto_probe.txt`.
+  Fotos del soldado, el arquero y el bruto en el mercado: *The Last Beat > Enemigos > Fotos de soldado, arquero y bruto*.
