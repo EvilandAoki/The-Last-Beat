@@ -69,6 +69,47 @@ namespace TheLastBeat.EditorTools
             (RolesFolder + "/Gromm/MuroDeRoca.asset", "hab_muro_de_roca"),
         };
 
+        [MenuItem("The Last Beat/Fase 2/9. Poner la bardo sobre la IA de compañeros")]
+        public static void SetupBard()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BardPath) == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {BardPath}.");
+                return;
+            }
+
+            CompanionRole support = EnsureRoles()[0];
+            if (!support.seeksShelter)
+            {
+                support.seeksShelter = true; // el asset es anterior a este campo
+                EditorUtility.SetDirty(support);
+            }
+
+            GameObject root = PrefabUtility.LoadPrefabContents(BardPath);
+            try
+            {
+                var brain = root.GetComponent<CompanionBrain>();
+                bool dirty = false;
+                if (brain == null) { brain = root.AddComponent<CompanionBrain>(); dirty = true; }
+                var roleProperty = new SerializedObject(brain).FindProperty("role");
+                if (roleProperty.objectReferenceValue != support)
+                {
+                    SetupUtils.Set(brain, "role", support);
+                    dirty = true;
+                }
+
+                if (dirty) PrefabUtility.SaveAsPrefabAsset(root, BardPath);
+                Debug.Log($"[{Tag}] {BardPath}: {(dirty ? "CompanionBrain con Rol_Apoyo añadido" : "ya estaba sobre la IA de compañeros")}.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("The Last Beat/Fase 2/7. Poner el HUD del grupo en el prefab del HUD")]
         public static void SetupPartyHud()
         {
@@ -440,7 +481,7 @@ namespace TheLastBeat.EditorTools
                 r.displayName = "Apoyo"; r.behavior = CompanionRole.Behavior.Support;
                 r.followDistance = 3.5f; r.tolerance = 0.75f; r.minDistance = 2f; r.slotAngle = 20f; r.followSpeed = 5.5f;
                 r.dangerRadius = 5f; r.safeRadius = 7.5f; r.fleeDistance = 6f; r.fleeSpeed = 6.5f; r.leashRadius = 7f;
-                r.lossIsDefeat = true; r.attackable = false; // Lira ya es objetivo de los enemigos por HeroTargets
+                r.lossIsDefeat = true; r.attackable = false; r.seeksShelter = true; // Lira ya es objetivo de los enemigos por HeroTargets
             });
             var ranged = EnsureRole("Rol_Distancia", r =>
             {
@@ -541,6 +582,7 @@ namespace TheLastBeat.EditorTools
 
             SetupPrefabs();
             SetupPartyHud();
+            SetupBard();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 

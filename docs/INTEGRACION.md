@@ -316,3 +316,20 @@ arma sola con lo que haya en la escena; no hay que cablear nada.
   `MainMixer` y se aplica al arrancar cada escena. La pausa pone `Time.timeScale = 0` y `AudioListener.pause = true`, así que se detiene el audio de combate
   (música, efectos y ambiente); los sonidos de los menús usan `ignoreListenerPause` y siguen sonando. No hizo falta cambiar nada.
 
+## 14. La bardo sobre la IA de compañeros (tarea #52)
+
+Lira ahora se mueve con el mismo `CompanionBrain` que Brasa y Gromm, con el rol de apoyo (`Rol_Apoyo`, ya está en `Bardo.prefab`). `BardCompanion` **conserva
+toda su API** (`State`, `StateChanged`, `Died`, `AddMoveLock`/`RemoveMoveLock`, `AimAt`, `Revive`, `DangerRadius`, `IsStunned`, `Health`, `IsDead`), así que
+`LevelFlow`, `Nivel1Director`, el HUD, el minimapa, la música, `BardCombatAI`, las habilidades y `BardAnimator` funcionan sin cambios. Lo único que sigue
+siendo solo suyo es apuntar mientras lanza una habilidad (`AimAt`), avisar de su caída (perderla es una derrota: `Rol_Apoyo.lossIsDefeat`) y reiniciar su
+canción y sus habilidades al revivir.
+
+- **Mismos valores que antes** (los de `Rol_Apoyo`): se queda a 3,5 m del caballero, huye con histéresis de los enemigos a menos de 5 m (vuelve a 7,5 m), correa
+  de 7 m, se recoloca si se atasca y se teletransporta si el caballero se aleja más de 25 m.
+- **Mejoras:** se coloca a la espalda del caballero (nunca por delante), no se amontona con Gromm ni con Brasa, respeta el aturdimiento y la ralentización
+  (`StatusEffects`) y **busca refugio detrás de Gromm** cuando huye y él está en el grupo (`CompanionRole.seeksShelter`, `shelterDistance`).
+- Los valores se ajustan en `ScriptableObjects/Companions/Rol_Apoyo.asset`. Si un prefab de la bardo no tiene el rol asignado, usa unos valores de respaldo iguales a los
+  del asset (`CompanionRole.CreateSupport`).
+- Para poner la bardo sobre la IA en un proyecto que no la tenga: *The Last Beat > Fase 2 > 9. Poner la bardo sobre la IA de compañeros*. Las instancias del prefab
+  (Pueblo, Nivel1_v2, Test_Combo) lo reciben solas, sin cambios en las escenas.
+
