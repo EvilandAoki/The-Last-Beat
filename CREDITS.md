@@ -23,9 +23,11 @@ terceros. Salvo los de la última fila de la tabla, están sintetizados por cód
 | `Assets/_Project/Art/Models/Soldado/Soldado.fbx`, `Soldado_Color.jpg`, `Cimitarra.fbx` y `Cimitarra_Color.jpg` | #24 | Generados con Tripo3D (plan de pago) desde el concept art; esqueleto con el autorig de Mixamo (Adobe) |
 | Animaciones de la Nota, el Golpe de bajo y la Pista de baile (`Art/Models/Bard/Clips/`), y texturas de `VFX/Bard/` | #26, #33 | Originales del equipo (Kevin Aristizabal): animadas en Blender y generadas por código |
 | Materiales y texturas de `VFX/Knight/` | #33 | Originales del equipo (Kevin Aristizabal), generados por código |
-| Reacciones al golpe del caballero (`Art/Models/Hero/Clips/`) | #25 | Animaciones de Mixamo (Adobe) |
-| Animaciones del soldado | #27 | Las del caballero (`Hero.fbx`), por retargeting Humanoid |
-| Animaciones del caballero (`Art/Models/Hero/Hero.fbx`) | #8, #25 | Originales del equipo, generadas con `Tools/Blender/build_hero.py` |
+| Animaciones del caballero (`Art/Models/Caballero/Clips/`) | #25 | Reposo, caminar, correr, el combo, las reacciones al golpe y la muerte son de Mixamo (Adobe). La Embestida, el Giro y su remate están animados en Blender por el equipo (Kevin Aristizabal) sobre ese mismo esqueleto |
+| Animaciones del soldado | #27 | Las del caballero, por retargeting Humanoid. El tajo (`Art/Models/Soldado/Clips/Soldado@Attack.fbx`) es de Mixamo (Adobe) |
+| `Assets/_Project/Art/Models/Bard/Bard.fbx`, `Laud.fbx` y sus texturas (`Textures/BardBody.jpg`, `Textures/BardLaud.jpg`) | #23 | Generados con Tripo3D (plan de pago) desde el concept art; esqueleto con el autorig de Mixamo (Adobe) |
+| Bucle de tocar el laúd (`Art/Models/Bard/Clips/Bard@Play.fbx`) | #26 | Original del equipo (Kevin Aristizabal), animado en Blender |
+| Héroe provisional de la escena de pruebas (`Art/Models/Hero/Hero.fbx`) | #8 | Original del equipo, generado con `Tools/Blender/build_hero.py` |
 | `Assets/_Project/Art/UI/**`, `Assets/_Project/Art/Environment/Pueblo/**`, `docs/arte/portada_*` | Pack de arte | Originales del equipo, generados con `Tools/Art/*.py` a partir del concept art del equipo |
 | `Assets/_Project/Art/UI/Icons/hab_golpe_de_bajo.png`, `hab_pista_de_baile.png` y sus versiones en `SinMarco/` | Pack de arte | Generados con IA (herramienta externa) a partir del concept art de la bardo y el caballero; recortados a esquinas redondeadas con transparencia por script |
 | `Assets/_Project/Art/Fonts/Anton-Regular.ttf` | Pack de arte | Anton, The Anton Project Authors · SIL OFL 1.1 |
