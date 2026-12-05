@@ -49,6 +49,10 @@ namespace TheLastBeat.DebugTools
             {
                 yield return VarkasTests();
             }
+            else if (only == "hud")
+            {
+                yield return HudTests();
+            }
             else
             {
                 yield return Control();
@@ -57,6 +61,7 @@ namespace TheLastBeat.DebugTools
                 yield return GrommTests();
                 yield return BrasaTests();
                 yield return VarkasTests();
+                yield return HudTests();
                 yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
             }
 
@@ -673,6 +678,88 @@ namespace TheLastBeat.DebugTools
 
             bard.RemoveMoveLock();
             if (mage != null) mage.RemoveMoveLock();
+        }
+
+        private static UnityEngine.UI.Text FindText(string name, string parentName = null)
+        {
+            foreach (var t in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Text>())
+            {
+                if (!t.gameObject.scene.IsValid() || t.gameObject.name != name) continue;
+                if (parentName != null && (t.transform.parent == null || t.transform.parent.name != parentName)) continue;
+                return t;
+            }
+
+            return null;
+        }
+
+        private static int CountNamed(string name, string parentName)
+        {
+            int n = 0;
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+                if (t.gameObject.scene.IsValid() && t.name == name && t.parent != null && t.parent.name == parentName && t.gameObject.activeInHierarchy) n++;
+            return n;
+        }
+
+        // Interfaz de la fase 2 (tarea 64): panel del grupo, barra de Varkas y el ícono de la canción silenciada.
+        private IEnumerator HudTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(1.2f);
+
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            var song = bard.GetComponent<SongBuff>();
+            bard.Health.Heal(bard.Health.MaxHealth);
+            Check(FindObjectsByType<TheLastBeat.UI.PartyHud>(FindObjectsSortMode.None).Length == 1, "el HUD tiene PartyHud (prefab)");
+
+            // Brasa vuelve a la escena (en el modo completo ya está, caída).
+            BrasaCompanion brasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) brasa = b;
+            if (brasa != null && !brasa.gameObject.activeSelf) brasa.gameObject.SetActive(true);
+            yield return new WaitForSeconds(1.5f);
+
+            // --- Panel del grupo: una fila por compañero que no es de apoyo, con las recargas de sus habilidades.
+            int rowsShown = CountNamed("Nombre", "PanelGrupo");
+            Check(rowsShown >= 2, $"el panel del grupo muestra a los compañeros ({rowsShown} filas)");
+            Check(CountNamed("Habilidad1", "PanelGrupo") >= 2, "y las habilidades de cada uno");
+            var downLabel = FindText("FueraDeCombate");
+            if (brasa != null && !brasa.IsDown)
+            {
+                brasa.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Demons, brasa.transform.position, Vector3.zero));
+                yield return new WaitForSeconds(0.5f);
+            }
+
+            bool anyDown = false;
+            foreach (var t in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Text>())
+                if (t.gameObject.scene.IsValid() && t.gameObject.name == "FueraDeCombate" && t.gameObject.activeInHierarchy) anyDown = true;
+            Check(anyDown, "un compañero caído se muestra «FUERA DE COMBATE»");
+
+            // --- Barra de jefe de Varkas.
+            Check(CountNamed("BarraDeJefe", "PartyCanvas") == 0, "sin Varkas no hay barra de jefe");
+            Varkas varkas = SpawnVarkas(knight.transform.position + new Vector3(6f, 0f, 0f));
+            yield return new WaitForSeconds(0.6f);
+            Check(CountNamed("BarraDeJefe", "PartyCanvas") == 1, "con Varkas en la escena aparece la barra de jefe");
+            var phase = FindText("Fase", "BarraDeJefe");
+            Check(phase != null && phase.text == string.Empty, "empieza sin aviso de fase");
+            float toHalf = varkas.Health.CurrentHealth - varkas.Health.MaxHealth * 0.49f;
+            varkas.Health.TakeDamage(DamageInfo.Create(toHalf, null, Team.Heroes, varkas.transform.position, Vector3.zero));
+            yield return new WaitForSeconds(0.5f);
+            Check(phase != null && phase.text == "FASE 2", "al cambiar de fase la barra dice FASE 2");
+            varkas.Health.TakeDamage(DamageInfo.Create(99999f, null, Team.Heroes, varkas.transform.position, Vector3.zero));
+            yield return new WaitForSeconds(3.2f);
+            Check(CountNamed("BarraDeJefe", "PartyCanvas") == 0, "al caer Varkas la barra desaparece");
+
+            // --- El ícono de la canción cuando la silencian.
+            song.ResetSong();
+            yield return new WaitForSeconds(0.3f);
+            var songLabel = FindText("EtiquetaCancion");
+            Check(songLabel != null && songLabel.text == "CANCIÓN", "con Lira cantando el ícono dice CANCIÓN");
+            song.Silence(6f);
+            yield return new WaitForSeconds(0.5f);
+            Check(songLabel != null && songLabel.text == "SILENCIO", "silenciada, el ícono dice SILENCIO");
+            song.ResetSong();
+            yield return new WaitForSeconds(0.5f);
+            Check(songLabel != null && songLabel.text == "CANCIÓN", "al volver a cantar vuelve a decir CANCIÓN");
         }
 
         // Que el juego se pueda jugar: el caballero responde al teclado y la cámara lo sigue.

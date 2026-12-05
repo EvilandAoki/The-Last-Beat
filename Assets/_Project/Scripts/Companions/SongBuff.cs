@@ -63,6 +63,9 @@ namespace TheLastBeat.Companions
 
         /// <summary>true mientras dura un silencio largo (la Orden de silencio de Varkas): el HUD la muestra "silenciada".</summary>
         public bool IsSilenced => Time.time < silencedUntil;
+        /// <summary>Segundos que le quedan al silencio largo, y cuánto duró en total (para el temporizador del ícono).</summary>
+        public float SilenceRemaining => Mathf.Max(0f, silencedUntil - Time.time);
+        public float SilenceDuration { get; private set; }
         private float silencedUntil;
         public bool IsSinging => State == SongState.Singing;
         public float Radius => radius;
@@ -214,6 +217,7 @@ namespace TheLastBeat.Companions
             if (State == SongState.Recovering && now + Mathf.Max(0f, stateEndsAt - now) > now + seconds) return; // ya calla más tiempo
             stateEndsAt = end;
             silencedUntil = Mathf.Max(silencedUntil, now + seconds);
+            SilenceDuration = silencedUntil - now;
             if (State != SongState.Interrupted) SetState(SongState.Interrupted);
             NotifyInterrupted(!wasSinging);
         }
