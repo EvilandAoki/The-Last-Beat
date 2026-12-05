@@ -61,7 +61,7 @@ namespace TheLastBeat.UI
 
         private class BardSlotView
         {
-            public Image overlay;
+            public Image border, icon, overlay;
             public Text name, seconds;
             public int shownSeconds = -1;
         }
@@ -305,6 +305,7 @@ namespace TheLastBeat.UI
 
             float remaining = bardCaster.GetCooldownRemaining(index);
             view.overlay.fillAmount = bardCaster.GetCooldown01(index);
+            if (view.border != null) view.border.color = remaining > 0f ? coolingColor : bardColor; // gris mientras recarga, morado listo
             int seconds = remaining > 0f ? Mathf.CeilToInt(remaining) : -1;
             if (seconds == view.shownSeconds) return;
             view.shownSeconds = seconds;
@@ -428,9 +429,15 @@ namespace TheLastBeat.UI
                 BardSlotView view = bardSlots[i];
                 RectTransform slot = Rect(root, "HabilidadBardo" + (i + 1), new Vector2(1f, 0f), new Vector2(1f, 0f),
                     new Vector2(1f, 0f), new Vector2(-70f - (bardSlots.Length - 1 - i) * 190f, 40f), new Vector2(96f, 96f));
-                Img(slot, "Borde", HudSprites.Square, bardColor, Vector2.zero, Vector2.one);
+                view.border = Img(slot, "Borde", HudSprites.Square, bardColor, Vector2.zero, Vector2.one);
                 Img(slot, "Fondo", HudSprites.Square, new Color(0.08f, 0.09f, 0.12f, 0.95f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
-                view.overlay = Img(slot, "Recarga", HudSprites.Square, new Color(1f, 1f, 1f, 0.18f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
+
+                // El ícono de la habilidad (BardAbilityData.icon), como en las del caballero; sin ícono, un recuadro oscuro.
+                BardAbility iconAbility = bardCaster.GetAbility(i);
+                Sprite iconSprite = iconAbility != null && iconAbility.Data != null ? iconAbility.Data.icon : null;
+                view.icon = Img(slot, "Icono", iconSprite != null ? iconSprite : HudSprites.Square, iconSprite != null ? Color.white : new Color(0.25f, 0.28f, 0.34f),
+                    new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
+                view.overlay = Img(slot, "Recarga", HudSprites.Square, new Color(0f, 0f, 0f, 0.7f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
                 view.overlay.type = Image.Type.Filled;
                 view.overlay.fillMethod = Image.FillMethod.Radial360;
                 view.overlay.fillOrigin = 2;
