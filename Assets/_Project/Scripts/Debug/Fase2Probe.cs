@@ -723,6 +723,16 @@ namespace TheLastBeat.DebugTools
             if (brasa != null && !brasa.gameObject.activeSelf) brasa.gameObject.SetActive(true);
             yield return new WaitForSeconds(1.5f);
 
+            // --- Los íconos de las habilidades de la bardo se ven en el HUD (Golpe de bajo y Pista de baile).
+            int bardIcons = 0;
+            foreach (var img in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Image>())
+            {
+                if (!img.gameObject.scene.IsValid() || img.gameObject.name != "Icono" || img.transform.parent == null) continue;
+                if (img.transform.parent.name.StartsWith("HabilidadBardo") && img.sprite != null && img.sprite.texture != null && img.sprite.texture.width >= 128) bardIcons++;
+            }
+
+            Check(bardIcons == 2, $"el HUD muestra los 2 íconos de la bardo ({bardIcons})");
+
             // --- Panel del grupo: una fila por compañero que no es de apoyo, con las recargas de sus habilidades.
             int rowsShown = CountNamed("Nombre", "PanelGrupo");
             Check(rowsShown >= 2, $"el panel del grupo muestra a los compañeros ({rowsShown} filas)");
