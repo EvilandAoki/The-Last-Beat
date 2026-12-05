@@ -9,14 +9,17 @@ using UnityEngine.Rendering;
 namespace TheLastBeat.EditorTools
 {
     /// <summary>
-    /// Monta en Bardo.prefab los efectos de la Nota, el Golpe de bajo y la Pista de baile (portado del
-    /// BardVfxBuilder de Kevin). Usa los materiales y texturas ya generados en VFX/Bard. Lo llama
+    /// Monta en Bardo.prefab los efectos de la Nota, el Golpe de bajo y la Pista de baile y el resplandor del laúd.
+    /// Usa los materiales y texturas ya generados en VFX/Bard. Lo llama
     /// BardCombatSetup. Los objetos se rehacen en cada ejecución: para cambiar el aspecto, edita las constantes.
     /// </summary>
     public static class BardVfxSetup
     {
         private const string Folder = "Assets/_Project/VFX/Bard/";
         private const string Prefix = "VFX_";
+        private const string SocketName = "LuteSocket";
+        private static readonly Vector3 GlowOffset = new Vector3(0f, -0.22f, 0.05f);   // respecto a LuteSocket: entre la caja y el mástil
+        private static Vector3 glowOffset;
 
         // ---------- Ajustes (cambiar aquí y volver a ejecutar el menú) ----------
         private static readonly Color DeepPurple = new Color(0.45f, 0.12f, 0.95f, 1f);
@@ -76,8 +79,11 @@ namespace TheLastBeat.EditorTools
             var floorFrames = new Texture2D[4];
             for (int i = 0; i < floorFrames.Length; i++) floorFrames[i] = Load<Texture2D>("T_VFX_BardDanceFloor_" + i + ".png");
 
-            // El resplandor cuelga del pecho (nuestro modelo no tiene el LuteSocket del de Kevin).
-            Transform socket = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Chest) : null;
+            // El resplandor cuelga del laúd (LuteSocket), entre la caja y el mástil, y simula en local: lo sigue también
+            // cuando sube sobre la cabeza. Sin laúd, cuelga del pecho.
+            Transform socket = FindSocket(animator.transform);
+            glowOffset = socket != null ? GlowOffset : Vector3.zero;
+            if (socket == null) socket = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Chest) : null;
             if (socket == null) socket = bard.transform;
 
             // ----- Limpia un montaje anterior -----
@@ -154,6 +160,18 @@ namespace TheLastBeat.EditorTools
 
         // ---------- Objetos del prefab ----------
 
+        private static Transform FindSocket(Transform root)
+        {
+            if (root.name == SocketName) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindSocket(root.GetChild(i));
+                if (found != null) return found;
+            }
+
+            return null;
+        }
+
         /// <summary>
         /// Resplandor del laúd: una sola partícula grande y suave que BardNoteVfx.EmitGlow emite a mano. Cuelga del
         /// hueso del pecho y simula en local, así que sigue a la guitarra cuando la bardo se mueve.
@@ -161,7 +179,7 @@ namespace TheLastBeat.EditorTools
         /// </summary>
         private static ParticleSystem CreateGlow(Transform bard, Transform socket, Material material)
         {
-            ParticleSystem system = NewSystem(socket, Prefix + "LuteGlow", Vector3.zero);
+            ParticleSystem system = NewSystem(socket, Prefix + "LuteGlow", glowOffset);
             system.transform.position = bard.TransformPoint(GlowPosition);
 
             ParticleSystem.MainModule main = system.main;

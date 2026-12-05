@@ -1,32 +1,29 @@
 using System.Collections.Generic;
 using System.Linq;
 using TheLastBeat.Audio;
+using TheLastBeat.Characters;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Feedback;
 using TheLastBeat.UI;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEngine;
 
 namespace TheLastBeat.EditorTools
 {
     /// <summary>
-    /// Instala el combate de la bardo y sus extras (traídos del repositorio de Kevin). Menú: The Last Beat/Bardo/Instalar combate.
-    ///  1. Bard.controller: triggers Note, BassDrop y DanceFloor; capa "Ataque" (tren superior) y capa "Habilidades"
-    ///     (cuerpo completo), con los clips de Art/Models/Bard/Clips retargeteados a nuestro modelo (Humanoid).
-    ///  2. Bardo.prefab: la Nota, las dos habilidades, la IA de combate y sus efectos (BardVfxSetup).
-    ///  3. Destello al recibir daño (héroes en rojo, soldado en blanco), pasos, latido del aura y sonido de botones.
-    ///  4. Vuelve a montar el audio en Pueblo para asignar los sonidos de la bardo (AudioSetup).
-    /// Requiere "Instalar modelo 3D". Es repetible: no duplica componentes ni capas.
+    /// Instala el combate de la bardo y sus extras. Menú: The Last Beat/Bardo/Instalar combate.
+    ///  1. Bardo.prefab: la Nota, las dos habilidades, su animación (AbilityAnimationBridge), la IA de combate y sus
+    ///     efectos (BardVfxSetup). Los triggers Note,
+    ///     BassDrop y DanceFloor y las capas "Ataque" y "Habilidades" ya vienen en Bard.controller (BardModelSetup).
+    ///  2. Destello al recibir daño (héroes en rojo, soldado en blanco), pasos, latido del aura y sonido de botones.
+    ///  3. Vuelve a montar el audio en Pueblo para asignar los sonidos de la bardo (AudioSetup).
+    /// Requiere "Bardo: montar el modelo", que además llama a InstallBard al terminar. Es repetible: no duplica componentes.
     /// </summary>
     public static class BardCombatSetup
     {
         private const string Tag = "BardCombatSetup";
-        private const string ModelFolder = "Assets/_Project/Art/Models/Bard";
-        private const string ClipFolder = ModelFolder + "/Clips";
-        private const string ControllerPath = ModelFolder + "/Bard.controller";
         private const string DataFolder = "Assets/_Project/ScriptableObjects/Abilities/Bard";
         private const string BardPrefabPath = "Assets/_Project/Prefabs/Heroes/Bardo.prefab";
         private const string KnightPrefabPath = "Assets/_Project/Prefabs/Heroes/Knight.prefab";
@@ -34,16 +31,6 @@ namespace TheLastBeat.EditorTools
         private const string AuraPrefabPath = "Assets/_Project/VFX/Prefabs/VFX_AuraCancion.prefab";
         private const string ThemePath = "Assets/_Project/Resources/UiTheme.asset";
         private const string SfxFolder = "Assets/_Project/Audio/SFX/";
-
-        private const string PlayLayer = "Tocar";           // lo sube BardAnimator mientras canta y se mueve
-        private const string AttackLayer = "Ataque";        // los mismos nombres que lee BardActionMoments
-        private const string AbilityLayer = "Habilidades";
-        private const string RestState = "Sin accion";
-        private const float BlendIn = 0.06f;
-        private const float BlendOut = 0.12f;
-        private const float NoteSpeed = 1f;
-        private const float BassDropSpeed = 1.2f;
-        private const float DanceFloorSpeed = 1f;
 
         [MenuItem("The Last Beat/Bardo/Instalar combate")]
         public static void Run()
@@ -64,25 +51,16 @@ namespace TheLastBeat.EditorTools
             Debug.Log($"[{Tag}] Listo: combate de la bardo, efectos, destellos, pasos y sonidos instalados.");
         }
 
-        /// <summary>Controller y prefab de la bardo. Lo llama también "Instalar modelo 3D", que rehace ambos.</summary>
+        /// <summary>Conecta en Bardo.prefab la Nota, las habilidades, la IA de combate y los efectos. Lo llama también "Bardo: montar el modelo".</summary>
         internal static bool InstallBard()
         {
-            AnimationClip note = LoadClip("Bard@Note", "Note");
-            AnimationClip bassDrop = LoadClip("Bard@BassDrop", "BassDrop");
-            AnimationClip danceFloor = LoadClip("Bard@DanceFloor", "DanceFloor");
             var bassData = AssetDatabase.LoadAssetAtPath<BassDropAbilityData>(DataFolder + "/Ability_GolpeDeBajo.asset");
             var floorData = AssetDatabase.LoadAssetAtPath<DanceFloorAbilityData>(DataFolder + "/Ability_PistaDeBaile.asset");
-            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(ClipFolder + "/Bard_UpperBody.mask");
-            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-
-            if (note == null || bassDrop == null || danceFloor == null || bassData == null || floorData == null ||
-                mask == null || controller == null || AssetDatabase.LoadAssetAtPath<GameObject>(BardPrefabPath) == null)
+            if (bassData == null || floorData == null || AssetDatabase.LoadAssetAtPath<GameObject>(BardPrefabPath) == null)
             {
-                Debug.LogError($"[{Tag}] Faltan clips, datos, máscara, Bard.controller o Bardo.prefab. Revisa {ClipFolder} y {DataFolder}.");
+                Debug.LogError($"[{Tag}] Faltan los datos de las habilidades ({DataFolder}) o Bardo.prefab.");
                 return false;
             }
-
-            SetupController(controller, mask, note, bassDrop, danceFloor);
 
             bool mounted = false;
             EditPrefab(BardPrefabPath, root => mounted = SetupPrefab(root, bassData, floorData));
@@ -90,92 +68,6 @@ namespace TheLastBeat.EditorTools
         }
 
         // ---------------------------------------------------------------- Animator
-
-        private static void SetupController(AnimatorController controller, AvatarMask mask,
-            AnimationClip note, AnimationClip bassDrop, AnimationClip danceFloor)
-        {
-            foreach (string trigger in new[] { "Note", "BassDrop", "DanceFloor" })
-                if (controller.parameters.All(p => p.name != trigger))
-                    controller.AddParameter(trigger, AnimatorControllerParameterType.Trigger);
-
-            // Las capas se rehacen en cada ejecución.
-            for (int i = controller.layers.Length - 1; i > 0; i--)
-                if (controller.layers[i].name == PlayLayer || controller.layers[i].name == AttackLayer ||
-                    controller.layers[i].name == AbilityLayer)
-                    controller.RemoveLayer(i);
-
-            // Tocar mientras camina o huye: el mismo clip Sing de la capa base, solo en el tren superior. Va antes que
-            // las capas de ataque para que la Nota y las habilidades lo tapen.
-            Motion sing = controller.layers[0].stateMachine.states
-                .Where(s => s.state.name == "Sing").Select(s => s.state.motion).FirstOrDefault();
-            if (sing != null)
-            {
-                AnimatorStateMachine play = AddLayer(controller, PlayLayer, mask, 0f);
-                AnimatorState playing = play.AddState("Sing");
-                playing.motion = sing;
-                play.defaultState = playing;
-            }
-            else Debug.LogWarning($"[{Tag}] Bard.controller no tiene el estado Sing: no se crea la capa {PlayLayer}.");
-
-            AnimatorStateMachine attack = AddRestLayer(controller, AttackLayer, mask);
-            AddAction(attack, "Note", note, NoteSpeed);
-
-            AnimatorStateMachine ability = AddRestLayer(controller, AbilityLayer, null);
-            AddAction(ability, "BassDrop", bassDrop, BassDropSpeed);
-            AddAction(ability, "DanceFloor", danceFloor, DanceFloorSpeed);
-
-            EditorUtility.SetDirty(controller);
-        }
-
-        private static AnimatorStateMachine AddRestLayer(AnimatorController controller, string name, AvatarMask mask)
-        {
-            AnimatorStateMachine machine = AddLayer(controller, name, mask, 1f);
-            machine.defaultState = machine.AddState(RestState); // vacío: deja ver las capas de abajo
-            return machine;
-        }
-
-        private static AnimatorStateMachine AddLayer(AnimatorController controller, string name, AvatarMask mask, float weight)
-        {
-            var machine = new AnimatorStateMachine { name = name, hideFlags = HideFlags.HideInHierarchy };
-            AssetDatabase.AddObjectToAsset(machine, controller);
-            controller.AddLayer(new AnimatorControllerLayer
-            {
-                name = name,
-                defaultWeight = weight,
-                blendingMode = AnimatorLayerBlendingMode.Override,
-                avatarMask = mask,
-                stateMachine = machine,
-            });
-            return machine;
-        }
-
-        /// <summary>Entra desde cualquier estado con el trigger del mismo nombre y vuelve solo al estado vacío.</summary>
-        private static void AddAction(AnimatorStateMachine machine, string name, AnimationClip clip, float speed)
-        {
-            AnimatorState state = machine.AddState(name);
-            state.motion = clip;
-            state.speed = speed;
-
-            AnimatorStateTransition enter = machine.AddAnyStateTransition(state);
-            enter.AddCondition(AnimatorConditionMode.If, 0f, name);
-            enter.hasExitTime = false;
-            enter.hasFixedDuration = true;
-            enter.duration = BlendIn;
-            enter.canTransitionToSelf = true;
-
-            float seconds = clip.length / speed;
-            AnimatorStateTransition exit = state.AddTransition(machine.defaultState);
-            exit.hasExitTime = true;
-            exit.exitTime = Mathf.Clamp01(1f - BlendOut / Mathf.Max(BlendOut, seconds));
-            exit.hasFixedDuration = true;
-            exit.duration = BlendOut;
-        }
-
-        private static AnimationClip LoadClip(string file, string clip)
-        {
-            string path = $"{ClipFolder}/{file}.fbx";
-            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => c.name == clip);
-        }
 
         // ---------------------------------------------------------------- Prefab
 
@@ -185,7 +77,7 @@ namespace TheLastBeat.EditorTools
             Animator animator = bard.GetComponentInChildren<Animator>(true);
             if (companion == null || animator == null)
             {
-                Debug.LogError($"[{Tag}] Bardo.prefab no tiene BardCompanion o Animator. Ejecuta antes The Last Beat > Bardo > Instalar modelo 3D.");
+                Debug.LogError($"[{Tag}] Bardo.prefab no tiene BardCompanion o Animator. Ejecuta antes The Last Beat > Arte > Bardo: montar el modelo.");
                 return false;
             }
 
@@ -223,7 +115,25 @@ namespace TheLastBeat.EditorTools
             SetupUtils.Set(brain, "attack", attack);
             SetupUtils.Set(brain, "health", health);
 
+            // Los triggers BassDrop y DanceFloor salen cuando empieza cada habilidad. Sin esto la habilidad funciona,
+            // pero la bardo no se mueve: BardActionMoments solo lee el Animator, no lo dispara.
+            AbilityAnimationBridge animationBridge = GetOrAdd<AbilityAnimationBridge>(bard);
+            SetupUtils.Set(animationBridge, "animator", animator);
+            var bridgeObject = new SerializedObject(animationBridge);
+            SerializedProperty bridgeEntries = bridgeObject.FindProperty("entries");
+            bridgeEntries.arraySize = 2;
+            SetBridgeEntry(bridgeEntries.GetArrayElementAtIndex(0), bass, "BassDrop");
+            SetBridgeEntry(bridgeEntries.GetArrayElementAtIndex(1), floor, "DanceFloor");
+            bridgeObject.ApplyModifiedProperties();
+
             return BardVfxSetup.Mount(bard, animator, moments);
+        }
+
+        private static void SetBridgeEntry(SerializedProperty entry, BardAbility ability, string trigger)
+        {
+            entry.FindPropertyRelative("ability").objectReferenceValue = ability;
+            entry.FindPropertyRelative("trigger").stringValue = trigger;
+            entry.FindPropertyRelative("finishedTrigger").stringValue = "";
         }
 
         // ---------------------------------------------------------------- Extras
