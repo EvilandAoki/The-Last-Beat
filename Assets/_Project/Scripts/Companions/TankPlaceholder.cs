@@ -19,7 +19,7 @@ namespace TheLastBeat.Companions
     /// TODO habilidades del tanque (aturdir, barreras de tierra): línea de compañeros.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
-    public class TankPlaceholder : MonoBehaviour, IDamageFilter
+    public class TankPlaceholder : MonoBehaviour, IDamageFilter, IRescuedCompanion
     {
         public enum TankState { Defending, Following, Cutscene, Down }
 

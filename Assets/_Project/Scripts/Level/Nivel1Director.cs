@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Player;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -24,6 +25,9 @@ namespace TheLastBeat.Level
         [SerializeField] private LevelFlow flow;
         [SerializeField] private PlayerController knight;
         [SerializeField] private BardCompanion bard;
+        [Tooltip("El demonio tanque definitivo (Gromm). Si está asignado, manda sobre el provisional.")]
+        [SerializeField] private GrommCompanion gromm;
+        [Tooltip("El tanque provisional (cápsula). Solo se usa si no hay Gromm.")]
         [SerializeField] private TankPlaceholder tank;
 
         [Header("Arenas")]
@@ -74,14 +78,26 @@ namespace TheLastBeat.Level
         public ArenaEncounter ArenaPatio => arenaPatio;
         public ArenaEncounter ArenaRescate => arenaRescate;
         public ArenaEncounter ArenaTeniente => arenaTeniente;
-        public TankPlaceholder Tank => tank;
+        /// <summary>El compañero que se rescata: Gromm, o el tanque provisional si todavía no está Gromm en la escena.</summary>
+        public IRescuedCompanion Tank => Companion;
+
+        private IRescuedCompanion Companion
+        {
+            get
+            {
+                if (gromm != null) return gromm;
+                if (tank != null) return tank;
+                return null;
+            }
+        }
 
         private void Awake()
         {
             if (flow == null) flow = FindFirstObjectByType<LevelFlow>();
             if (knight == null) knight = FindFirstObjectByType<PlayerController>();
             if (bard == null) bard = FindFirstObjectByType<BardCompanion>();
-            if (tank == null) tank = FindFirstObjectByType<TankPlaceholder>();
+            if (gromm == null) gromm = FindFirstObjectByType<GrommCompanion>();
+            if (gromm == null && tank == null) tank = FindFirstObjectByType<TankPlaceholder>();
         }
 
         private void OnEnable()
@@ -94,7 +110,8 @@ namespace TheLastBeat.Level
             if (arenaPatio != null) arenaPatio.InnerGateOpened += OnPatioGate;
             if (arenaRescate != null) arenaRescate.Cleared += OnRescateCleared;
             if (arenaTeniente != null) arenaTeniente.Cleared += OnTenienteCleared;
-            if (tank != null) tank.Fell += OnTankFell;
+            IRescuedCompanion companion = Companion;
+            if (companion != null) companion.Fell += OnTankFell;
         }
 
         private void OnDisable()
@@ -107,7 +124,8 @@ namespace TheLastBeat.Level
             if (arenaPatio != null) arenaPatio.InnerGateOpened -= OnPatioGate;
             if (arenaRescate != null) arenaRescate.Cleared -= OnRescateCleared;
             if (arenaTeniente != null) arenaTeniente.Cleared -= OnTenienteCleared;
-            if (tank != null) tank.Fell -= OnTankFell;
+            IRescuedCompanion companion = Companion;
+            if (companion != null) companion.Fell -= OnTankFell;
         }
 
         // Cada arena avisa al LevelFlow de su spawner activo y el director anuncia el nombre de cada horda.
@@ -175,6 +193,10 @@ namespace TheLastBeat.Level
         // Paso 1: diálogo de llegada, cuando ya se fue el letrero de entrada de LevelFlow ("El pueblo está en silencio...").
         private IEnumerator Start()
         {
+            // Antes del rescate Gromm defiende su punto (no baja de 1 de vida) en lugar de seguir al caballero.
+            // (Gromm nace como parte del grupo para las pruebas, así que se le ordena defender sin mirar si ya está unido.)
+            if (gromm != null) gromm.StartDefending();
+
             yield return new WaitForSeconds(4f);
             yield return Dialogo("llegada");
         }
@@ -203,7 +225,8 @@ namespace TheLastBeat.Level
 
         private void OnRescateCleared()
         {
-            if (tank != null && knight != null) tank.Join(knight.transform);
+            IRescuedCompanion companion = Companion;
+            if (companion != null && knight != null) companion.Join(knight.transform);
             StartCoroutine(TankJoinsThenLieutenant());
         }
 
@@ -259,7 +282,8 @@ namespace TheLastBeat.Level
             }
 
             // El tanque camina a su sitio junto a los escalones.
-            if (tank != null && puntoTanqueFinal != null) tank.MoveTo(puntoTanqueFinal.position);
+            IRescuedCompanion companion = Companion;
+            if (companion != null && puntoTanqueFinal != null) companion.MoveTo(puntoTanqueFinal.position);
 
             // Los aldeanos salen de los callejones, escalonados, y se reúnen frente a la tarima.
             Vector3 lookAt = puntoBardo != null ? puntoBardo.position + Vector3.up : Vector3.zero;
@@ -276,7 +300,7 @@ namespace TheLastBeat.Level
 
             // Esperan a que lleguen; si no llegan a tiempo, se colocan a la fuerza.
             float waited = 0f;
-            while (waited < arrivalTimeout && !(BardArrived(bardAgent) && (tank == null || tank.HasArrived)))
+            while (waited < arrivalTimeout && !(BardArrived(bardAgent) && (companion == null || companion.HasArrived)))
             {
                 waited += Time.deltaTime;
                 yield return null;
@@ -284,7 +308,7 @@ namespace TheLastBeat.Level
 
             if (bardAgent != null && puntoBardo != null && bard != null && !bard.IsDead && !BardArrived(bardAgent))
                 bardAgent.Warp(puntoBardo.position);
-            if (tank != null && puntoTanqueFinal != null && !tank.HasArrived) tank.Warp(puntoTanqueFinal.position);
+            if (companion != null && puntoTanqueFinal != null && !companion.HasArrived) companion.Warp(puntoTanqueFinal.position);
             if (puntoBardo != null && bard != null) bard.transform.rotation = Quaternion.LookRotation(Vector3.back);
 
             yield return new WaitForSeconds(2f);
@@ -315,7 +339,8 @@ namespace TheLastBeat.Level
             if (paso >= 4 && arenaRescate != null)
             {
                 arenaRescate.MarkCleared();
-                if (tank != null && knight != null) tank.Join(knight.transform);
+                IRescuedCompanion companion = Companion;
+                if (companion != null && knight != null) companion.Join(knight.transform);
             }
 
             if (paso >= 1 && flow != null) flow.StartCombat();
