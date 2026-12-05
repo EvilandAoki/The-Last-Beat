@@ -55,6 +55,72 @@ namespace TheLastBeat.EditorTools
             Debug.Log($"[{Tag}] StatusEffects en los prefabs: {changed} cambiados. Bruto y Teniente lo heredan del soldado.");
         }
 
+        private const string HudPrefabPath = "Assets/_Project/Prefabs/UI/Hud.prefab";
+        private const string IconsPath = "Assets/_Project/Art/UI/Icons";
+
+        // Íconos de las habilidades de la fase 2: el asset de datos y el PNG que lo asigna (los hace la línea C o se generan con
+        // docs/arte/PROMPTS_ICONOS_FASE2.md). Mientras no existan, el HUD muestra un recuadro de color con la inicial.
+        private static readonly (string asset, string icon)[] CompanionIcons =
+        {
+            (RolesFolder + "/Brasa/Chispa.asset", "hab_chispa"),
+            (RolesFolder + "/Brasa/BolaDeFuego.asset", "hab_bola_de_fuego"),
+            (RolesFolder + "/Brasa/CortinaDeFuego.asset", "hab_cortina_de_fuego"),
+            (RolesFolder + "/Gromm/Temblor.asset", "hab_temblor"),
+            (RolesFolder + "/Gromm/MuroDeRoca.asset", "hab_muro_de_roca"),
+        };
+
+        [MenuItem("The Last Beat/Fase 2/7. Poner el HUD del grupo en el prefab del HUD")]
+        public static void SetupPartyHud()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath) == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {HudPrefabPath}. Corre antes The Last Beat > HUD > Añadir HUD a Test_Combo.");
+                return;
+            }
+
+            GameObject root = PrefabUtility.LoadPrefabContents(HudPrefabPath);
+            try
+            {
+                if (root.GetComponent<PartyHud>() == null)
+                {
+                    root.AddComponent<PartyHud>();
+                    PrefabUtility.SaveAsPrefabAsset(root, HudPrefabPath);
+                    Debug.Log($"[{Tag}] PartyHud añadido a {HudPrefabPath}: vida y recargas del grupo y barra de Varkas.");
+                }
+                else Debug.Log($"[{Tag}] {HudPrefabPath} ya tiene PartyHud.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        [MenuItem("The Last Beat/Fase 2/8. Asignar íconos de Brasa y Gromm")]
+        public static void AssignCompanionIcons()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            int assigned = 0, missing = 0;
+            foreach (var (asset, icon) in CompanionIcons)
+            {
+                var data = AssetDatabase.LoadAssetAtPath<CompanionAbilityData>(asset);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconsPath}/{icon}.png");
+                if (data == null || sprite == null)
+                {
+                    Debug.LogWarning($"[{Tag}] Falta {(data == null ? asset : icon + ".png (como Sprite)")}: ese ícono queda como recuadro de color.");
+                    missing++;
+                    continue;
+                }
+
+                data.icon = sprite;
+                EditorUtility.SetDirty(data);
+                assigned++;
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] Íconos asignados: {assigned}. Sin PNG todavía: {missing}.");
+        }
+
         private static int AddStatus(string path, bool withView)
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
@@ -474,6 +540,7 @@ namespace TheLastBeat.EditorTools
             if (knightPrefab == null || bardPrefab == null || soldierPrefab == null) return;
 
             SetupPrefabs();
+            SetupPartyHud();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 

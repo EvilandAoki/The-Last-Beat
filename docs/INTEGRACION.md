@@ -298,3 +298,21 @@ Usa los `EnemySounds` del prefab: `windup` (Teniente_Aviso) al empezar cada ataq
 en el cambio de fase. Animator (opcional): `Speed`, `Sweep`, `Lance`, `Silence`, `Leap` y `PhaseChange`. Efectos de la línea C: `SweepTrail`, `LanceTrail`, `SilenceWave`,
 `LeapImpact` y `PhaseChange`.
 
+## 13. Interfaz de la fase 2 (tarea #64)
+
+`PartyHud` va en `Prefabs/UI/Hud.prefab` junto a `GameHud` (menú *The Last Beat > Fase 2 > 7*). Como `GameHud`, construye su Canvas por código y se
+arma sola con lo que haya en la escena; no hay que cablear nada.
+
+- **Panel del grupo** (debajo del panel del caballero y la bardo): una fila por cada `CompanionBrain` que no sea de apoyo (Brasa y Gromm): nombre,
+  barra de vida y las recargas de sus habilidades (una casilla por ranura del `CompanionAbilityCaster`; borde dorado mientras castea). Si cae, la fila
+  queda en gris con «FUERA DE COMBATE». El nombre sale de `CompanionBrain.DisplayName` (vacío = el nombre del objeto).
+- **Barra de Varkas** (arriba al centro): vida, marca del cambio de fase a media vida (`Varkas.Phase2Threshold`) y el aviso «FASE 2». Aparece cuando hay un
+  `Varkas` vivo en la escena y desaparece 2 s después de caer.
+- **Ícono de la canción** (en `GameHud`): cuando Varkas la silencia (`SongBuff.IsSilenced`) se ve violeta con la X, con el temporizador del silencio largo y la
+  etiqueta «SILENCIO» en lugar de «CANCIÓN».
+- **Íconos de las habilidades de Brasa y Gromm:** salen de `CompanionAbilityData.icon`. Hasta que existan se ve un recuadro de color con la inicial. Los prompts y
+  los nombres de archivo están en `docs/arte/PROMPTS_ICONOS_FASE2.md`; con los PNG en `Art/UI/Icons`, el menú *Fase 2 > 8* los asigna.
+- **Volumen y pausa (revisado):** el volumen por grupo (`VolumeSettings`: general, música, efectos y ambiente) usa los cuatro parámetros expuestos de
+  `MainMixer` y se aplica al arrancar cada escena. La pausa pone `Time.timeScale = 0` y `AudioListener.pause = true`, así que se detiene el audio de combate
+  (música, efectos y ambiente); los sonidos de los menús usan `ignoreListenerPause` y siguen sonando. No hizo falta cambiar nada.
+

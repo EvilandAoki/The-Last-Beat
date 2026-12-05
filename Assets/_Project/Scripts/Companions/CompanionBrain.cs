@@ -33,6 +33,8 @@ namespace TheLastBeat.Companions
         private const int ScanBuffer = 48;
 
         [SerializeField] private CompanionRole role;
+        [Tooltip("Nombre que muestra el HUD. Vacío = el nombre del objeto.")]
+        [SerializeField] private string displayName;
         [Tooltip("A quién sigue. Vacío = el PlayerController de la escena.")]
         [SerializeField] private Transform leader;
         [SerializeField] private bool drawGizmos = true;
@@ -55,6 +57,7 @@ namespace TheLastBeat.Companions
         private Transform engageTarget;
 
         public CompanionRole Role => role;
+        public string DisplayName => displayName;
         public Health Health => health;
         public BrainState State { get; private set; } = BrainState.Following;
         public bool IsDown => State == BrainState.Down;

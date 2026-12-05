@@ -120,6 +120,11 @@ namespace TheLastBeat.Enemies.Boss
         /// <summary>Soltó el golpe de un ataque.</summary>
         public event Action<VarkasAttack> AttackLanded;
 
+        private static readonly System.Collections.Generic.List<Varkas> active = new System.Collections.Generic.List<Varkas>(2);
+
+        /// <summary>Los Varkas que hay en la escena ahora (la barra de jefe del HUD muestra el primero vivo).</summary>
+        public static System.Collections.Generic.IReadOnlyList<Varkas> Active => active;
+
         public static event Action<Varkas, int> AnyPhaseChanged;
         public static event Action<Varkas> AnyDefeated;
 
@@ -128,6 +133,7 @@ namespace TheLastBeat.Enemies.Boss
         {
             AnyPhaseChanged = null;
             AnyDefeated = null;
+            active.Clear();
         }
 
         private void Awake()
@@ -143,6 +149,7 @@ namespace TheLastBeat.Enemies.Boss
 
         private void OnEnable()
         {
+            if (!active.Contains(this)) active.Add(this);
             health.Damaged += OnDamaged;
             soldier.Died += OnSoldierDied;
             soldier.Respawned += OnRespawned;
@@ -150,6 +157,7 @@ namespace TheLastBeat.Enemies.Boss
 
         private void OnDisable()
         {
+            active.Remove(this);
             health.Damaged -= OnDamaged;
             soldier.Died -= OnSoldierDied;
             soldier.Respawned -= OnRespawned;

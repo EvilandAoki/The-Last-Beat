@@ -43,6 +43,8 @@ namespace TheLastBeat.UI
         [SerializeField] private Color recoveringColor = new Color(1f, 0.7f, 0.2f);
         [Tooltip("Canción apagada (el pueblo en silencio, antes del combate).")]
         [SerializeField] private Color silentColor = new Color(0.45f, 0.47f, 0.52f);
+        [Tooltip("El ícono de la canción cuando un enemigo la silencia (la Orden de silencio de Varkas).")]
+        [SerializeField] private Color silencedColor = new Color(0.45f, 0.2f, 0.7f);
 
         private class SlotView
         {
@@ -81,6 +83,8 @@ namespace TheLastBeat.UI
         private GameObject buffBadge;
         private readonly SlotView[] slots = { new SlotView(), new SlotView() };
         private Image songDisc, songRing, songTimer, songCrossA, songCrossB;
+        private Text songLabel;
+        private bool songSilencedShown;
         private float songPopUntil;
         private Coroutine ticker;
 
@@ -214,6 +218,7 @@ namespace TheLastBeat.UI
         private void OnSongInterrupted(bool restarted)
         {
             songPopUntil = Time.time + PopDuration;
+            if (song != null) ApplySongState(song.State); // puede haber empezado un silencio largo sin cambiar de estado
             EnsureTicker();
         }
 
@@ -251,7 +256,11 @@ namespace TheLastBeat.UI
 
                 if (song != null)
                 {
-                    if (!song.IsSinging) songTimer.fillAmount = Mathf.Clamp01(song.DowntimeRemaining / Mathf.Max(0.01f, song.TotalDowntime));
+                    if (song.IsSilenced != songSilencedShown) ApplySongState(song.State);
+                    if (!song.IsSinging)
+                        songTimer.fillAmount = song.IsSilenced
+                            ? Mathf.Clamp01(song.SilenceRemaining / Mathf.Max(0.01f, song.SilenceDuration))
+                            : Mathf.Clamp01(song.DowntimeRemaining / Mathf.Max(0.01f, song.TotalDowntime));
                     float pop = Mathf.Clamp01((songPopUntil - Time.time) / PopDuration);
                     songDisc.rectTransform.localScale = Vector3.one * (1f + 0.3f * pop);
                 }
@@ -340,6 +349,18 @@ namespace TheLastBeat.UI
 
         private void ApplySongState(SongState state)
         {
+            songSilencedShown = song != null && song.IsSilenced && state != SongState.Singing;
+            if (songLabel != null) songLabel.text = songSilencedShown ? "SILENCIO" : "CANCIÓN";
+            if (songSilencedShown)
+            {
+                // Silenciada por un enemigo: violeta con la X y un temporizador más largo que el de un corte normal.
+                songDisc.color = silencedColor;
+                songRing.enabled = false;
+                songTimer.enabled = true;
+                SetCross(true);
+                return;
+            }
+
             if (SongSilent)
             {
                 songDisc.color = silentColor;
@@ -457,7 +478,7 @@ namespace TheLastBeat.UI
             songTimer.fillAmount = 1f;
             songCrossA = Cross(icon, "CruzA", 45f);
             songCrossB = Cross(icon, "CruzB", -45f);
-            Label(panel, "EtiquetaCancion", "CANCIÓN", 20, TextAnchor.UpperCenter, new Vector2(552f, -128f), new Vector2(120f, 30f), UiFont.Title);
+            songLabel = Label(panel, "EtiquetaCancion", "CANCIÓN", 20, TextAnchor.UpperCenter, new Vector2(552f, -128f), new Vector2(120f, 30f), UiFont.Title);
             if (song == null) icon.gameObject.SetActive(false);
         }
 
