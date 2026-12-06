@@ -312,12 +312,6 @@ namespace TheLastBeat.EditorTools.Kit
             var mostrador = Obj(p, "mostrador");
             Vector3 tam = V3(mostrador, "tam");
             parts["Mostrador"].BoxMinMax(M(S(mostrador, "material")), new Vector3(-tam.x / 2f, 0f, -tam.z / 2f), new Vector3(tam.x / 2f, tam.y, tam.z / 2f));
-            var postes = Obj(p, "postes");
-            float alto = F(postes, "hasta_y");
-            Material viga = M(S(postes, "material"));
-            foreach (float sx in new[] { -1f, 1f })
-                foreach (float sz in new[] { -1f, 1f })
-                    parts["Postes"].Box(viga, new Vector3(sx * (tam.x / 2f - 0.05f), alto / 2f, sz * (tam.z / 2f - 0.05f)), new Vector3(0.1f, alto, 0.1f));
             // Toldo a franjas: de y_atras (en -Z) a y_frente (en +Z), con vuelo [atrás, delante]; caras arriba y abajo.
             var toldo = Obj(p, "toldo");
             int franjas = (int)F(toldo, "franjas");
@@ -325,6 +319,17 @@ namespace TheLastBeat.EditorTools.Kit
             Vector2 vuelo = V2(toldo, "vuelo");
             float yb = F(toldo, "y_atras"), yf = F(toldo, "y_frente");
             float zb = -tam.z / 2f - vuelo.x, zf = tam.z / 2f + vuelo.y, w = tam.x / franjas;
+            // Interpretación: "hasta_y" (2,4 m) no cuadra con el toldo inclinado (2,6 atrás, 2,1 delante): los postes de
+            // delante lo atravesaban y los de atrás no llegaban. Cada poste sube hasta el toldo que tiene encima.
+            var postes = Obj(p, "postes");
+            Material viga = M(S(postes, "material"));
+            foreach (float sx in new[] { -1f, 1f })
+                foreach (float sz in new[] { -1f, 1f })
+                {
+                    float z = sz * (tam.z / 2f - 0.05f);
+                    float alto = Mathf.Lerp(yb, yf, (z + 0.05f - zb) / (zf - zb)) - 0.01f; // el lado más bajo del poste
+                    parts["Postes"].Box(viga, new Vector3(sx * (tam.x / 2f - 0.05f), alto / 2f, z), new Vector3(0.1f, alto, 0.1f));
+                }
             for (int k = 0; k < franjas; k++)
             {
                 float x0 = -tam.x / 2f + w * k, x1 = x0 + w;
@@ -355,12 +360,17 @@ namespace TheLastBeat.EditorTools.Kit
             }
             var tela = Obj(p, "tela_en_suelo");
             Vector2 tt = V2(tela, "tam");
-            parts["Tela"].BoxMinMax(M(S(tela, "material")), new Vector3(-tt.x / 2f, 0f, tam.z / 2f + 0.1f), new Vector3(tt.x / 2f, 0.02f, tam.z / 2f + 0.1f + tt.y));
+            // Un poco sobre los adoquines y sin sombra: una lámina tan fina pegada al suelo se ensuciaba de sombra (borde dentado).
+            parts["Tela"].BoxMinMax(M(S(tela, "material")), new Vector3(-tt.x / 2f, 0.015f, tam.z / 2f + 0.1f), new Vector3(tt.x / 2f, 0.04f, tam.z / 2f + 0.1f + tt.y));
             var rng = new System.Random(77);
             string[] fruta = { "oro", "follaje", "rojo_rey" };
             for (int k = 0; k < (int)F(p, "fruta_regada"); k++)
                 parts["Fruta"].Sphere(M(fruta[k % 3]), new Vector3((float)rng.NextDouble() * tt.x - tt.x / 2f, 0.17f, tam.z / 2f + 0.3f + (float)rng.NextDouble() * tt.y), Vector3.one * 0.15f);
-            return Save(name, parts, 0);
+            return Save(name, parts, 0, root =>
+            {
+                Transform cloth = root.transform.Find("Tela");
+                if (cloth != null) cloth.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            });
         }
 
         private static string Barricade(Dictionary<string, object> p, string name)
