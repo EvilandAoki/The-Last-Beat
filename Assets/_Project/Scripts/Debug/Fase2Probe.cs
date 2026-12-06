@@ -49,6 +49,15 @@ namespace TheLastBeat.DebugTools
             {
                 yield return VarkasTests();
             }
+            else if (only == "vm")
+            {
+                yield return VarkasTests();
+                yield return ModelAnimationTests();
+            }
+            else if (only == "modelos")
+            {
+                yield return ModelAnimationTests();
+            }
             else if (only == "hud")
             {
                 yield return HudTests();
@@ -66,6 +75,7 @@ namespace TheLastBeat.DebugTools
                 yield return GrommTests();
                 yield return BrasaTests();
                 yield return VarkasTests();
+                yield return ModelAnimationTests();
                 yield return HudTests();
                 yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
             }
@@ -426,9 +436,11 @@ namespace TheLastBeat.DebugTools
             EnemySoldier target = Spawn(brasa.transform.position + new Vector3(0f, 0f, 8f));
             target.Health.SetMaxHealth(100000f, true);
             float hp = target.Health.CurrentHealth;
-            yield return new WaitForSeconds(1.8f);
+            bool sparkCooldown = false;
+            caster.CooldownStarted += (slot, seconds) => { if (slot == 0) sparkCooldown = true; };
+            yield return new WaitForSeconds(2.2f); // la Chispa sale 0,43 s después del trigger, como el clip de Brasa
             Check(target.Health.CurrentHealth <= hp - 11f, $"la Chispa le hace daño al enemigo (vida {hp:0} a {target.Health.CurrentHealth:0})");
-            Check(!caster.IsReady(0), "la Chispa queda en recarga");
+            Check(sparkCooldown, "la Chispa queda en recarga");
             KillAllEnemies();
             yield return new WaitForSeconds(1.2f);
 
@@ -448,6 +460,8 @@ namespace TheLastBeat.DebugTools
                 foreach (EnemySoldier e in group) e.Stun(4f);
                 yield return new WaitForSeconds(0.5f);
                 foreach (var mark in FindObjectsByType<GroundMark>(FindObjectsSortMode.None)) markSeen |= mark.gameObject.activeInHierarchy;
+                // Con el modelo de Kevin el aviso es su círculo de runas (BrasaFireballVfx), no la marca provisional.
+                if (caster.IsCasting && caster.Current is FireballAbility && FindObjectsByType<TheLastBeat.Feedback.BrasaFireballVfx>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0) markSeen = true;
             }
 
             int burned = 0;
@@ -535,6 +549,159 @@ namespace TheLastBeat.DebugTools
             Check(brain.IsDown && fell, "Brasa cae y avisa (Fell)");
             Check(!defeated, "su caída no es derrota");
             Check(!HeroTargets.IsAlive(brasa.Health), "los enemigos ya no la toman como objetivo");
+        }
+
+        // ---------------------------------------------------------------- Modelos de Kevin: cada ataque pone su animación
+
+        private static bool InState(Animator a, string state)
+        {
+            for (int layer = 0; layer < a.layerCount; layer++)
+                if (a.GetCurrentAnimatorStateInfo(layer).IsName(state) || (a.IsInTransition(layer) && a.GetNextAnimatorStateInfo(layer).IsName(state))) return true;
+            return false;
+        }
+
+        private IEnumerator ExpectState(Animator a, string state, float timeout, string label)
+        {
+            bool seen = false;
+            for (float t = 0f; t < timeout && !seen; t += Time.deltaTime)
+            {
+                seen = InState(a, state);
+                if (!seen) yield return null;
+            }
+
+            string clip = a.GetCurrentAnimatorClipInfo(0).Length > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-";
+            Check(seen, $"{label}: el Animator entra en «{state}»" + (seen ? "" : $" (está en el clip «{clip}», parámetros activos: {ActiveParams(a)})"));
+        }
+
+        private static string ActiveParams(Animator a)
+        {
+            var sb = new StringBuilder();
+            foreach (AnimatorControllerParameter p in a.parameters)
+            {
+                if (p.type == AnimatorControllerParameterType.Bool && a.GetBool(p.nameHash)) sb.Append(p.name).Append(' ');
+                if (p.type == AnimatorControllerParameterType.Float && p.name == "Speed") sb.Append("Speed=").Append(a.GetFloat(p.nameHash).ToString("0.0")).Append(' ');
+            }
+
+            return sb.ToString();
+        }
+
+        private GameObject SpawnPrefab(string path, Vector3 at)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            GameObject go = Instantiate(prefab, at, Quaternion.identity);
+            EnemySoldier soldier = go.GetComponent<EnemySoldier>();
+            if (soldier != null) soldier.ResetForSpawn(at, Quaternion.identity);
+            return go;
+        }
+
+        private IEnumerator ModelAnimationTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(0.5f);
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            Health knightHealth = knight.GetComponent<Health>();
+            knightHealth.SetMaxHealth(100000f, true);
+            Vector3 around = knight.transform.position;
+
+            // Brasa: Chispa, Bola (casteo y lanzamiento) y Cortina.
+            BrasaAI brasaAi = null;
+            BrasaCompanion brasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) brasa = b;
+            if (brasa != null)
+            {
+                brasa.gameObject.SetActive(true);
+                brasa.Brain.Revive(brasa.transform.position); // las pruebas anteriores la dejaron caída
+                brasaAi = brasa.GetComponent<BrasaAI>();
+                if (brasaAi != null) brasaAi.enabled = false;
+                var caster = brasa.GetComponent<CompanionAbilityCaster>();
+                Animator anim = brasa.GetComponentInChildren<Animator>();
+                Check(anim != null && anim.runtimeAnimatorController != null && anim.runtimeAnimatorController.name == "Brasa", "Brasa lleva el controller de Kevin");
+                Vector3 aim = brasa.transform.position + brasa.transform.forward * 6f;
+                for (int slot = 0; slot < 3; slot++)
+                {
+                    caster.ResetCooldowns();
+                    yield return null;
+                    string[] states = { "Spark", "FireballCast", "CurtainCast" };
+                    string[] names = { "la Chispa", "la Bola de fuego", "la Cortina de fuego" };
+                    Check(caster.TryUse(slot, aim), $"{names[slot]} empieza");
+                    yield return ExpectState(anim, states[slot], 1.0f, "Brasa · " + names[slot]);
+                    if (slot == 1) yield return ExpectState(anim, "FireballThrow", 3.5f, "Brasa · la Bola de fuego lanza");
+                    yield return new WaitForSeconds(2.5f);
+                }
+            }
+
+            // Gromm: Temblor y Muro de roca.
+            GrommCompanion gromm = null;
+            foreach (var g in Resources.FindObjectsOfTypeAll<GrommCompanion>()) if (g.gameObject.scene.IsValid()) gromm = g;
+            if (gromm != null)
+            {
+                gromm.gameObject.SetActive(true);
+                gromm.Revive(gromm.transform.position); // las pruebas anteriores lo dejaron caído
+                var caster = gromm.GetComponent<CompanionAbilityCaster>();
+                Animator anim = gromm.GetComponentInChildren<Animator>();
+                Check(anim != null && anim.runtimeAnimatorController != null && anim.runtimeAnimatorController.name == "Gromm", "Gromm lleva el controller de Kevin");
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    caster.ResetCooldowns();
+                    yield return null;
+                    CompanionAbility ability = caster.GetAbility(slot);
+                    if (ability == null) continue;
+                    string state = ability is QuakeAbility ? "Quake" : "RockWall";
+                    Check(caster.TryUse(slot, gromm.transform.position + gromm.transform.forward * 4f), $"{state} empieza");
+                    yield return ExpectState(anim, state, 1.0f, "Gromm · " + state);
+                    yield return new WaitForSeconds(3f);
+                }
+            }
+
+            // Bruto: Mazazo y Arremetida.
+            GameObject bruteGo = SpawnPrefab("Assets/_Project/Prefabs/Enemies/Bruto.prefab", around + new Vector3(5f, 0f, 0f));
+            var brute = bruteGo.GetComponent<BruteAttack>();
+            brute.AutoAttack = false;
+            Animator bruteAnim = bruteGo.GetComponentInChildren<Animator>();
+            Check(bruteAnim != null && bruteAnim.runtimeAnimatorController != null && bruteAnim.runtimeAnimatorController.name == "Bruto", "el Bruto lleva el controller de Kevin");
+            brute.DebugForce(BruteAction.Smash, knightHealth);
+            yield return ExpectState(bruteAnim, "Attack", 1.0f, "Bruto · Mazazo");
+            yield return new WaitForSeconds(3f);
+            brute.DebugForce(BruteAction.Charge, knightHealth);
+            yield return ExpectState(bruteAnim, "ChargeWindup", 1.0f, "Bruto · Arremetida");
+            yield return new WaitForSeconds(4f);
+
+            // Arquero: tiro apuntado y Lluvia.
+            GameObject archerGo = SpawnPrefab("Assets/_Project/Prefabs/Enemies/Arquero.prefab", around + new Vector3(-6f, 0f, 0f));
+            var archer = archerGo.GetComponent<ArcherAttack>();
+            archer.AutoAttack = false;
+            Animator archerAnim = archerGo.GetComponentInChildren<Animator>();
+            Check(archerAnim != null && archerAnim.runtimeAnimatorController != null && archerAnim.runtimeAnimatorController.name == "Arquero", "el Arquero lleva el controller de Kevin");
+            archer.DebugForce(ArcherAction.Aim, knightHealth);
+            yield return ExpectState(archerAnim, "Attack", 1.0f, "Arquero · tiro apuntado");
+            yield return new WaitForSeconds(2.5f);
+            archer.DebugForce(ArcherAction.Rain, knightHealth);
+            yield return ExpectState(archerAnim, "SkyShot", 1.0f, "Arquero · Lluvia");
+            yield return new WaitForSeconds(3f);
+
+            // Varkas: Barrido, Lanzada (aviso, embestida y clavado), Silencio y Salto.
+            Varkas varkas = SpawnVarkas(around + new Vector3(0f, 0f, 7f));
+            Animator varkasAnim = varkas.GetComponentInChildren<Animator>();
+            Check(varkasAnim != null && varkasAnim.runtimeAnimatorController != null && varkasAnim.runtimeAnimatorController.name == "Varkas", "Varkas lleva el controller de Kevin");
+            varkas.DebugForceAttack(VarkasAttack.Sweep, knightHealth);
+            yield return ExpectState(varkasAnim, "Attack", 1.0f, "Varkas · Barrido");
+            yield return new WaitForSeconds(3f);
+            varkas.DebugForceAttack(VarkasAttack.Lance, knightHealth);
+            yield return ExpectState(varkasAnim, "LungeWindup", 1.0f, "Varkas · Lanzada (aviso)");
+            yield return ExpectState(varkasAnim, "Stuck", 4.0f, "Varkas · Lanzada (clavado)");
+            yield return new WaitForSeconds(3.5f);
+            varkas.DebugForceAttack(VarkasAttack.Silence, knightHealth);
+            yield return ExpectState(varkasAnim, "Silence", 1.0f, "Varkas · Orden de silencio");
+            yield return new WaitForSeconds(3f);
+            varkas.DebugForceAttack(VarkasAttack.Leap, knightHealth);
+            yield return ExpectState(varkasAnim, "Leap", 1.0f, "Varkas · Salto");
+            yield return new WaitForSeconds(3f);
+
+            KillAllEnemies();
+            Destroy(bruteGo);
+            Destroy(archerGo);
+            if (varkas != null) Destroy(varkas.gameObject);
+            if (brasaAi != null) brasaAi.enabled = true; // Brasa estuvo apagada para que no le pegara a los enemigos de prueba
         }
 
         private Varkas SpawnVarkas(Vector3 at)
@@ -938,6 +1105,8 @@ namespace TheLastBeat.DebugTools
             Check(!sb.IsBurning, "la quemadura termina sola");
 
             // --- La quemadura no corta la canción de Lira
+            KillAllEnemies(); // un soldado suelto que le pegue a Lira cortaría la canción por otra causa
+            yield return new WaitForSeconds(0.3f);
             SongBuff song = bard.GetComponent<SongBuff>();
             bool cut = false;
             if (song != null) song.OnInterrupted += _ => cut = true;

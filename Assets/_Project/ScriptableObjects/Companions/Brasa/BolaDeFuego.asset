@@ -24,8 +24,8 @@ MonoBehaviour:
   interrupts: 1
   cancelledByHit: 1
   rootsCaster: 1
-  animTrigger: FireballCast
-  releaseAnimTrigger: FireballThrow
+  animTrigger: Fireball
+  releaseAnimTrigger: 
   flightSpeed: 14
   arcHeight: 1.5
   fireballMaterial: {fileID: 2100000, guid: 59cf14d848b864216af48d87841ff07e, type: 2}

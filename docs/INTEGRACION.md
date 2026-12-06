@@ -400,3 +400,26 @@ con los golpes pesados (`heavyHitStun` 0): solo el aturdimiento le corta un ataq
   y `Stunned`; efectos `SmashImpact`, `ChargeDust` y `ChargeCrash`; anclaje `Anclaje_Maza`.
 - Prueba automática: `-executeMethod TheLastBeat.DebugTools.BruteProbe.Run` (sin `-quit`) sobre `Test_Fase2`; resultado en `Logs/bruto_probe.txt`.
   Fotos del soldado, el arquero y el bruto en el mercado: *The Last Beat > Enemigos > Fotos de soldado, arquero y bruto*.
+
+## 18. Los modelos de Kevin en los prefabs de juego
+
+Menú **The Last Beat > Fase 2 > 12. Montar los modelos de Kevin en los prefabs de juego** (se puede repetir). Pone `Prefabs/Modelos/<Nombre>.prefab`
+como hijo `Modelo` de `Heroes/Brasa`, `Heroes/Gromm`, `Enemies/Arquero`, `Enemies/Bruto` y `Enemies/Teniente` (Varkas). En las tres variantes
+del soldado apaga el `Modelo_Soldado` heredado, anula la escala del prefab de juego en el modelo (el modelo de Kevin ya viene a su tamaño),
+apunta `EnemySoldier` y `CharacterAnimationBridge` al Animator nuevo y apaga el arco y la maza provisionales. El prefab de Kevin no se toca.
+
+**Animaciones:** el código se adaptó a los controllers (parámetros y tiempos en `docs/ARTE_Y_AUDIO.md`, sección 6).
+
+**Efectos:** cada habilidad busca el efecto de Kevin del modelo (`GetComponentInChildren<...>(true)` en `Awake`, antes de que se suelte a la raíz de la
+escena) y le dice dónde apuntar justo antes de lanzar el trigger (`Aim`, `Radius`, `Length`, `Duration`). El efecto sale solo con el evento de la
+animación. Cuando el efecto de Kevin existe, el provisional correspondiente deja de dibujarse (el daño y la lógica no cambian):
+
+| Personaje | Efectos de Kevin conectados | Provisional que se apaga |
+|---|---|---|
+| Brasa | `BrasaSparkVfx`, `BrasaFireballVfx` (círculo de runas, bola y explosión), `BrasaFireCurtainVfx` | esfera y estela de la Chispa; marca del suelo, bola y explosión; muro de llamas |
+| Gromm | `GrommSlamVfx` (Golpe de compás y Temblor), `GrommRockWallVfx`, `GrommTauntMarkVfx` (`Mark` por cada provocado) | onda del compás, anillo y grietas del Temblor, rocas del Muro (el collider y el `NavMeshObstacle` siguen) |
+| Bruto | `BruteSmashVfx`, `BruteChargeVfx` (con `PlayCrash`) | impacto, polvo y choque provisionales; el aviso del suelo sigue siendo el de A1 (`drawWarning` apagado) |
+| Varkas | `VarkasSweepVfx`, `VarkasLungeVfx`, `VarkasLeapVfx` (aviso apagado: lo dibuja A1) y los que salen solos (silencio, cambio de fase, estela) | — |
+| Arquero | **sin conectar**: conserva la flecha, el aviso y la lluvia de Alejandro; los efectos `ArcherAimedShotVfx` y `ArcherArrowRainVfx` quedan quietos (`playWithAnimation` apagado) | — |
+
+Pendiente de la línea C: el modelo del aldeano y el evento `OnHit` en el tajo del soldado.

@@ -20,6 +20,8 @@ namespace TheLastBeat.Companions.Abilities
     [RequireComponent(typeof(CompanionBrain))]
     public class CompanionAbilityCaster : MonoBehaviour
     {
+        private static readonly int CastSpeedHash = Animator.StringToHash("CastSpeed");
+        private static readonly int HitHash = Animator.StringToHash("Hit");
         private static readonly int CastInterruptedHash = Animator.StringToHash("CastInterrupted");
 
         [Header("La canción de Lira")]
@@ -129,6 +131,7 @@ namespace TheLastBeat.Companions.Abilities
                 lockHeld = true;
             }
 
+            anim.SetFloat(CastSpeedHash, CastSpeedMultiplier); // la canción acelera el casteo también en la animación
             if (!string.IsNullOrEmpty(ability.BaseData.animTrigger))
                 anim.SetTrigger(Animator.StringToHash(ability.BaseData.animTrigger));
 
@@ -208,7 +211,8 @@ namespace TheLastBeat.Companions.Abilities
             if (!cancelled || ability == null) return;
             ability.CancelCast();
             StartCooldown(index, ability.BaseData.cancelCooldown);
-            anim.SetTrigger(CastInterruptedHash);
+            // Los controllers sin trigger propio de casteo cortado (el de Brasa) lo cortan con la reacción al golpe.
+            anim.SetTrigger(anim.Has(CastInterruptedHash) ? CastInterruptedHash : HitHash);
             Cancelled?.Invoke(ability);
         }
 

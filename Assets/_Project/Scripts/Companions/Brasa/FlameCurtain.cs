@@ -38,10 +38,10 @@ namespace TheLastBeat.Companions.Brasa
             cube = null;
         }
 
-        public static FlameCurtain Ignite(Vector3 center, Vector3 facing, float length, FlameCurtainAbilityData data, GameObject source, float damageMultiplier)
+        public static FlameCurtain Ignite(Vector3 center, Vector3 facing, float length, FlameCurtainAbilityData data, GameObject source, float damageMultiplier, bool showVisual = true)
         {
             FlameCurtain c = PoolUtil.PopLive(pool) ?? Create();
-            c.Setup(center, facing, length, data, source, damageMultiplier);
+            c.Setup(center, facing, length, data, source, damageMultiplier, showVisual);
             active.Add(c);
             return c;
         }
@@ -77,7 +77,7 @@ namespace TheLastBeat.Companions.Brasa
             return c;
         }
 
-        private void Setup(Vector3 center, Vector3 facing, float len, FlameCurtainAbilityData d, GameObject src, float multiplier)
+        private void Setup(Vector3 center, Vector3 facing, float len, FlameCurtainAbilityData d, GameObject src, float multiplier, bool showVisual)
         {
             data = d;
             source = src;
@@ -91,10 +91,11 @@ namespace TheLastBeat.Companions.Brasa
             visual.localScale = new Vector3(len, 0.08f, d.width);
             visual.localPosition = new Vector3(0f, 0.06f, 0f);
             if (d.material != null) visualRenderer.sharedMaterial = d.material;
+            visualRenderer.enabled = showVisual; // con el modelo de Kevin el muro de llamas lo dibuja BrasaFireCurtainVfx
             timer = 0f;
             tickTimer = 0f;
             gameObject.SetActive(true);
-            Vfx.Play(VfxKind.FireCurtain, center, Mathf.Max(len, 1f));
+            if (showVisual) Vfx.Play(VfxKind.FireCurtain, center, Mathf.Max(len, 1f));
         }
 
         private void Update()

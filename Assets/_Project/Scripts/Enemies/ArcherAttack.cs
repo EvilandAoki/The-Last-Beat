@@ -27,7 +27,7 @@ namespace TheLastBeat.Enemies
     /// siempre con línea de tiro limpia. Un aturdimiento cancela el ataque en curso y su aviso. Como cualquier golpe corta la
     /// canción, las hordas no sacan más de 3 a la vez (tarea 58). Valores en docs/DISENO_COMBATE.md.
     /// Sonidos: EnemySounds del prefab (windup = Flecha_Aviso, swing = Flecha_Disparo) e impact (Flecha_Impacto).
-    /// Animator (opcional): Speed, Aim, Attack, Rain y Retreat. Efectos de la línea C: ArrowTrail, ArrowImpact y ArrowRain.
+    /// Animator (opcional, los de Arquero.controller): Speed, Attack (apuntar y soltar, a los 0,8 s), SkyShot (Lluvia) y Retreat (bool). Efectos de la línea C: ArrowTrail, ArrowImpact y ArrowRain.
     /// </summary>
     [RequireComponent(typeof(EnemySoldier), typeof(NavMeshAgent), typeof(Health))]
     public class ArcherAttack : MonoBehaviour
@@ -66,9 +66,8 @@ namespace TheLastBeat.Enemies
         private const float ArrowHeight = 1.3f;
         private const float RainFallTime = 0.25f;
 
-        private static readonly int AimHash = Animator.StringToHash("Aim");
         private static readonly int AttackHash = Animator.StringToHash("Attack");
-        private static readonly int RainHash = Animator.StringToHash("Rain");
+        private static readonly int RainHash = Animator.StringToHash("SkyShot");
         private static readonly int RetreatHash = Animator.StringToHash("Retreat");
 
         private readonly Collider[] hits = new Collider[12];
@@ -251,7 +250,7 @@ namespace TheLastBeat.Enemies
             Vector3 direction = Flat(target.transform.position - transform.position);
             direction = direction.sqrMagnitude > 0.01f ? direction.normalized : transform.forward;
             Face(direction);
-            anim.SetTrigger(AimHash);
+            anim.SetTrigger(AttackHash); // el clip de Kevin ya incluye apuntar y soltar (a los 0,8 s = aimTime)
             Play(sounds != null ? sounds.windup : null);
 
             // La línea llega hasta donde llegaría la flecha: se corta en la primera pared.
@@ -263,7 +262,6 @@ namespace TheLastBeat.Enemies
             yield return Wait(aimTime);
             telegraph = null;
 
-            anim.SetTrigger(AttackHash);
             Play(sounds != null ? sounds.swing : null);
             EnemyArrow.Fire(eye + direction * 0.6f, direction, arrowSpeed, range, aimWidth * 0.5f, arrowDamage, gameObject, health.Team, impact);
             shotReadyAt = Time.time + shotCooldown;
@@ -317,7 +315,7 @@ namespace TheLastBeat.Enemies
 
         private IEnumerator RetreatRoutine(Health threat)
         {
-            anim.SetTrigger(RetreatHash);
+            anim.SetBool(RetreatHash, true);
             float until = Time.time + fleeTime;
             float safe = fleeRadius + 2.5f;
             while (Time.time < until && HeroTargets.IsAlive(threat))
@@ -372,6 +370,7 @@ namespace TheLastBeat.Enemies
         {
             Current = ArcherAction.None;
             routine = null;
+            anim.SetBool(RetreatHash, false);
             nextActionAt = Time.time + pause;
             Release();
         }
@@ -382,6 +381,7 @@ namespace TheLastBeat.Enemies
             routine = null;
             if (telegraph != null) telegraph.Cancel();
             telegraph = null;
+            anim.SetBool(RetreatHash, false);
             if (Current != ArcherAction.None) nextActionAt = Time.time + 0.6f;
             Current = ArcherAction.None;
             Release();
