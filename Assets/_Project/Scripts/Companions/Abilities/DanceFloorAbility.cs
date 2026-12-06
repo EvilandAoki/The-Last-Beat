@@ -51,6 +51,15 @@ namespace TheLastBeat.Companions.Abilities
         /// <summary>La pista se acabó.</summary>
         public event Action Closed;
 
+        /// <summary>
+        /// Se abrió una pista (de cualquier bardo): centro, radio y segundos. Los compañeros heridos la escuchan para decidir si entran
+        /// a curarse (CompanionBrain). Estático para que la IA no tenga que buscar a la bardo.
+        /// </summary>
+        public static event Action<Vector3, float, float> FloorOpened;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => FloorOpened = null;
+
         private void Awake()
         {
             companion = GetComponent<BardCompanion>();
@@ -108,12 +117,17 @@ namespace TheLastBeat.Companions.Abilities
             if (action == BardAction.DanceFloor && IsRunning && !opened) Open();
         }
 
-        private void Open()
+        /// <summary>Abre la pista ya en ese punto, sin lanzar la habilidad (pruebas y director del nivel).</summary>
+        public void DebugOpenAt(Vector3 center) => Open(center);
+
+        private void Open() => Open(transform.position);
+
+        private void Open(Vector3 center)
         {
             opened = true;
 
             DanceFloorAbilityData data = Floor;
-            floorCenter = transform.position;
+            floorCenter = center;
             floorRadius = data.radius * Caster.AreaMultiplier;
             floorRemaining = data.floorDuration;
             tickInterval = Mathf.Max(0.1f, data.tickInterval);
@@ -122,6 +136,7 @@ namespace TheLastBeat.Companions.Abilities
             healsCaster = data.healsCaster;
 
             if (Opened != null) Opened.Invoke(floorCenter, floorRadius, floorRemaining);
+            FloorOpened?.Invoke(floorCenter, floorRadius, floorRemaining);
         }
 
         private void TickFloor(float dt)
@@ -152,6 +167,16 @@ namespace TheLastBeat.Companions.Abilities
 
             HealHero(HeroTargets.Knight);
             if (healsCaster) HealHero(HeroTargets.Bard);
+
+            // Los compañeros (Brasa, Gromm) también se curan dentro de la pista; la bardo ya se cura arriba si healsCaster.
+            Health bard = HeroTargets.Bard;
+            var all = CompanionBrain.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                CompanionBrain brain = all[i];
+                if (brain == null || brain.IsDown || (bard != null && brain.gameObject == bard.gameObject)) continue;
+                HealHero(brain.GetComponent<Health>());
+            }
         }
 
         private void HealHero(Health hero)

@@ -29,3 +29,24 @@ La bruja y el demonio tanque son los de `Art/ConceptArt/Bruja.png` y `DemonioTan
 1. Copiar los PNG (con y sin marco) a `Assets/_Project/Art/UI/Icons/` y `Icons/SinMarco/`. Unity los importa como Sprite por el importador del pack.
 2. Menú *The Last Beat > Fase 2 > 8. Asignar íconos de Brasa y Gromm*.
 3. Anotar la procedencia en `CREDITS.md` (herramienta y licencia).
+
+# Íconos de estado sobre la cabeza (aturdido, ralentizado, quemado y provocado)
+
+Salen sobre la cabeza de quien tiene el estado (enemigos y héroes), así que tienen que leerse **a 64 píxeles y de un vistazo**, y no
+confundirse entre sí. Hoy el juego los dibuja por código (estrellas, copo, llama y «!»); si se entregan los PNG, **el código los usa solo**.
+
+- **Tamaño y formato:** 256 × 256, PNG con **fondo transparente**, sin marco ni texto. Un solo símbolo grande y centrado, con contorno oscuro
+  grueso para que se lea sobre el empedrado y el pasto. Estilo plano del arte del juego, colores saturados.
+- **Dónde se dejan:** `Assets/_Project/Resources/Estados/` (extensión en minúscula, van a Git LFS). **No hay que asignar nada en Unity**: el juego busca el
+  archivo por nombre al empezar.
+- **Prompt base:** «Icono de estado de videojuego, 256x256, fondo transparente, un solo símbolo grande y centrado con contorno oscuro grueso, estilo
+  anime de colores planos y saturados, el del juego "El Último Compás". Legible a 64 píxeles. Sin texto ni letras.»
+
+| Archivo | Estado | Colores | Qué muestra |
+|---|---|---|---|
+| `estado_aturdido.png` | **Aturdido** (Temblor de Gromm, choque del bruto) | amarillo | Tres estrellas amarillas en círculo, como las de un dibujo animado cuando alguien se marea. Es la que más se ve, la que más se confundía |
+| `estado_ralentizado.png` | **Ralentizado** (Cortina de fuego) | azul hielo | Un copo de nieve de seis puntas, simple y grande |
+| `estado_quemado.png` | **Quemado** (Cortina de fuego) | naranja y amarillo | Una llama con el centro amarillo |
+| `estado_provocado.png` | **Provocado** (golpe de compás de Gromm) | rojo | Un signo de exclamación rojo grande. Si Gromm está en la escena, su marca ocre ya lo representa y este no se dibuja |
+
+Tras recibirlos: copiarlos a `Assets/_Project/Resources/Estados/`, abrir el nivel y aturdir enemigos con el Temblor de Gromm. Anotar la procedencia en `CREDITS.md`.

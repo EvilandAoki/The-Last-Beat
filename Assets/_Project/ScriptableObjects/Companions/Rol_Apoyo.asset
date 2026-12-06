@@ -36,7 +36,15 @@ MonoBehaviour:
   guardAllies: 1
   guardDistance: 2.2
   guardRadius: 6
-  stuckTime: 1.5
+  seeksHealingFloor: 0
+  healFloorSureBelow: 0.4
+  healFloorChanceBelow: 0.6
+  healFloorIgnoreAbove: 0.8
+  catchUpMaxMultiplier: 1.8
+  catchUpStartDistance: 4
+  catchUpFullDistance: 12
+  stuckTime: 4
+  stuckTimeVisible: 8
   teleportDistance: 25
   attackable: 0
   lossIsDefeat: 1

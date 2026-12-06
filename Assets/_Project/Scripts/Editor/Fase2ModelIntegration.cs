@@ -49,6 +49,29 @@ namespace TheLastBeat.EditorTools
                          : $"[{Tag}] Algún modelo no se pudo montar: mira los errores de arriba.");
         }
 
+        /// <summary>
+        /// Registra en Build Profiles el recorrido del juego: menú, prólogo, nivel y epílogo. Sin el prólogo, Jugar falla con
+        /// «La escena 'Prologo' no está en Build Profiles». Repetible: no duplica ni toca las demás escenas que ya estén.
+        /// </summary>
+        [MenuItem("The Last Beat/Fase 2/13. Registrar las escenas del juego en Build Profiles")]
+        public static void RegisterGameScenes()
+        {
+            string[] flow =
+            {
+                "Assets/_Project/Scenes/MainMenu.unity", "Assets/_Project/Scenes/Prologo.unity",
+                "Assets/_Project/Scenes/Nivel1_v2.unity", "Assets/_Project/Scenes/Epilogo.unity"
+            };
+            for (int i = 0; i < flow.Length; i++)
+            {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(flow[i]) == null) { Debug.LogError($"[{Tag}] Falta la escena {flow[i]}."); continue; }
+                SetupUtils.EnsureInBuild(flow[i], i);
+            }
+
+            var names = new List<string>();
+            foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes) names.Add((scene.enabled ? "" : "(apagada) ") + System.IO.Path.GetFileNameWithoutExtension(scene.path));
+            Debug.Log($"[{Tag}] Build Profiles: {string.Join(" > ", names)}");
+        }
+
         // ---------------------------------------------------------------- Brasa y Gromm
 
         private static bool MountCompanion(string gamePath, string modelName, Dictionary<string, string> anchorSockets, float headHeight)
@@ -135,6 +158,7 @@ namespace TheLastBeat.EditorTools
                 model.transform.localScale = new Vector3(Safe(1f / s.x), Safe(1f / s.y), Safe(1f / s.z));
 
                 Animator animator = model.GetComponent<Animator>();
+                if (root.GetComponent<InheritedModelCleanup>() == null) root.AddComponent<InheritedModelCleanup>();
                 SerializedObject soldierObject = new SerializedObject(soldier);
                 SerializedProperty animatorProperty = soldierObject.FindProperty("animator");
                 if (animatorProperty != null) animatorProperty.objectReferenceValue = animator;
