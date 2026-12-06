@@ -587,6 +587,14 @@ namespace TheLastBeat.DebugTools
             return sb.ToString();
         }
 
+        // Cada variante del soldado debe dibujar un solo personaje: si el soldado heredado sigue activo se ven dos cuerpos superpuestos.
+        private static int CharacterMeshes(GameObject go)
+        {
+            int n = 0;
+            foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>(false)) if (r.enabled && r.gameObject.activeInHierarchy) n++;
+            return n;
+        }
+
         private GameObject SpawnPrefab(string path, Vector3 at)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -727,6 +735,7 @@ namespace TheLastBeat.DebugTools
             brute.AutoAttack = false;
             Animator bruteAnim = bruteGo.GetComponentInChildren<Animator>();
             Check(bruteAnim != null && bruteAnim.runtimeAnimatorController != null && bruteAnim.runtimeAnimatorController.name == "Bruto", "el Bruto lleva el controller de Kevin");
+            Check(CharacterMeshes(bruteGo) == 1, $"el Bruto dibuja un solo cuerpo ({CharacterMeshes(bruteGo)} mallas de personaje activas)");
             brute.DebugForce(BruteAction.Smash, knightHealth);
             yield return ExpectState(bruteAnim, "Attack", 1.0f, "Bruto · Mazazo");
             yield return new WaitForSeconds(3f);
@@ -740,6 +749,7 @@ namespace TheLastBeat.DebugTools
             archer.AutoAttack = false;
             Animator archerAnim = archerGo.GetComponentInChildren<Animator>();
             Check(archerAnim != null && archerAnim.runtimeAnimatorController != null && archerAnim.runtimeAnimatorController.name == "Arquero", "el Arquero lleva el controller de Kevin");
+            Check(CharacterMeshes(archerGo) == 1, $"el Arquero dibuja un solo cuerpo ({CharacterMeshes(archerGo)} mallas de personaje activas)");
             archer.DebugForce(ArcherAction.Aim, knightHealth);
             yield return ExpectState(archerAnim, "Attack", 1.0f, "Arquero · tiro apuntado");
             yield return new WaitForSeconds(2.5f);
@@ -751,6 +761,7 @@ namespace TheLastBeat.DebugTools
             Varkas varkas = SpawnVarkas(around + new Vector3(0f, 0f, 7f));
             Animator varkasAnim = varkas.GetComponentInChildren<Animator>();
             Check(varkasAnim != null && varkasAnim.runtimeAnimatorController != null && varkasAnim.runtimeAnimatorController.name == "Varkas", "Varkas lleva el controller de Kevin");
+            Check(CharacterMeshes(varkas.gameObject) == 2, $"Varkas dibuja un solo cuerpo, con su capa ({CharacterMeshes(varkas.gameObject)} mallas: Varkas y la capa)");
             varkas.DebugForceAttack(VarkasAttack.Sweep, knightHealth);
             yield return ExpectState(varkasAnim, "Attack", 1.0f, "Varkas · Barrido");
             yield return new WaitForSeconds(3f);
