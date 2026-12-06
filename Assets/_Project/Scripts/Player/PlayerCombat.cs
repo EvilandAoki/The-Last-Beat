@@ -19,6 +19,9 @@ namespace TheLastBeat.Player
     ///  - chainFrom (por golpe): desde qué punto del golpe (0-1) se puede encadenar el siguiente.
     ///  - inputBuffer: una pulsación hecha un poco antes de poder encadenar se recuerda este tiempo.
     ///  - stepDelay: pausa entre un golpe y el siguiente (más alto = golpes más pausados).
+    ///  - duration (por golpe): segundos que dura. 0 = lo que dure su clip; los golpes del caballero la fijan
+    ///    porque sus estados del Animator van acelerados.
+    /// Por defecto, J encadena Attack1, Attack2 y Attack3 (el remate) y K lanza Attack3 directo.
     /// El daño se aplica cuando el clip dispara el Animation Event OnHit (ver CombatAnimationEvents).
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -43,6 +46,8 @@ namespace TheLastBeat.Player
             public bool heavy;
             [Tooltip("Fracción del golpe (0-1) desde la que se puede encadenar el siguiente. Debe quedar después del impacto.")]
             [Range(0f, 1f)] public float chainFrom = 0.55f;
+            [Tooltip("Segundos que dura el golpe. 0 = lo que dure su clip. Hace falta cuando el estado del Animator no va a velocidad 1.")]
+            [Min(0f)] public float duration;
             [Tooltip("Índice del golpe al que se pasa con ataque débil (-1 = ninguno).")]
             public int nextOnLight = -1;
             [Tooltip("Índice del golpe al que se pasa con ataque fuerte (-1 = ninguno).")]
@@ -61,15 +66,15 @@ namespace TheLastBeat.Player
         [SerializeField]
         private List<ComboStep> steps = new List<ComboStep>
         {
-            new ComboStep { stateName = "Light1", damage = 10f, lunge = 0.5f, chainFrom = 0.5f, nextOnLight = 1, nextOnHeavy = 2 },
-            new ComboStep { stateName = "Light2", damage = 12f, lunge = 0.5f, chainFrom = 0.5f, nextOnLight = 0, nextOnHeavy = 3 },
-            new ComboStep { stateName = "Heavy1", damage = 24f, range = 1.5f, radius = 1.4f, knockback = 6f, lunge = 0.9f, heavy = true, chainFrom = 0.6f, nextOnLight = 1, nextOnHeavy = 3 },
-            new ComboStep { stateName = "Heavy2", damage = 32f, range = 1.2f, radius = 1.9f, knockback = 9f, lunge = 0.6f, heavy = true, chainFrom = 1f },
+            new ComboStep { stateName = "Attack1", damage = 10f, range = 1f, radius = 1.3f, lunge = 0.4f, chainFrom = 0.9f, duration = 0.40f, nextOnLight = 1, nextOnHeavy = 2 },
+            new ComboStep { stateName = "Attack2", damage = 12f, range = 1f, radius = 1.3f, lunge = 0.4f, chainFrom = 0.9f, duration = 0.42f, nextOnLight = 2, nextOnHeavy = 2 },
+            new ComboStep { stateName = "Attack3", damage = 32f, range = 1.2f, radius = 1.6f, knockback = 9f, lunge = 0.8f, heavy = true, chainFrom = 1f, duration = 0.65f },
+            new ComboStep { stateName = "Attack3", damage = 24f, range = 1.2f, radius = 1.6f, knockback = 6f, lunge = 0.8f, heavy = true, chainFrom = 1f, duration = 0.65f },
         };
         [Tooltip("Golpe con el que empieza un combo al pulsar ataque débil.")]
         [SerializeField] private int lightOpener = 0;
         [Tooltip("Golpe con el que empieza un combo al pulsar ataque fuerte.")]
-        [SerializeField] private int heavyOpener = 2;
+        [SerializeField] private int heavyOpener = 3;
 
         [Header("Tiempos")]
         [Tooltip("Segundos tras terminar un golpe en los que se puede seguir el combo. Más alto = combos más pausados.")]
@@ -85,7 +90,7 @@ namespace TheLastBeat.Player
         [Tooltip("Mezcla, en segundos, al entrar en la animación del golpe.")]
         [SerializeField, Min(0f)] private float crossFade = 0.08f;
         [Tooltip("Parte inicial del golpe (0-1) durante la que el héroe avanza.")]
-        [SerializeField, Range(0.05f, 1f)] private float lungeShare = 0.45f;
+        [SerializeField, Range(0.05f, 1f)] private float lungeShare = 0.25f;
 
         [Header("Impacto")]
         [Tooltip("Capas que se golpean. Vacío = capa Enemy.")]
@@ -238,7 +243,8 @@ namespace TheLastBeat.Player
             currentStep = index;
             swinging = true;
             stepStart = Time.time;
-            stepLength = clipLengths.TryGetValue(step.stateName, out float length) ? length : 0.8f;
+            if (step.duration > 0f) stepLength = step.duration;
+            else stepLength = clipLengths.TryGetValue(step.stateName, out float length) ? length : 0.8f;
 
             if (controller.DesiredDirection.sqrMagnitude > 0.01f) controller.FaceDirection(controller.DesiredDirection);
             controller.SpeedMultiplier = movementWhileAttacking;

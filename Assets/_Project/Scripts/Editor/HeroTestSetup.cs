@@ -231,7 +231,6 @@ namespace TheLastBeat.EditorTools
             hit.motion = clips["Hit"];
             AnimatorStateTransition fin = hit.AddTransition(vacio);
             fin.hasExitTime = true; fin.exitTime = 0.9f; fin.duration = 0.1f;
-            KevinExtrasSetup.InstallHitReactions(); // la capa se acaba de rehacer: vuelven las reacciones por lado
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();

@@ -38,7 +38,8 @@ MonoBehaviour:
     cooldownMultiplier: 0.8
     radiusMultiplier: 1
   distance: 7
-  chargeDuration: 0.35
-  windup: 0.1
-  recovery: 0.25
+  chargeDuration: 0.25
+  windup: 0.05
+  recovery: 0.15
   halfHeight: 1
+  pooledEffects: 0
