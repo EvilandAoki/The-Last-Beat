@@ -31,7 +31,8 @@ Para escribir en otra carpeta: `TLB_REPO=/ruta/a/otra/copia python Tools/Art/bui
 | `menu_ornaments.py` | `Art/UI/Menu/estrella_menu.png`, `linea_pie.png` y `brillo_boton.png`. Solo necesita Pillow y se ejecuta aparte: `python Tools/Art/menu_ornaments.py` |
 | `menu_bg.py` | `Art/UI/Menu/fondo_pueblo.png` (el pueblo de día) |
 | `cover.py` | `Art/UI/Menu/fondo_menu.png` (portada JRPG sin logo), `docs/arte/portada_16x9.jpg` y `docs/arte/portada_caja.jpg` |
-| `textures.py` | `Art/Environment/Pueblo/Textures/*.png` (con `_normal`) |
+| `textures.py` | `Art/Environment/Pueblo/Textures/*.png` (con `_normal`): pasto, tierra, empedrado, tablones, muro, tejas y la veta de madera del kit, a 1024 × 1024 |
+| `tex_yeso.py` | `yeso_pared` y `agua_rio` (con `_normal`) en la misma carpeta |
 | `map.py` | `docs/arte/mapa_nivel1_anotado.png` y `Art/UI/Mapa/mapa_nivel1_minimapa.png` |
 | `preview.py` | Vistas previas en `docs/arte` |
 | `parse_scene.py` | Solo lee: lista objetos, posiciones y escalas de una escena (`python Tools/Art/parse_scene.py Assets/_Project/Scenes/Pueblo.unity`) |

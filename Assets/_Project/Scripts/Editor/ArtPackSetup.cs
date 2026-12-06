@@ -14,7 +14,7 @@ namespace TheLastBeat.EditorTools
     /// Configuración de importación del pack de arte. Solo actúa la primera vez que se importa cada archivo (cuando
     /// todavía no tiene .meta), así que los ajustes que se hagan a mano después se respetan.
     ///  - Art/UI/**: Sprite (2D y UI), sin mipmaps, alfa transparente. Botones y panel con bordes 9-slice.
-    ///  - Art/Environment/**: textura con Repeat y mipmaps; los *_normal como Normal Map.
+    ///  - Art/Environment/**: textura con Repeat, mipmaps, filtro trilineal y anisotropía 8; los *_normal como Normal Map.
     /// "The Last Beat > Arte > 0. Reaplicar importación" lo fuerza en todos los archivos.
     /// </summary>
     public class ArtPackImporter : AssetPostprocessor
@@ -50,7 +50,8 @@ namespace TheLastBeat.EditorTools
                 importer.textureType = file.EndsWith("_normal") ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 importer.wrapMode = TextureWrapMode.Repeat;
                 importer.mipmapEnabled = true;
-                importer.anisoLevel = 4;
+                importer.filterMode = FilterMode.Trilinear; // sin saltos entre mipmaps cuando el suelo se aleja
+                importer.anisoLevel = 8;                    // la cámara ve el suelo inclinado: con menos se emborrona a lo lejos
                 importer.maxTextureSize = 1024;
             }
         }

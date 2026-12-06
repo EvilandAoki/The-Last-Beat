@@ -44,6 +44,26 @@ namespace TheLastBeat.EditorTools.Kit
             Debug.Log($"[{Tag}] Props: {made.Count} prefabs en {PropsPath} ({string.Join(", ", made)}).");
         }
 
+        /// <summary>
+        /// Regenera solo el prefab del puesto del mercado, sin rehacer el resto del kit (lo usa Nivel v2 > Arreglos del mapa).
+        /// </summary>
+        public static bool RebuildStall()
+        {
+            Load();
+            MatCache.Clear();
+            foreach (var p in Props())
+            {
+                if (S(p, "slug") != "puesto_mercado") continue;
+                string made = Stall(p, S(p, "prefab"));
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[{Tag}] {made}: prefab regenerado con los postes metidos en el mostrador.");
+                return true;
+            }
+
+            Debug.LogWarning($"[{Tag}] {PropsJson} no trae el prop 'puesto_mercado'.");
+            return false;
+        }
+
         private static string Save(string name, Parts parts, int layer, System.Action<GameObject> extra = null) =>
             SavePrefab(PropsPath, name, parts, layer, extra).name;
 
@@ -323,12 +343,15 @@ namespace TheLastBeat.EditorTools.Kit
             // delante lo atravesaban y los de atrás no llegaban. Cada poste sube hasta el toldo que tiene encima.
             var postes = Obj(p, "postes");
             Material viga = M(S(postes, "material"));
+            // Los postes (0,1 m) van 12 mm metidos en el mostrador: a ras de él, sus caras y las del mostrador (otro material)
+            // quedaban en el mismo plano y el puesto parpadeaba.
+            const float eje = 0.05f + 0.012f; // del borde del mostrador al eje del poste
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
                 {
-                    float z = sz * (tam.z / 2f - 0.05f);
+                    float z = sz * (tam.z / 2f - eje);
                     float alto = Mathf.Lerp(yb, yf, (z + 0.05f - zb) / (zf - zb)) - 0.01f; // el lado más bajo del poste
-                    parts["Postes"].Box(viga, new Vector3(sx * (tam.x / 2f - 0.05f), alto / 2f, z), new Vector3(0.1f, alto, 0.1f));
+                    parts["Postes"].Box(viga, new Vector3(sx * (tam.x / 2f - eje), alto / 2f, z), new Vector3(0.1f, alto, 0.1f));
                 }
             for (int k = 0; k < franjas; k++)
             {

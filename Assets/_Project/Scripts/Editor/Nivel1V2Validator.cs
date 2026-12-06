@@ -96,6 +96,13 @@ namespace TheLastBeat.EditorTools
             Check(lieutenant != null && lieutenant.GetComponent<Varkas>() != null, "el Teniente del pool de la arena F2 lleva a Varkas");
             Check(SetupUtils.FindAllInScene<WaveSpawner>().Count == 7, $"7 spawners (hay {SetupUtils.FindAllInScene<WaveSpawner>().Count})");
             Check(SetupUtils.FindAllInScene<VillagerPlaceholder>().Count == 8, "8 aldeanos");
+            Transform limits = Find("Limites");
+            Check(limits != null && limits.GetComponentsInChildren<BoxCollider>().Length == 3,
+                "3 muros invisibles en los bordes del camino de entrada (Nivel v2 > Muros invisibles en los bordes)");
+            Transform oldRoad = Find("A_Camino_1");
+            bool oldHidden = oldRoad != null && oldRoad.TryGetComponent(out MeshRenderer oldRenderer) && !oldRenderer.enabled;
+            Check(Find("Camino_Cinta") != null && Find("Bordes_Pasto") != null && oldHidden,
+                "camino continuo y bordes de pasto, con los tramos viejos sin renderer (Nivel v2 > Arreglos del mapa)");
         }
 
         private static void CheckSemantics()
