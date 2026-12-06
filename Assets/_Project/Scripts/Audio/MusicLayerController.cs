@@ -17,6 +17,11 @@ namespace TheLastBeat.Audio
     ///  - Al cortarse, una copia de las capas de la bardo se frena como una cinta (el tono baja hasta cero). Las capas
     ///    reales solo se callan, así vuelven en sincronía con el combate.
     ///  - Al volver de un corte entra primero el laúd; la melodía se suma unos compases después, en un inicio de compás.
+    ///  - Con Hit Stops All Music (encendido por defecto), el golpe que corta la canción frena toda la música y no solo
+    ///    las capas de la bardo: la base, la percusión y la melodía de combate (o la música del jefe) también se frenan
+    ///    como una cinta y queda el silencio. Mientras ella se recupera solo se oye volver el laúd; cuando canta otra
+    ///    vez regresan la base y la percusión, y las dos melodías se suman unos compases después. Otro golpe durante la
+    ///    recuperación corta también el laúd. Beat sigue marcando el compás aunque no suene nada.
     ///  - Beat avisa de cada tiempo del compás para que los efectos latan con la música (BeatPulse).
     ///  - Victoria: todas las capas arriba. Derrota: todo se apaga en Defeat Fade segundos.
     ///  - Tarea 65 (opcional, si están los clips): el jefe (Jefe.ogg) reemplaza a las capas de combate mientras dura su
@@ -69,6 +74,11 @@ namespace TheLastBeat.Audio
 
         [Tooltip("Compases que tarda la melodía en volver después del laúd. 0 = vuelven juntos.")]
         [SerializeField, Min(0)] private int melodyReturnBars = 2;
+        [Tooltip("Un golpe que corta la canción de la bardo frena toda la música (el combate y el jefe incluidos) y deja el silencio " +
+                 "hasta que ella vuelve a cantar. Apagado: solo se callan las capas de la bardo.")]
+        [SerializeField] private bool hitStopsAllMusic = true;
+        [Tooltip("Segundos que tardan la base y la percusión (o la música del jefe) en volver cuando la bardo canta otra vez.")]
+        [SerializeField, Min(0.01f)] private float backingReturnFade = 0.6f;
 
         [Header("Mezcla")]
         [SerializeField, Range(0f, 1f)] private float volume = 0.8f;
@@ -94,6 +104,8 @@ namespace TheLastBeat.Audio
         private bool returning;            // la canción se cortó y todavía no ha vuelto entera
         private bool boss;                 // suena la música del jefe en lugar del combate
         private bool finale;               // suena el tema del pueblo liberado: nada más cambia
+        private bool songCut;              // un golpe cortó la canción y, con ella, toda la música
+        private bool melodyHeld;           // la melodía de combate espera a volver junto con la de la bardo
 
         public bool IsPlaying => started;
 
@@ -169,8 +181,16 @@ namespace TheLastBeat.Audio
 
             if (song != null)
             {
-                if (on) song.OnSongStateChanged += HandleSongState;
-                else song.OnSongStateChanged -= HandleSongState;
+                if (on)
+                {
+                    song.OnSongStateChanged += HandleSongState;
+                    song.OnInterrupted += HandleSongInterrupted;
+                }
+                else
+                {
+                    song.OnSongStateChanged -= HandleSongState;
+                    song.OnInterrupted -= HandleSongInterrupted;
+                }
             }
         }
 
@@ -205,6 +225,7 @@ namespace TheLastBeat.Audio
             {
                 melodyReturnsAt = 0.0;
                 SetTarget(bardMelodyLayer, 1f, 0.5f);
+                ReleaseCombatMelody();
             }
 
             float dt = Time.unscaledDeltaTime;
@@ -271,7 +292,12 @@ namespace TheLastBeat.Audio
 
         private void HandleLevelState(GameState state)
         {
-            if (state == GameState.Victory || state == GameState.Defeat) melodyReturnsAt = 0.0;
+            if (state == GameState.Victory || state == GameState.Defeat)
+            {
+                melodyReturnsAt = 0.0;
+                songCut = false;
+                melodyHeld = false;
+            }
 
             switch (state)
             {
@@ -292,13 +318,13 @@ namespace TheLastBeat.Audio
         private void HandleWaveStarted(int index, Wave wave)
         {
             waveActive = true;
-            if (started && !boss && !finale) SetTarget(melodyLayer, 1f, 1f);
+            if (started && !boss && !finale && !songCut && !melodyHeld) SetTarget(melodyLayer, 1f, 1f);
         }
 
         private void HandleWaveCleared(int index)
         {
             waveActive = false;
-            if (started && !boss && !finale) SetTarget(melodyLayer, melodyBetweenWaves, 2f);
+            if (started && !boss && !finale && !songCut && !melodyHeld) SetTarget(melodyLayer, melodyBetweenWaves, 2f);
         }
 
         private void HandleSongState(SongState state)
@@ -308,9 +334,22 @@ namespace TheLastBeat.Audio
             {
                 TapeStop(bardMelodyLayer);
                 TapeStop(luteLayer);
+                if (hitStopsAllMusic) CutBacking();
             }
 
             ApplySong(state);
+        }
+
+        /// <summary>
+        /// Un golpe con la canción ya cortada no cambia su estado, pero reinicia la espera. Si el laúd ya estaba volviendo
+        /// (Recovering), se corta otra vez y empieza a entrar de nuevo con el tiempo que falta ahora.
+        /// </summary>
+        private void HandleSongInterrupted(bool restarted)
+        {
+            if (!restarted || !started || finale || song == null || song.State != SongState.Recovering) return;
+            TapeStop(bardMelodyLayer);
+            TapeStop(luteLayer);
+            ApplySong(SongState.Recovering);
         }
 
         private void HandleBossStarted()
@@ -318,7 +357,7 @@ namespace TheLastBeat.Audio
             if (finale) return;
             StartMusic();
             boss = true;
-            SetTarget(bossLayer, 1f, bossFade);
+            SetTarget(bossLayer, songCut ? 0f : 1f, bossFade);
             SetTarget(baseLayer, 0f, bossFade);
             SetTarget(percussionLayer, 0f, bossFade);
             SetTarget(melodyLayer, 0f, bossFade);
@@ -329,9 +368,9 @@ namespace TheLastBeat.Audio
             if (finale || !boss) return;
             boss = false;
             SetTarget(bossLayer, 0f, bossFade);
-            SetTarget(baseLayer, 1f, bossFade);
-            SetTarget(percussionLayer, 1f, bossFade);
-            SetTarget(melodyLayer, waveActive ? 1f : melodyBetweenWaves, bossFade);
+            SetTarget(baseLayer, songCut ? 0f : 1f, bossFade);
+            SetTarget(percussionLayer, songCut ? 0f : 1f, bossFade);
+            SetTarget(melodyLayer, songCut || melodyHeld ? 0f : CombatMelodyLevel(), bossFade);
         }
 
         private void HandleFinale()
@@ -339,6 +378,8 @@ namespace TheLastBeat.Audio
             StartMusic();
             finale = true;
             boss = false;
+            songCut = false;
+            melodyHeld = false;
             melodyReturnsAt = 0.0;
             for (int i = 0; i < layers.Length; i++) SetTarget(layers[i], layers[i] == finaleLayer ? 1f : 0f, finaleFade);
         }
@@ -356,6 +397,9 @@ namespace TheLastBeat.Audio
             lastBeat = -1;
             melodyReturnsAt = 0.0;
             returning = false;
+            melodyHeld = false;
+            // Si el combate empieza con la canción cortada, la música espera a que la bardo vuelva a cantar.
+            songCut = hitStopsAllMusic && song != null && song.enabled && song.State != SongState.Singing;
             for (int i = 0; i < layers.Length; i++)
             {
                 Layer layer = layers[i];
@@ -365,9 +409,9 @@ namespace TheLastBeat.Audio
                 layer.source.PlayScheduled(startAt);
             }
 
-            SetTarget(baseLayer, 1f, fadeIn);
-            SetTarget(percussionLayer, 1f, fadeIn);
-            SetTarget(melodyLayer, waveActive ? 1f : melodyBetweenWaves, fadeIn);
+            SetTarget(baseLayer, songCut ? 0f : 1f, fadeIn);
+            SetTarget(percussionLayer, songCut ? 0f : 1f, fadeIn);
+            SetTarget(melodyLayer, songCut ? 0f : CombatMelodyLevel(), fadeIn);
             if (song != null && song.enabled) ApplySong(song.State);
             else SetBard(0f, cutTime);
         }
@@ -378,9 +422,11 @@ namespace TheLastBeat.Audio
             {
                 case SongState.Singing:
                     SetTarget(luteLayer, 1f, 0.5f);
-                    if (returning && melodyReturnBars > 0) melodyReturnsAt = NextBar(melodyReturnBars);
+                    bool staged = returning && melodyReturnBars > 0;
+                    if (staged) melodyReturnsAt = NextBar(melodyReturnBars);
                     else SetTarget(bardMelodyLayer, 1f, 0.5f);
                     returning = false;
+                    if (songCut) RestoreBacking(staged);
                     break;
                 case SongState.Interrupted:
                     returning = true;
@@ -394,6 +440,51 @@ namespace TheLastBeat.Audio
                     break;
             }
         }
+
+        // ---------------------------------------------------------------- Toda la música se corta con la canción
+
+        /// <summary>
+        /// Frena como una cinta lo que suena debajo de la bardo (combate o jefe) y lo deja callado hasta que vuelva a cantar.
+        /// Las capas reales no se paran: solo bajan a cero, así regresan en sincronía.
+        /// </summary>
+        private void CutBacking()
+        {
+            songCut = true;
+            melodyHeld = false;
+            TapeStop(baseLayer);
+            TapeStop(percussionLayer);
+            TapeStop(melodyLayer);
+            TapeStop(bossLayer);
+            SetTarget(baseLayer, 0f, cutTime);
+            SetTarget(percussionLayer, 0f, cutTime);
+            SetTarget(melodyLayer, 0f, cutTime);
+            SetTarget(bossLayer, 0f, cutTime);
+        }
+
+        /// <summary>
+        /// La bardo canta otra vez: vuelven la base y la percusión (o la música del jefe). Con holdMelody, la melodía de
+        /// combate espera a entrar junto con la de la bardo, unos compases después.
+        /// </summary>
+        private void RestoreBacking(bool holdMelody)
+        {
+            songCut = false;
+            SetTarget(bossLayer, boss ? 1f : 0f, backingReturnFade);
+            SetTarget(baseLayer, boss ? 0f : 1f, backingReturnFade);
+            SetTarget(percussionLayer, boss ? 0f : 1f, backingReturnFade);
+            melodyHeld = holdMelody;
+            if (!holdMelody) SetTarget(melodyLayer, CombatMelodyLevel(), backingReturnFade);
+        }
+
+        /// <summary>Suelta la melodía de combate que esperaba a la de la bardo.</summary>
+        private void ReleaseCombatMelody()
+        {
+            if (!melodyHeld) return;
+            melodyHeld = false;
+            if (!songCut && !finale) SetTarget(melodyLayer, CombatMelodyLevel(), 0.5f);
+        }
+
+        /// <summary>Volumen que le toca a la melodía de combate: callada con el jefe, arriba con una horda y, entre hordas, Melody Between Waves.</summary>
+        private float CombatMelodyLevel() => boss ? 0f : waveActive ? 1f : melodyBetweenWaves;
 
         /// <summary>Momento (dspTime) del inicio de compás que llega "bars" compases adelante.</summary>
         private double NextBar(int bars)

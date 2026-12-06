@@ -54,6 +54,9 @@ Sugerencia; quien integra decide:
      los de combate).
    - `Interrupted`: esas capas bajan a 0 al instante. El efecto `Cancion_Interrumpida_*` ya lo puede tocar solo el
      campo `Interrupt Clip` de `SongInterruptFeedback` en `Bardo.prefab`.
+     Así quedó en `MusicLayerController` (campo `Hit Stops All Music`, encendido): el golpe frena **toda** la música,
+     también las capas de combate y la del jefe, y queda el silencio. En `Recovering` solo vuelve el laúd; al cantar
+     otra vez regresan la base y la percusión, y las dos melodías se suman dos compases después.
    - `Recovering`: vuelven con un fundido de la duración de la recuperación (`recoveryDuration`, 3 s por defecto).
 4. Fuera de combate: `Ambiente_Pueblo` en su propio grupo del AudioMixer.
 5. Jefe y final (#65, ya integrado en `MusicLayerController`): `Jefe` arranca con las capas en silencio y sube cuando

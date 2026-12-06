@@ -15,8 +15,8 @@ pueblo de principio a fin:
 2. **El pueblo en silencio:** el caballero entra con la bardo detrás. Solo se oye el viento.
 3. **La plaza:** al entrar, la bardo empieza a cantar (dembow en 8 bits) y salen **tres hordas** de soldados demonio.
    Mientras la canción suena, el caballero está potenciado: más daño, más área en las habilidades y a veces esquiva solo.
-4. **La canción se corta** si un demonio golpea a la bardo: el grupo pierde la potenciación y la música pierde capas
-   hasta que ella vuelve a cantar. Hay que mantener a los demonios lejos de ella.
+4. **La canción se corta** si un demonio golpea a la bardo: el grupo pierde la potenciación y toda la música se frena
+   como una cinta y queda en silencio hasta que ella vuelve a cantar. Hay que mantener a los demonios lejos de ella.
 5. **Final:** victoria al superar la última horda; derrota si cae el caballero o la bardo. Las dos pantallas tienen
    Reintentar y Menú.
 
