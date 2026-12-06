@@ -20,19 +20,35 @@ namespace TheLastBeat.Companions.Brasa
         /// <summary>Dirección (en el plano) hacia donde mira la cortina. Cero = de Brasa hacia el punto.</summary>
         public Vector3 PreferredFacing { get; set; }
 
-        private void Awake() => FlameCurtain.Prewarm(2);
+        private Feedback.BrasaFireCurtainVfx modelVfx; // el efecto de la Cortina del modelo de Kevin (opcional)
+
+        private void Awake()
+        {
+            FlameCurtain.Prewarm(2);
+            modelVfx = GetComponentInChildren<Feedback.BrasaFireCurtainVfx>(true); // antes de que el efecto se suelte a la raíz
+        }
 
         public override bool CanStart(Vector3 aim) =>
             data != null && Vector3.Distance(new Vector3(aim.x, 0f, aim.z), new Vector3(transform.position.x, 0f, transform.position.z)) <= data.range + 0.5f;
 
-        protected override void OnCastStart(Vector3 aim) { }
+        protected override void OnCastStart(Vector3 aim)
+        {
+            if (modelVfx == null) return;
+            Vector3 facing = PreferredFacing.sqrMagnitude < 0.01f ? aim - transform.position : PreferredFacing;
+            facing.y = 0f;
+            if (facing.sqrMagnitude < 0.01f) facing = transform.forward;
+            // La línea corre perpendicular a hacia dónde mira la cortina.
+            modelVfx.Length = data.length * Caster.AreaMultiplier;
+            modelVfx.Duration = data.duration;
+            modelVfx.Aim(aim, Vector3.Cross(Vector3.up, facing.normalized));
+        }
 
         protected override void OnRelease(Vector3 aim)
         {
             if (buffs == null) buffs = GetComponent<BuffReceiver>();
             Vector3 facing = PreferredFacing;
             if (facing.sqrMagnitude < 0.01f) facing = aim - transform.position;
-            FlameCurtain.Ignite(aim, facing, data.length * Caster.AreaMultiplier, data, gameObject, buffs != null ? buffs.DamageMultiplier : 1f);
+            FlameCurtain.Ignite(aim, facing, data.length * Caster.AreaMultiplier, data, gameObject, buffs != null ? buffs.DamageMultiplier : 1f, modelVfx == null);
             PreferredFacing = Vector3.zero;
         }
 

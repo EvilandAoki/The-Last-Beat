@@ -184,7 +184,9 @@ namespace TheLastBeat.Companions.Brasa
                 target = e;
             }
 
-            if (target != null) caster.TryUse(sparkSlot, target.transform.position + Vector3.up);
+            if (target == null) return;
+            spark.Target = target;
+            if (!caster.TryUse(sparkSlot, target.transform.position + Vector3.up)) spark.Target = null;
         }
 
         private static Vector3 Flat(Vector3 v)

@@ -60,10 +60,10 @@ namespace TheLastBeat.Companions.Gromm
 
         /// <summary>Levanta un muro en center, con length de largo perpendicular a la dirección dada.</summary>
         public static RockWall Raise(Vector3 center, Vector3 facing, float length, float wallHeight, float thickness,
-                                     float duration, float rise, float crumble, Material material)
+                                     float duration, float rise, float crumble, Material material, bool showVisual = true)
         {
             RockWall wall = PoolUtil.PopLive(pool) ?? Create();
-            wall.Setup(center, facing, length, wallHeight, thickness, duration, rise, crumble, material);
+            wall.Setup(center, facing, length, wallHeight, thickness, duration, rise, crumble, material, showVisual);
             active.Add(wall);
             return wall;
         }
@@ -78,6 +78,8 @@ namespace TheLastBeat.Companions.Gromm
                 pool.Push(w);
             }
         }
+
+        private bool drawn = true;
 
         private static RockWall Create()
         {
@@ -109,8 +111,9 @@ namespace TheLastBeat.Companions.Gromm
         }
 
         private void Setup(Vector3 center, Vector3 facing, float length, float wallHeight, float thickness,
-                           float duration, float rise, float crumble, Material material)
+                           float duration, float rise, float crumble, Material material, bool showVisual)
         {
+            drawn = showVisual;
             facing.y = 0f;
             if (facing.sqrMagnitude < 0.01f) facing = Vector3.forward;
             // Largo en X local; la cara mira hacia donde mira "facing".
@@ -129,12 +132,13 @@ namespace TheLastBeat.Companions.Gromm
             visual.localScale = new Vector3(length, wallHeight, thickness);
             visual.localPosition = new Vector3(0f, wallHeight * 0.5f, 0f);
             if (material != null) visual.GetComponent<MeshRenderer>().sharedMaterial = material;
+            visual.GetComponent<MeshRenderer>().enabled = showVisual; // con el modelo de Kevin las rocas las dibuja GrommRockWallVfx
 
             phase = Phase.Rising;
             timer = 0f;
             gameObject.SetActive(true);
             SetBelowGround(1f);
-            Vfx.Play(VfxKind.RockWallRise, center, Mathf.Max(length, 1f));
+            if (showVisual) Vfx.Play(VfxKind.RockWallRise, center, Mathf.Max(length, 1f));
         }
 
         private void Update()
@@ -153,7 +157,7 @@ namespace TheLastBeat.Companions.Gromm
                         timer = 0f;
                         box.enabled = false;           // deja de bloquear en cuanto empieza a caer
                         obstacle.carving = false;
-                        Vfx.Play(VfxKind.RockWallCrumble, groundPosition, Mathf.Max(box.size.x, 1f));
+                        if (drawn) Vfx.Play(VfxKind.RockWallCrumble, groundPosition, Mathf.Max(box.size.x, 1f));
                     }
                     break;
                 default:

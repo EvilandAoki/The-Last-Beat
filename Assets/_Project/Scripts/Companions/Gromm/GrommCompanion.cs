@@ -22,8 +22,10 @@ namespace TheLastBeat.Companions.Gromm
     ///    Lira no canta, no pega. Los tiempos salen de MusicLayerController.Beat (o de un metrónomo si no hay música).
     ///  · Cutscene: lo manda el director en el final (MoveTo / Warp).
     ///
-    /// Animator (opcional, solo se escriben los parámetros que el controller tenga): Speed (float), Kneel (bool), Hit, Die,
-    /// Beat (golpe de compás), Quake y Wall (triggers). Anclajes para los efectos: Anclaje_PunoIzq, Anclaje_PunoDer.
+    /// Animator (opcional, solo se escriben los parámetros que el controller tenga; son los de Gromm.controller de la línea C):
+    /// Speed (float, m/s), Kneeling (bool), Hit, Die, BeatStrike (golpe de compás), Quake y RockWall (triggers). En el golpe de
+    /// compás el puño cae 0,43 s después del trigger, así que el trigger sale ese tiempo antes del daño. Anclajes de los efectos:
+    /// PunoIzq y PunoDer del modelo.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health), typeof(CompanionBrain))]
     public class GrommCompanion : MonoBehaviour, IDamageFilter, IRescuedCompanion
@@ -31,10 +33,10 @@ namespace TheLastBeat.Companions.Gromm
         public enum GrommState { Defending, Following, Cutscene, Down }
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
-        private static readonly int KneelHash = Animator.StringToHash("Kneel");
+        private static readonly int KneelHash = Animator.StringToHash("Kneeling");
         private static readonly int HitHash = Animator.StringToHash("Hit");
         private static readonly int DieHash = Animator.StringToHash("Die");
-        private static readonly int BeatHash = Animator.StringToHash("Beat");
+        private static readonly int BeatHash = Animator.StringToHash("BeatStrike");
 
         [Header("Inicio")]
         [SerializeField] private GrommState startState = GrommState.Following;
@@ -61,6 +63,10 @@ namespace TheLastBeat.Companions.Gromm
         [SerializeField, Range(0f, 1f)] private float kneelAt = 0.15f;
         [SerializeField, Min(0.1f)] private float cutsceneSpeed = 4.5f;
 
+        [Header("Animación")]
+        [Tooltip("Segundos entre el trigger BeatStrike y el instante en que el puño toca el suelo (GrommModelSetup.BeatStrikeLead). Solo cuenta si el modelo trae el parámetro.")]
+        [SerializeField, Range(0f, 1f)] private float strikeLead = 0.43f;
+
         private CompanionBrain brain;
         private NavMeshAgent agent;
         private Health health;
@@ -73,6 +79,13 @@ namespace TheLastBeat.Companions.Gromm
         private float strikeTimer;
         private int beatCounter;
         private float metronome;
+        private float lastBeatTime = -1f;
+        private float beatInterval;
+        private float cueAt = -1f;      // cuándo disparar el trigger del próximo golpe de compás
+        private bool cueFired;          // el trigger de este golpe ya salió
+        private float defendHitAt = -1f; // cuándo cae el puño del golpe de defensa
+        private Feedback.GrommSlamVfx beatVfx;      // el Golpe de compás del modelo de Kevin (opcional)
+        private Feedback.GrommTauntMarkVfx tauntVfx; // la marca sobre los provocados (opcional)
         private readonly Collider[] hits = new Collider[32];
 
         public GrommState State { get; private set; }
@@ -99,6 +112,10 @@ namespace TheLastBeat.Companions.Gromm
             health = GetComponent<Health>();
             buffs = GetComponent<BuffReceiver>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
+            foreach (Feedback.GrommSlamVfx slam in GetComponentsInChildren<Feedback.GrommSlamVfx>(true)) // antes de que se suelten a la raíz
+                if (slam.name == "GolpeDeCompas") beatVfx = slam;
+            tauntVfx = GetComponentInChildren<Feedback.GrommTauntMarkVfx>(true);
+            if (beatVfx != null) beatVfx.Radius = beatRadius;
             enemyMask = GameLayers.EnemyMask;
             baseScale = transform.localScale;
             State = startState;
@@ -193,7 +210,7 @@ namespace TheLastBeat.Companions.Gromm
             strikeTimer -= Time.deltaTime;
 
             if (anim.IsValid && agent.enabled)
-                anim.SetFloat(SpeedHash, agent.speed > 0f ? agent.velocity.magnitude / agent.speed : 0f, 0.1f, Time.deltaTime);
+                anim.SetFloat(SpeedHash, agent.velocity.magnitude, 0.1f, Time.deltaTime);
 
             if (State == GrommState.Defending)
             {
@@ -201,28 +218,51 @@ namespace TheLastBeat.Companions.Gromm
                 TryDefendStrike();
             }
 
+            if (cueAt >= 0f && Time.time >= cueAt) FireBeatCue();
+
             if (State == GrommState.Following && music == null) TickMetronome();
         }
 
         private void TryDefendStrike()
         {
-            if (strikeTimer > 0f) return;
+            if (defendHitAt >= 0f)
+            {
+                if (Time.time >= defendHitAt) { defendHitAt = -1f; DefendHit(); }
+                return;
+            }
+
+            if (strikeTimer > 0f || CountEnemies() == 0) return;
+            strikeTimer = defendInterval;
+            if (!anim.Has(BeatHash)) { DefendHit(); return; }
+            anim.SetTrigger(BeatHash);
+            defendHitAt = Time.time + strikeLead; // el daño cae cuando el puño toca el suelo
+        }
+
+        private void DefendHit()
+        {
             int count = Physics.OverlapSphereNonAlloc(transform.position, defendRadius, hits, enemyMask, QueryTriggerInteraction.Ignore);
-            bool any = false;
             for (int i = 0; i < count; i++)
             {
                 Health enemy = hits[i].GetComponentInParent<Health>();
                 if (enemy == null || enemy.IsDead) continue;
-                any = true;
                 Vector3 direction = enemy.transform.position - transform.position;
                 direction.y = 0f;
                 enemy.TakeDamage(DamageInfo.Create(defendDamage, gameObject, health.Team, enemy.transform.position + Vector3.up,
                     direction, defendKnockback, true, true));
             }
+        }
 
-            if (!any) return;
-            strikeTimer = defendInterval;
-            anim.SetTrigger(BeatHash);
+        private int CountEnemies()
+        {
+            int count = Physics.OverlapSphereNonAlloc(transform.position, State == GrommState.Defending ? defendRadius : beatRadius, hits, enemyMask, QueryTriggerInteraction.Ignore);
+            int alive = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Health enemy = hits[i].GetComponentInParent<Health>();
+                if (enemy != null && !enemy.IsDead) alive++;
+            }
+
+            return alive;
         }
 
         // ---------------------------------------------------------------- Golpe de compás
@@ -242,12 +282,30 @@ namespace TheLastBeat.Companions.Gromm
 
         private void RegisterBeat()
         {
+            float now = Time.time;
+            float gap = lastBeatTime >= 0f ? now - lastBeatTime : 0f;
+            beatInterval = gap > 0.2f && gap < 2f ? gap : 60f / fallbackBpm;
+            lastBeatTime = now;
+
             if (State != GrommState.Following || health.IsDead) return;
             beatCounter++;
+
+            // El puño tarda strikeLead en caer: el trigger sale ese tiempo antes del próximo tiempo de golpe.
+            if (anim.Has(BeatHash) && (beatCounter + 1) % beatsPerStrike == 0 && CanStrike()) cueAt = now + Mathf.Max(0.01f, beatInterval - strikeLead);
+
             if (beatCounter % beatsPerStrike != 0) return;
-            if (requireSong && (buffs == null || !buffs.IsBuffed)) return;
-            if (brain.IsStunned) return;
+            if (!CanStrike()) { cueAt = -1f; cueFired = false; return; }
             BeatStrike();
+        }
+
+        private bool CanStrike() => !(requireSong && (buffs == null || !buffs.IsBuffed)) && !brain.IsStunned;
+
+        private void FireBeatCue()
+        {
+            cueAt = -1f;
+            if (State != GrommState.Following || health.IsDead || brain.IsStunned || CountEnemies() == 0) return;
+            anim.SetTrigger(BeatHash);
+            cueFired = true;
         }
 
         private void BeatStrike()
@@ -267,12 +325,17 @@ namespace TheLastBeat.Companions.Gromm
 
                 // Provoca: el enemigo golpeado solo puede ir por Gromm unos segundos.
                 StatusEffects effects = enemy.GetComponent<StatusEffects>();
-                if (effects != null && !enemy.IsDead) effects.Taunt(health, tauntSeconds);
+                if (effects != null && !enemy.IsDead)
+                {
+                    effects.Taunt(health, tauntSeconds);
+                    if (tauntVfx != null) tauntVfx.Mark(enemy.transform, tauntSeconds);
+                }
             }
 
-            if (!any) return;
-            anim.SetTrigger(BeatHash);
-            Vfx.Play(VfxKind.BeatWave, transform.position + Vector3.up * 0.05f, beatRadius);
+            if (!any) { cueFired = false; return; }
+            if (!cueFired) anim.SetTrigger(BeatHash); // sin aviso previo (el primer golpe o un modelo sin adelanto)
+            cueFired = false;
+            if (beatVfx == null) Vfx.Play(VfxKind.BeatWave, transform.position + Vector3.up * 0.05f, beatRadius);
             BeatStruck?.Invoke();
         }
 

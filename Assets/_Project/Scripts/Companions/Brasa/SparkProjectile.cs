@@ -32,10 +32,10 @@ namespace TheLastBeat.Companions.Brasa
         }
 
         public static SparkProjectile Fire(Vector3 origin, Vector3 direction, GameObject source, float damage, float range, float speed,
-                                           float radius, bool interrupts, Material material)
+                                           float radius, bool interrupts, Material material, bool showVisual = true)
         {
             SparkProjectile p = PoolUtil.PopLive(pool) ?? Create();
-            p.Launch(origin, direction, source, damage, range, speed, radius, interrupts, material);
+            p.Launch(origin, direction, source, damage, range, speed, radius, interrupts, material, showVisual);
             return p;
         }
 
@@ -72,7 +72,7 @@ namespace TheLastBeat.Companions.Brasa
             return sphere;
         }
 
-        private void Launch(Vector3 origin, Vector3 dir, GameObject src, float dmg, float rng, float spd, float rad, bool interrupt, Material material)
+        private void Launch(Vector3 origin, Vector3 dir, GameObject src, float dmg, float rng, float spd, float rad, bool interrupt, Material material, bool showVisual)
         {
             source = src;
             direction = dir.normalized;
@@ -85,8 +85,9 @@ namespace TheLastBeat.Companions.Brasa
             mask = GameLayers.EnemyMask | GameLayers.ObstacleMask;
             transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
             if (meshRenderer != null && material != null) meshRenderer.sharedMaterial = material;
+            if (meshRenderer != null) meshRenderer.enabled = showVisual; // con el modelo de Kevin la chispa la dibuja BrasaSparkVfx
             gameObject.SetActive(true);
-            trail = Vfx.Follow(VfxKind.SparkTrail, transform, Vector3.zero, 1f);
+            if (showVisual) trail = Vfx.Follow(VfxKind.SparkTrail, transform, Vector3.zero, 1f);
         }
 
         private void Update()
@@ -98,7 +99,7 @@ namespace TheLastBeat.Companions.Brasa
                 if (enemy != null && !enemy.IsDead)
                 {
                     enemy.TakeDamage(DamageInfo.Create(damage, source, Team.Heroes, hit.point, direction, 1f, interrupts));
-                    Vfx.Play(VfxKind.SparkImpact, hit.point);
+                    if (meshRenderer == null || meshRenderer.enabled) Vfx.Play(VfxKind.SparkImpact, hit.point);
                 }
 
                 Release();

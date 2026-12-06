@@ -49,6 +49,15 @@ namespace TheLastBeat.DebugTools
             {
                 yield return VarkasTests();
             }
+            else if (only == "vm")
+            {
+                yield return VarkasTests();
+                yield return ModelAnimationTests();
+            }
+            else if (only == "modelos")
+            {
+                yield return ModelAnimationTests();
+            }
             else if (only == "hud")
             {
                 yield return HudTests();
@@ -66,6 +75,7 @@ namespace TheLastBeat.DebugTools
                 yield return GrommTests();
                 yield return BrasaTests();
                 yield return VarkasTests();
+                yield return ModelAnimationTests();
                 yield return HudTests();
                 yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
             }
@@ -425,11 +435,15 @@ namespace TheLastBeat.DebugTools
             // --- Chispa: dispara sola al enemigo que se acerca.
             EnemySoldier target = Spawn(brasa.transform.position + new Vector3(0f, 0f, 8f));
             target.Health.SetMaxHealth(100000f, true);
+            target.Stun(5f); // quieto a 8 m: si camina hasta Brasa le pega, ella huye o cae y la medición ya no es de la Chispa
             float hp = target.Health.CurrentHealth;
-            yield return new WaitForSeconds(1.8f);
-            Check(target.Health.CurrentHealth <= hp - 11f, $"la Chispa le hace daño al enemigo (vida {hp:0} a {target.Health.CurrentHealth:0})");
-            Check(!caster.IsReady(0), "la Chispa queda en recarga");
+            bool sparkCooldown = false;
+            caster.CooldownStarted += (slot, seconds) => { if (slot == 0) sparkCooldown = true; };
+            yield return new WaitForSeconds(3f); // la Chispa sale 0,43 s después del trigger, como el clip de Brasa
+            Check(target.Health.CurrentHealth <= hp - 11f, $"la Chispa le hace daño al enemigo (vida {hp:0} a {target.Health.CurrentHealth:0}; Brasa {brasa.transform.position}, estado {brain.State}, caída={brain.IsDown}, puede actuar={caster.CanAct}, lista={caster.IsReady(0)}, enemigo {target.transform.position}, IA={(ai != null && ai.enabled)}, pausada={brain.Paused})");
+            Check(sparkCooldown, "la Chispa queda en recarga");
             KillAllEnemies();
+            caster.ResetCooldowns(); // con el enemigo aturdido a la vista, Brasa también pudo gastar la Bola de fuego
             yield return new WaitForSeconds(1.2f);
 
             // --- Bola de fuego: marca en el suelo, vuelo y explosión sobre un grupo aturdido.
@@ -448,11 +462,13 @@ namespace TheLastBeat.DebugTools
                 foreach (EnemySoldier e in group) e.Stun(4f);
                 yield return new WaitForSeconds(0.5f);
                 foreach (var mark in FindObjectsByType<GroundMark>(FindObjectsSortMode.None)) markSeen |= mark.gameObject.activeInHierarchy;
+                // Con el modelo de Kevin el aviso es su círculo de runas (BrasaFireballVfx), no la marca provisional.
+                if (caster.IsCasting && caster.Current is FireballAbility && FindObjectsByType<TheLastBeat.Feedback.BrasaFireballVfx>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0) markSeen = true;
             }
 
             int burned = 0;
             foreach (EnemySoldier e in group) if (e.Health.MaxHealth - e.Health.CurrentHealth >= 40f) burned++;
-            Check(markSeen, "durante el casteo se ve la marca en el suelo");
+            Check(markSeen, $"durante el casteo se ve la marca en el suelo (Brasa {brasa.transform.position}, estado {brain.State}, caída={brain.IsDown}, puede actuar={caster.CanAct}, Bola lista={caster.IsReady(1)}, grupo {groupCenter}, IA={(ai != null && ai.enabled)}, aturdida={brasa.GetComponent<StatusEffects>().IsStunned}, vida {brasa.Health.CurrentHealth:0})");
             Check(fireballCast && burned >= 2, $"la Bola de fuego explota sobre el grupo ({burned} de 3 con 40 o más de daño)");
             Check(!caster.IsReady(1), "la Bola de fuego queda en recarga");
 
@@ -535,6 +551,236 @@ namespace TheLastBeat.DebugTools
             Check(brain.IsDown && fell, "Brasa cae y avisa (Fell)");
             Check(!defeated, "su caída no es derrota");
             Check(!HeroTargets.IsAlive(brasa.Health), "los enemigos ya no la toman como objetivo");
+        }
+
+        // ---------------------------------------------------------------- Modelos de Kevin: cada ataque pone su animación
+
+        private static bool InState(Animator a, string state)
+        {
+            for (int layer = 0; layer < a.layerCount; layer++)
+                if (a.GetCurrentAnimatorStateInfo(layer).IsName(state) || (a.IsInTransition(layer) && a.GetNextAnimatorStateInfo(layer).IsName(state))) return true;
+            return false;
+        }
+
+        private IEnumerator ExpectState(Animator a, string state, float timeout, string label)
+        {
+            bool seen = false;
+            for (float t = 0f; t < timeout && !seen; t += Time.deltaTime)
+            {
+                seen = InState(a, state);
+                if (!seen) yield return null;
+            }
+
+            string clip = a.GetCurrentAnimatorClipInfo(0).Length > 0 ? a.GetCurrentAnimatorClipInfo(0)[0].clip.name : "-";
+            Check(seen, $"{label}: el Animator entra en «{state}»" + (seen ? "" : $" (está en el clip «{clip}», parámetros activos: {ActiveParams(a)})"));
+        }
+
+        private static string ActiveParams(Animator a)
+        {
+            var sb = new StringBuilder();
+            foreach (AnimatorControllerParameter p in a.parameters)
+            {
+                if (p.type == AnimatorControllerParameterType.Bool && a.GetBool(p.nameHash)) sb.Append(p.name).Append(' ');
+                if (p.type == AnimatorControllerParameterType.Float && p.name == "Speed") sb.Append("Speed=").Append(a.GetFloat(p.nameHash).ToString("0.0")).Append(' ');
+            }
+
+            return sb.ToString();
+        }
+
+        // Cada variante del soldado debe dibujar un solo personaje: si el soldado heredado sigue activo se ven dos cuerpos superpuestos.
+        private static int CharacterMeshes(GameObject go)
+        {
+            int n = 0;
+            foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>(false)) if (r.enabled && r.gameObject.activeInHierarchy) n++;
+            return n;
+        }
+
+        private GameObject SpawnPrefab(string path, Vector3 at)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            GameObject go = Instantiate(prefab, at, Quaternion.identity);
+            EnemySoldier soldier = go.GetComponent<EnemySoldier>();
+            if (soldier != null) soldier.ResetForSpawn(at, Quaternion.identity);
+            return go;
+        }
+
+        private IEnumerator ModelAnimationTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(0.5f);
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            Health knightHealth = knight.GetComponent<Health>();
+            knightHealth.SetMaxHealth(100000f, true);
+            Vector3 around = knight.transform.position;
+
+            // Las pruebas anteriores dejaron caídos a Brasa y a Gromm: se levantan antes de comprobar nada.
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>())
+                if (b.gameObject.scene.IsValid()) { b.gameObject.SetActive(true); b.Brain.Revive(knight.transform.position + new Vector3(-3f, 0f, -3f)); }
+            foreach (var g in Resources.FindObjectsOfTypeAll<GrommCompanion>())
+                if (g.gameObject.scene.IsValid()) { g.gameObject.SetActive(true); g.Revive(knight.transform.position + new Vector3(3f, 0f, -3f)); }
+
+            // Con el caballero quieto, la bardo y Brasa se acomodan y se quedan en su puesto (antes la bardo oscilaba sin parar).
+            BardCompanion stillBard = FindFirstObjectByType<BardCompanion>();
+            BrasaCompanion stillBrasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid() && b.gameObject.activeInHierarchy) stillBrasa = b;
+            yield return new WaitForSeconds(4f);
+            Vector3 bardMin = stillBard.transform.position, bardMax = bardMin;
+            Vector3 brasaStart = stillBrasa != null ? stillBrasa.transform.position : Vector3.zero;
+            float bardTravelled = 0f, brasaTravelled = 0f;
+            Vector3 lastBard = stillBard.transform.position, lastBrasa = brasaStart;
+            for (float t = 0f; t < 6f; t += 0.2f)
+            {
+                yield return new WaitForSeconds(0.2f);
+                bardTravelled += Flat(stillBard.transform.position, lastBard);
+                lastBard = stillBard.transform.position;
+                if (stillBrasa != null)
+                {
+                    brasaTravelled += Flat(stillBrasa.transform.position, lastBrasa);
+                    lastBrasa = stillBrasa.transform.position;
+                }
+            }
+
+            Check(bardTravelled < 1.0f, $"la bardo se queda quieta en su puesto con el caballero quieto (recorrió {bardTravelled:0.0} m en 6 s)");
+            if (stillBrasa != null) Check(brasaTravelled < 1.0f, $"Brasa se queda quieta en su puesto (recorrió {brasaTravelled:0.0} m en 6 s)");
+
+            // Atascados sin camino: un muro que parte el NavMesh deja al caballero al otro lado (como la barricada de la plaza con el
+            // caballero por el pasto). Los compañeros no encuentran ruta: tienen que llegar junto a él por su cuenta.
+            {
+                Vector3 start = stillBard.transform.position;
+                var wall = new GameObject("Probe_MuroQueParteElNavMesh");
+                wall.transform.position = start + new Vector3(0f, 0f, 6f);
+                var obstacle = wall.AddComponent<NavMeshObstacle>();
+                obstacle.shape = NavMeshObstacleShape.Box;
+                obstacle.carving = true;
+                obstacle.carveOnlyStationary = false;
+                obstacle.size = new Vector3(300f, 6f, 1f);
+                obstacle.center = new Vector3(0f, 3f, 0f);
+                yield return new WaitForSeconds(1.5f);
+                Vector3 across = start + new Vector3(0f, 0f, 14f);
+                var knightBody = knight.GetComponent<CharacterController>();
+                if (knightBody != null) knightBody.enabled = false; // si no, el CharacterController deshace el cambio de posición
+                knight.transform.position = across;
+                if (knightBody != null) knightBody.enabled = true;
+                yield return new WaitForSeconds(9f);
+                float bardGap = Flat(stillBard.transform.position, knight.transform.position);
+                Check(bardGap < 8f && stillBard.transform.position.z > wall.transform.position.z + 0.5f,
+                    $"la bardo no se queda atascada sin camino: llega junto al caballero ({bardGap:0.0} m; bardo z={stillBard.transform.position.z:0.0}, caballero z={knight.transform.position.z:0.0}, muro z={wall.transform.position.z:0.0}, estado {stillBard.GetComponent<CompanionBrain>().State})");
+                if (stillBrasa != null)
+                {
+                    float brasaGap = Flat(stillBrasa.transform.position, knight.transform.position);
+                    Check(brasaGap < 9f && stillBrasa.transform.position.z > wall.transform.position.z + 0.5f,
+                        $"Brasa no se queda atascada sin camino: llega junto al caballero ({brasaGap:0.0} m; Brasa z={stillBrasa.transform.position.z:0.0}, caballero z={knight.transform.position.z:0.0}, muro z={wall.transform.position.z:0.0}, estado {stillBrasa.Brain.State}, pausada={stillBrasa.Brain.Paused}, caída={stillBrasa.Brain.IsDown})");
+                }
+
+                Destroy(wall);
+                if (knightBody != null) knightBody.enabled = false;
+                knight.transform.position = start;
+                if (knightBody != null) knightBody.enabled = true;
+                yield return new WaitForSeconds(3f);
+            }
+
+            // Brasa: Chispa, Bola (casteo y lanzamiento) y Cortina.
+            BrasaAI brasaAi = null;
+            BrasaCompanion brasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid()) brasa = b;
+            if (brasa != null)
+            {
+                brasa.gameObject.SetActive(true);
+                brasa.Brain.Revive(brasa.transform.position); // las pruebas anteriores la dejaron caída
+                brasaAi = brasa.GetComponent<BrasaAI>();
+                if (brasaAi != null) brasaAi.enabled = false;
+                var caster = brasa.GetComponent<CompanionAbilityCaster>();
+                Animator anim = brasa.GetComponentInChildren<Animator>();
+                Check(anim != null && anim.runtimeAnimatorController != null && anim.runtimeAnimatorController.name == "Brasa", "Brasa lleva el controller de Kevin");
+                Vector3 aim = brasa.transform.position + brasa.transform.forward * 6f;
+                for (int slot = 0; slot < 3; slot++)
+                {
+                    caster.ResetCooldowns();
+                    yield return null;
+                    string[] states = { "Spark", "FireballCast", "CurtainCast" };
+                    string[] names = { "la Chispa", "la Bola de fuego", "la Cortina de fuego" };
+                    Check(caster.TryUse(slot, aim), $"{names[slot]} empieza");
+                    yield return ExpectState(anim, states[slot], 1.0f, "Brasa · " + names[slot]);
+                    if (slot == 1) yield return ExpectState(anim, "FireballThrow", 3.5f, "Brasa · la Bola de fuego lanza");
+                    yield return new WaitForSeconds(2.5f);
+                }
+            }
+
+            // Gromm: Temblor y Muro de roca.
+            GrommCompanion gromm = null;
+            foreach (var g in Resources.FindObjectsOfTypeAll<GrommCompanion>()) if (g.gameObject.scene.IsValid()) gromm = g;
+            if (gromm != null)
+            {
+                gromm.gameObject.SetActive(true);
+                gromm.Revive(gromm.transform.position); // las pruebas anteriores lo dejaron caído
+                var caster = gromm.GetComponent<CompanionAbilityCaster>();
+                Animator anim = gromm.GetComponentInChildren<Animator>();
+                Check(anim != null && anim.runtimeAnimatorController != null && anim.runtimeAnimatorController.name == "Gromm", "Gromm lleva el controller de Kevin");
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    caster.ResetCooldowns();
+                    yield return null;
+                    CompanionAbility ability = caster.GetAbility(slot);
+                    if (ability == null) continue;
+                    string state = ability is QuakeAbility ? "Quake" : "RockWall";
+                    Check(caster.TryUse(slot, gromm.transform.position + gromm.transform.forward * 4f), $"{state} empieza");
+                    yield return ExpectState(anim, state, 1.0f, "Gromm · " + state);
+                    yield return new WaitForSeconds(3f);
+                }
+            }
+
+            // Bruto: Mazazo y Arremetida.
+            GameObject bruteGo = SpawnPrefab("Assets/_Project/Prefabs/Enemies/Bruto.prefab", around + new Vector3(5f, 0f, 0f));
+            var brute = bruteGo.GetComponent<BruteAttack>();
+            brute.AutoAttack = false;
+            Animator bruteAnim = bruteGo.GetComponentInChildren<Animator>();
+            Check(bruteAnim != null && bruteAnim.runtimeAnimatorController != null && bruteAnim.runtimeAnimatorController.name == "Bruto", "el Bruto lleva el controller de Kevin");
+            Check(CharacterMeshes(bruteGo) == 1, $"el Bruto dibuja un solo cuerpo ({CharacterMeshes(bruteGo)} mallas de personaje activas)");
+            brute.DebugForce(BruteAction.Smash, knightHealth);
+            yield return ExpectState(bruteAnim, "Attack", 1.0f, "Bruto · Mazazo");
+            yield return new WaitForSeconds(3f);
+            brute.DebugForce(BruteAction.Charge, knightHealth);
+            yield return ExpectState(bruteAnim, "ChargeWindup", 1.0f, "Bruto · Arremetida");
+            yield return new WaitForSeconds(4f);
+
+            // Arquero: tiro apuntado y Lluvia.
+            GameObject archerGo = SpawnPrefab("Assets/_Project/Prefabs/Enemies/Arquero.prefab", around + new Vector3(-6f, 0f, 0f));
+            var archer = archerGo.GetComponent<ArcherAttack>();
+            archer.AutoAttack = false;
+            Animator archerAnim = archerGo.GetComponentInChildren<Animator>();
+            Check(archerAnim != null && archerAnim.runtimeAnimatorController != null && archerAnim.runtimeAnimatorController.name == "Arquero", "el Arquero lleva el controller de Kevin");
+            Check(CharacterMeshes(archerGo) == 1, $"el Arquero dibuja un solo cuerpo ({CharacterMeshes(archerGo)} mallas de personaje activas)");
+            archer.DebugForce(ArcherAction.Aim, knightHealth);
+            yield return ExpectState(archerAnim, "Attack", 1.0f, "Arquero · tiro apuntado");
+            yield return new WaitForSeconds(2.5f);
+            archer.DebugForce(ArcherAction.Rain, knightHealth);
+            yield return ExpectState(archerAnim, "SkyShot", 1.0f, "Arquero · Lluvia");
+            yield return new WaitForSeconds(3f);
+
+            // Varkas: Barrido, Lanzada (aviso, embestida y clavado), Silencio y Salto.
+            Varkas varkas = SpawnVarkas(around + new Vector3(0f, 0f, 7f));
+            Animator varkasAnim = varkas.GetComponentInChildren<Animator>();
+            Check(varkasAnim != null && varkasAnim.runtimeAnimatorController != null && varkasAnim.runtimeAnimatorController.name == "Varkas", "Varkas lleva el controller de Kevin");
+            Check(CharacterMeshes(varkas.gameObject) == 2, $"Varkas dibuja un solo cuerpo, con su capa ({CharacterMeshes(varkas.gameObject)} mallas: Varkas y la capa)");
+            varkas.DebugForceAttack(VarkasAttack.Sweep, knightHealth);
+            yield return ExpectState(varkasAnim, "Attack", 1.0f, "Varkas · Barrido");
+            yield return new WaitForSeconds(3f);
+            varkas.DebugForceAttack(VarkasAttack.Lance, knightHealth);
+            yield return ExpectState(varkasAnim, "LungeWindup", 1.0f, "Varkas · Lanzada (aviso)");
+            yield return ExpectState(varkasAnim, "Stuck", 4.0f, "Varkas · Lanzada (clavado)");
+            yield return new WaitForSeconds(3.5f);
+            varkas.DebugForceAttack(VarkasAttack.Silence, knightHealth);
+            yield return ExpectState(varkasAnim, "Silence", 1.0f, "Varkas · Orden de silencio");
+            yield return new WaitForSeconds(3f);
+            varkas.DebugForceAttack(VarkasAttack.Leap, knightHealth);
+            yield return ExpectState(varkasAnim, "Leap", 1.0f, "Varkas · Salto");
+            yield return new WaitForSeconds(3f);
+
+            KillAllEnemies();
+            Destroy(bruteGo);
+            Destroy(archerGo);
+            if (varkas != null) Destroy(varkas.gameObject);
+            if (brasaAi != null) brasaAi.enabled = true; // Brasa estuvo apagada para que no le pegara a los enemigos de prueba
         }
 
         private Varkas SpawnVarkas(Vector3 at)
@@ -697,6 +943,37 @@ namespace TheLastBeat.DebugTools
             return null;
         }
 
+        // El HUD de la interfaz nueva (#117) cuelga cada pieza de «Marco_<NOMBRE>»: se busca por algún ancestro, no solo por el padre.
+        private static Transform FindUnder(string ancestorName, string name)
+        {
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!t.gameObject.scene.IsValid() || t.name != name) continue;
+                for (Transform up = t.parent; up != null; up = up.parent) if (up.name == ancestorName) return t;
+            }
+
+            return null;
+        }
+
+        private static int CountUnder(string ancestorName, string namePrefix)
+        {
+            int n = 0;
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!t.gameObject.scene.IsValid() || !t.name.StartsWith(namePrefix)) continue;
+                for (Transform up = t.parent; up != null; up = up.parent) if (up.name == ancestorName) { n++; break; }
+            }
+
+            return n;
+        }
+
+        private static bool CrossShown()
+        {
+            Transform cross = FindUnder("Marco_BARDO", "CruzA");
+            var image = cross != null ? cross.GetComponent<UnityEngine.UI.Image>() : null;
+            return image != null && image.enabled;
+        }
+
         private static int CountNamed(string name, string parentName)
         {
             int n = 0;
@@ -723,20 +1000,11 @@ namespace TheLastBeat.DebugTools
             if (brasa != null && !brasa.gameObject.activeSelf) brasa.gameObject.SetActive(true);
             yield return new WaitForSeconds(1.5f);
 
-            // --- Los íconos de las habilidades de la bardo se ven en el HUD (Golpe de bajo y Pista de baile).
-            int bardIcons = 0;
-            foreach (var img in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Image>())
-            {
-                if (!img.gameObject.scene.IsValid() || img.gameObject.name != "Icono" || img.transform.parent == null) continue;
-                if (img.transform.parent.name.StartsWith("HabilidadBardo") && img.sprite != null && img.sprite.texture != null && img.sprite.texture.width >= 128) bardIcons++;
-            }
-
-            Check(bardIcons == 2, $"el HUD muestra los 2 íconos de la bardo ({bardIcons})");
-
-            // --- Panel del grupo: una fila por compañero que no es de apoyo, con las recargas de sus habilidades.
-            int rowsShown = CountNamed("Nombre", "PanelGrupo");
-            Check(rowsShown >= 2, $"el panel del grupo muestra a los compañeros ({rowsShown} filas)");
-            Check(CountNamed("Habilidad1", "PanelGrupo") >= 2, "y las habilidades de cada uno");
+            // --- Panel del grupo: una fila por compañero, con las recargas de sus habilidades (HUD de #117: «Marco_<NOMBRE>»).
+            int rowsShown = CountUnder("PartyCanvas", "Marco_");
+            Check(rowsShown >= 3, $"el panel del grupo muestra a la bardo, a Brasa y a Gromm ({rowsShown} filas)");
+            Check(FindUnder("Marco_BARDO", "Habilidad2") != null, "el HUD muestra las 2 habilidades de la bardo");
+            Check(FindUnder("Marco_BRASA", "Habilidad1") != null && FindUnder("Marco_GROMM", "Habilidad1") != null, "y las habilidades de Brasa y de Gromm");
             var downLabel = FindText("FueraDeCombate");
             if (brasa != null && !brasa.IsDown)
             {
@@ -767,14 +1035,13 @@ namespace TheLastBeat.DebugTools
             // --- El ícono de la canción cuando la silencian.
             song.ResetSong();
             yield return new WaitForSeconds(0.3f);
-            var songLabel = FindText("EtiquetaCancion");
-            Check(songLabel != null && songLabel.text == "CANCIÓN", "con Lira cantando el ícono dice CANCIÓN");
+            Check(!CrossShown(), "con Lira cantando la insignia de la canción no lleva la cruz");
             song.Silence(6f);
             yield return new WaitForSeconds(0.5f);
-            Check(songLabel != null && songLabel.text == "SILENCIO", "silenciada, el ícono dice SILENCIO");
+            Check(CrossShown(), "silenciada, la insignia de la canción muestra la cruz");
             song.ResetSong();
             yield return new WaitForSeconds(0.5f);
-            Check(songLabel != null && songLabel.text == "CANCIÓN", "al volver a cantar vuelve a decir CANCIÓN");
+            Check(!CrossShown(), "al volver a cantar la cruz desaparece");
         }
 
         // La bardo sobre la IA de compañeros (tarea 52): seguir, refugiarse detrás de Gromm, caer y revivir.
@@ -938,6 +1205,8 @@ namespace TheLastBeat.DebugTools
             Check(!sb.IsBurning, "la quemadura termina sola");
 
             // --- La quemadura no corta la canción de Lira
+            KillAllEnemies(); // un soldado suelto que le pegue a Lira cortaría la canción por otra causa
+            yield return new WaitForSeconds(0.3f);
             SongBuff song = bard.GetComponent<SongBuff>();
             bool cut = false;
             if (song != null) song.OnInterrupted += _ => cut = true;
