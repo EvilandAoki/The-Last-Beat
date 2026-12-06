@@ -439,3 +439,33 @@ montar solo los efectos** y sus texturas y materiales están en `VFX/Varkas/`.
 Sin IA (`Play With Animation` encendido, como viene) todo sale solo con la animación: así se ve en `Test_47_Personajes`, donde
 `VarkasAttackPreview` lo mueve en la Lanzada (4,5 m) y en el Salto. Si el aviso del suelo lo dibuja otro componente (A1), se apaga
 `Draw Warning` en cada uno.
+
+### Aldeana: `Prefabs/Modelos/Aldeano.prefab`
+
+Menú **The Last Beat > Arte > Aldeana: montar el modelo**. Parámetros de `Art/Models/Aldeana/Aldeana.controller`:
+
+| Parámetro | Tipo | Qué hace |
+|---|---|---|
+| `Speed` | float | De 0 a 1, como lo escribe `VillagerPlaceholder`: la velocidad del agente entre su máxima (3,5 m/s). Un árbol de mezcla pasa del reposo al andar (0,27, que son 0,95 m/s) y a la carrera (1) |
+| `Cower` | bool | Mientras sea `true` se queda agachada, temblando y con las manos junto a la cara; al pasar a `false` se levanta |
+| `Push` | bool | Mientras sea `true` sujeta o empuja: quieta, con los pies plantados y un empujón cada 2 tiempos; si además avanza, empuja caminando |
+| `Celebrate` | trigger | Empieza a celebrar y sigue en bucle hasta que eche a andar. Si llega mientras camina, espera a que se detenga |
+| `Celebration` | float | 0, 1 o 2: cuál de las tres celebraciones hace (vítores, palmas o mano al aire). Lo pone `VillagerLook` |
+| `CycleOffset` y `BeatOffset` | float | Desde qué punto del ciclo arrancan sus animaciones, para que los aldeanos no se muevan todos a la vez. Los pone `VillagerLook` |
+
+- **Un solo prefab para todos**: el nivel instancia `Aldeano.prefab` para cada aldeano y el componente `VillagerLook` del prefab hace
+  que cada copia salga distinta. Con su puesto entre sus hermanos (`Aldeano_1`, `Aldeano_2`...) elige uno de los tres colores (roja,
+  verde o amarilla: tres materiales sobre la misma malla), una de las tres celebraciones y el desfase de sus animaciones, así que
+  cada aldeano sale igual en todas las partidas. Para fijarlos a mano están los campos `Variant` y `Celebration` del componente
+  (-1 es automático) y `VillagerLook.Set(variante, celebración)`.
+- **Celebraciones al compás**: las tres duran tiempos enteros a 120 BPM (6, 4 y 4) y se desfasan por tiempos enteros, así que los que
+  dan palmas las dan a la vez, una por tiempo. Para que caigan sobre la música, `Celebrate` se dispara sobre un tiempo.
+- **Empujar**: con `Push` las muñecas quedan fijas a 0,46 m por delante de ella y a 1 m de alto. Lo que empuje o sujete va a medio
+  metro por delante.
+- **Si cambia la velocidad del aldeano**: `AgentSpeed` en `AldeanaModelSetup` (3,5 m/s, la de `VillagerPlaceholder`) recoloca el
+  andar y la carrera dentro de `Speed`. Después hay que volver a ejecutar el menú.
+- **Rig Generic**, como Gromm: esqueleto de Mixamo reparado en Blender, con los dedos fundidos en la mano (22 huesos) y el pandero
+  como pieza rígida de la cadera. 3.866 triángulos y 1,64 m de alto. Trae `Anclaje_Cabeza` a 1,95 m y no lleva colliders.
+- **En el nivel**: *Nivel v2 > 1. Construir* lo usa en lugar de la cápsula con cuernos (antes hay que avisar a la línea B, como dice
+  `docs/INTEGRACION.md`), o se pone a mano como hijo `Modelo` de cada aldeano.
+- **En `Test_47_Personajes`**: la roja recorre las animaciones; detrás, la verde y la amarilla celebran sin parar.
