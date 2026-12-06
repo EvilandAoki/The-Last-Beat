@@ -1,6 +1,6 @@
 # Guía de arte, animación y audio
 
-Para quien reemplaza el héroe y la bardo provisionales por los modelos reales y añade música y efectos de sonido.
+Cómo están montados los personajes y dónde engancharse para cambiar un modelo, una animación, un efecto o un sonido.
 Todo lo de aquí ya funciona en `main`; esta guía dice dónde engancharse sin tocar código.
 
 ## 1. Reglas de archivos
@@ -11,54 +11,87 @@ Todo lo de aquí ya funciona en `main`; esta guía dice dónde engancharse sin t
   se subiría como archivo normal. Tras clonar: `git lfs install && git lfs pull`.
 - Siempre commitea el `.meta` de cada archivo.
 
-## 2. Reemplazar al caballero
+## 2. El caballero, la bardo y el soldado
 
-Medidas y orientación: **1.8 m de alto, origen en los pies, mirando a +Z**. Rig **Humanoid** (el de Mixamo sirve).
+Los tres están montados igual que los personajes de la sección 8: un **prefab de modelo** en `Prefabs/Modelos/` (el FBX con rig
+Humanoid de Mixamo, su Animator, los materiales y el arma) anidado en su prefab de juego. Todo lo hace un menú, que se puede
+repetir las veces que haga falta:
 
-1. Importa el FBX. En su Inspector: **Rig → Animation Type: Humanoid → Create From This Model → Configure** y comprueba que
-   todos los huesos salen en verde.
-2. Abre `Prefabs/Heroes/Knight.prefab`. **Borra** el hijo `Modelo_Heroe` (no basta con desactivarlo) y arrastra tu modelo como hijo, en posición 0,0,0.
-3. A tu modelo añádele un **Animator** con `Art/Models/Hero/Hero.controller` (**Apply Root Motion desactivado**) y el componente
-   **`CombatAnimationEvents`**.
-4. Asigna ese Animator al campo `Animator` de los tres componentes que lo usan: `PlayerController`, `PlayerCombat` y `AbilityCaster`.
+| Menú (The Last Beat > Arte) | Qué hace |
+|---|---|
+| **Caballero, bardo y soldado: montar los tres** | Los tres menús de montaje, en orden |
+| **Caballero: montar el modelo** | Importa `Art/Models/Caballero/`, crea `Caballero.controller`, `Prefabs/Modelos/Caballero.prefab` y lo pone en `Prefabs/Heroes/Knight.prefab`; ajusta el combo y los tiempos del Giro y la Embestida; monta los efectos |
+| **Caballero: montar solo los efectos** | Rehace los efectos de `Knight.prefab` |
+| **Bardo: montar el modelo** | Importa `Art/Models/Bard/`, crea `Bard.controller`, `Prefabs/Modelos/Bardo.prefab` y lo pone en `Prefabs/Heroes/Bardo.prefab`; vuelve a conectar la Nota, las habilidades y sus efectos |
+| **Soldado: montar el modelo** | Importa `Art/Models/Soldado/`, crea `Soldado.controller`, `Prefabs/Modelos/Soldado.prefab` y lo pone en `Prefabs/Enemies/Soldado.prefab` |
+| **…: verlo en la escena de prueba Test_47_Personajes** | Pone el prefab de modelo en la fila de prueba con su pasarela de animaciones |
 
-### Animaciones: los nombres importan
+El caballero va primero: la bardo y el soldado reutilizan sus clips de reposo, caminar, correr, reacciones al golpe y muerte
+(`Art/Models/Caballero/Clips/`) por retargeting Humanoid. Si cambias un FBX, una textura o un valor del prefab del que depende
+la animación (la velocidad del `NavMeshAgent`, el `Windup Time` del soldado), vuelve a ejecutar el menú.
 
-`Hero.controller` tiene estos estados, que el código activa por nombre. Para cambiar una animación, abre el controller y arrastra
-tu clip al campo **Motion** del estado:
+En los tres, **`CharacterAnimationBridge`** (en la raíz del prefab de juego) dispara la reacción al golpe según de dónde vino
+(`Hit` + `HitType`: 0 de frente, 1 desde la derecha, 2 desde la izquierda), la muerte (`Die`) y reinicia el Animator al revivir.
+Las reacciones van en la capa `Reacciones` (solo el tren superior).
 
-| Estado | Cuándo | En bucle |
+### Caballero: `Prefabs/Modelos/Caballero.prefab`
+
+| Estado de `Caballero.controller` | Cuándo | En bucle |
 |---|---|---|
-| `Idle`, `Run` | quieto / corriendo (parámetro `Speed`) | sí |
-| `Light1`, `Light2` | ataque débil (J) | no |
-| `Heavy1`, `Heavy2` | ataque fuerte (K) | no |
-| `Spin` | durante el Giro (E); el código rota el modelo | sí |
-| `Charge` | durante la Embestida (Q) | sí |
+| `Idle` (mezcla reposo, caminar y correr) | parámetro `Speed`, de 0 a 1 | sí |
+| `Attack1`, `Attack2`, `Attack3` | combo: **J** encadena los tres; **K** lanza `Attack3` directo, y en mitad del combo salta a él | no |
+| `Charge` | Embestida (Q): estocada baja | no |
+| `Spin` → `SpinFinish` | Giro (E): pose con el espadón extendido mientras el código rota el modelo, y remate clavándolo en el suelo | sí / no |
+| `Die` | muerte | no |
 
-### El evento de impacto (importante)
+- Los tres golpes salen de un solo clip (`Caballero@AttackCombo.fbx`), recortado al importar. Cada uno lleva el **Animation Event
+  `OnHit`** en el instante del impacto: ahí es cuando `PlayerCombat` aplica el daño (lo recibe `CombatAnimationEvents`, en el
+  modelo). Los instantes están en `KnightModelSetup` (`Attack1Hit`, `Attack2Hit`, `Attack3Hit`).
+- Los estados de ataque van acelerados, así que cada golpe de `PlayerCombat` fija su `duration` (0,40 s, 0,42 s y 0,65 s).
+  El menú conserva el daño y el empuje que ya tuviera el prefab.
+- El espadón cuelga de `SwordSocket`, en la mano derecha. Si lo acomodas a mano en el prefab de modelo, el menú conserva el ajuste.
 
-Cada clip de ataque (`Light1`, `Light2`, `Heavy1`, `Heavy2`) lleva un **Animation Event llamado `OnHit`** en el frame en que el
-golpe conecta. Sin él, el ataque se anima pero **no hace daño**. En el Inspector del FBX: pestaña **Animation → selecciona el clip
-→ Events → añade `OnHit`** en el frame del golpe. La duración del clip es la del golpe y el combo se encadena por ella.
+| Efecto (hijos de `Knight.prefab`) | Cuándo |
+|---|---|
+| `VFX_SpinArc` | media luna azul hija del modelo: gira con él durante el Giro |
+| `VFX_SpinWave`, `VFX_SpinSparks` | anillo que se abre hasta el radio de la explosión y chispas, cuando remata el Giro |
+| `VFX_ChargeDust`, `VFX_ChargeStreak` | polvo a sus pies y estela en la punta del espadón durante la Embestida |
+| `VFX_BuffRing` | anillo dorado a sus pies mientras la canción lo potencia |
 
-## 3. La bardo (modelo de Tripo3D ya integrado)
+Los enciende `KnightAbilityVfx`, que solo escucha a `AbilityCaster.Cast` y `BuffReceiver.BuffChanged`. Las habilidades del
+caballero tienen apagado `Pooled Effects` (los efectos genéricos del pool) para que no se vean los dos a la vez.
 
-`Prefabs/Heroes/Bardo.prefab` ya lleva el modelo 3D de la bardo con su guitarra: `Art/Models/Bard/Bard.fbx` (esqueleto Humanoid
-`mixamorig:*`, unos 16 000 triángulos entre cuerpo, guitarra y correa) como hijo `Modelo`, con `Bard.controller` y el componente
-`BardAnimator` en la raíz. La cápsula quedó con el `MeshRenderer` apagado y el collider (0.4 x 1.7 m) apoyado en el suelo; los
-componentes de comportamiento (`NavMeshAgent`, `BardCompanion`, `SongBuff`, `Health`) no cambian.
+### Bardo: `Prefabs/Modelos/Bardo.prefab`
 
-- **Animator**: parámetros `Speed` (float), `Singing` (bool), `Hit`, `Die` y `Attack` (triggers; `Attack` no se usa, la bardo no ataca).
-  `BardAnimator` los mueve solo: velocidad del agente, estado de `SongBuff`, `Health.Damaged` y `BardCompanion.Died`. Al revivir
-  (`BardCompanion.Revive`) reinicia el Animator.
-- **Clips**: `Idle`, `Run`, `Sing` (bucle de 2 tiempos a 100 BPM), `Hit` y `Die`. La guitarra va rígida al torso (cuelga de una correa) y
-  las manos la agarran con IK, así que puede correr o caminar tocando. En `Hit` y `Die` las manos se sueltan.
-- **Si cambia el modelo**: el FBX se genera con `Tools/Blender/build_bard_tripo.py` a partir de los FBX de Tripo guardados en
-  `Tools/Blender/fuentes/Bard/` (cuerpo y guitarra; el comando completo está en la cabecera del script). Después, en Unity,
-  ejecuta **The Last Beat > Bardo > Instalar modelo 3D**: reconfigura el rig Humanoid, los clips, el controller, los materiales con
-  textura y el prefab. Es repetible.
-- **Para reemplazarla por otro modelo**: pon el tuyo como hijo y desactiva el `MeshRenderer` de la cápsula; deja intactos el collider
-  y los componentes. Los parpadeos y el icono de la canción usan los renderers de los hijos, así que funcionan con tu material.
+`Bard.controller` tiene cinco capas: base (reposo, caminar, correr y muerte), `Tocar` (el bucle del laúd, solo tren superior),
+`Ataque` (la Nota, trigger `Note`, tren superior: dispara caminando), `Habilidades` (`BassDrop` y `DanceFloor`, cuerpo completo)
+y `Reacciones`.
+
+- `BardAnimator` escribe `Speed` (la velocidad del agente, en m/s), `Singing` y el peso de la capa `Tocar`: toca mientras canta,
+  quieta o en movimiento.
+- El laúd (`Laud.fbx`) cuelga de `LuteSocket`, en el pecho. **`LuteHandIK`** lo mueve con las manos durante la Nota y las
+  habilidades (trayectorias de `BardLuteTracks`) y lleva las manos al laúd mientras toca. El sitio del laúd y de las marcas de
+  las muñecas sale de las constantes de `BardModelSetup`: son las de la animación, no las cambies a mano.
+- `BardBasicAttack` dispara el trigger `Note`, y **`AbilityAnimationBridge`** dispara `BassDrop` y `DanceFloor` cuando empieza cada
+  habilidad. `BardActionMoments` lee el Animator y avisa del instante del efecto.
+- El resplandor del laúd y los efectos de la Nota, el Golpe de bajo y la Pista de baile los monta `BardVfxSetup`.
+- La cápsula de la raíz queda con el `MeshRenderer` apagado; el collider y los componentes de comportamiento no cambian.
+
+### Soldado: `Prefabs/Modelos/Soldado.prefab`
+
+Parámetros de `Soldado.controller`: `Speed` (0 a 1), `Attack`, `Stagger`, `Hit`, `HitType` y `Die`.
+
+- El tajo (`Soldado@Attack.fbx`) se acelera para que cruce por delante del cuerpo justo al terminar `Windup Time`.
+- `Stagger` es un tambaleo de cuerpo entero: lo dispara `EnemySoldier` cuando un golpe pesado le corta el ataque.
+- La cimitarra cuelga de `CimitarraSocket`, en la mano derecha (se conserva si la acomodas a mano en el prefab de modelo).
+- `Sink Delay` queda en 1,5 s: espera tendido a que termine la caída antes de hundirse.
+- Las piezas de prueba (`Cuerpo`, `Cuerno_D`, `Cuerno_I`, `Frente`) dejan de dibujarse. `Bruto.prefab` y `Teniente.prefab` son
+  variantes de `Soldado.prefab`, así que heredan el modelo.
+
+## 3. Héroe provisional de pruebas
+
+`Art/Models/Hero/` (`Hero.fbx`, `Hero.controller`) es el héroe de bloques de la escena `Test_Combo` (menú **The Last Beat > Hero**).
+Ningún prefab del juego lo usa ya; el arquero toma de ahí su reacción al golpe solo si falta la del caballero.
 
 ## 4. Audio: ganchos listos
 
