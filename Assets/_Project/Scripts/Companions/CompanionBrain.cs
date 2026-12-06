@@ -54,6 +54,7 @@ namespace TheLastBeat.Companions
         private float stuckTimer;
         private bool stunHeld;
         private Vector3 slot;
+        private Vector3 lastCheckPosition;
         private Transform engageTarget;
 
         public CompanionRole Role => role;
@@ -250,8 +251,10 @@ namespace TheLastBeat.Companions
                 if (Flat(other.transform.position - point).sqrMagnitude < sqr) return true;
             }
 
+            // Lira también cuenta, salvo que quien pregunta sea ella: si no, rechazaría su propio puesto por estar cerca de ella misma,
+            // saltaría a otro ángulo y, al llegar, volvería a rechazarlo (oscilaba sin parar).
             Health bard = HeroTargets.Bard;
-            return HeroTargets.IsAlive(bard) && Flat(bard.transform.position - point).sqrMagnitude < sqr;
+            return HeroTargets.IsAlive(bard) && bard.gameObject != gameObject && Flat(bard.transform.position - point).sqrMagnitude < sqr;
         }
 
         private void Flee(Vector3 threat, float slow)
@@ -488,7 +491,19 @@ namespace TheLastBeat.Companions
                            Flat(engageTarget.position - transform.position).magnitude <= role.engageStopDistance + 1.5f;
             bool tryingToMove = !atEnemy && !agent.isStopped && agent.hasPath && !agent.pathPending &&
                                 agent.remainingDistance > agent.stoppingDistance + 1f;
-            stuckTimer = tryingToMove && agent.velocity.sqrMagnitude < 0.04f ? stuckTimer + role.decisionInterval : 0f;
+
+            // Sin camino hasta su puesto (una barricada cerrada o un tramo sin NavMesh por el que el caballero sí pasa): el agente
+            // llega al final del camino parcial y se queda quieto, pero ya no "intenta moverse". Si está lejos de su puesto y parado,
+            // también cuenta como atascado.
+            // (no se mira pathPending: MoveTo acaba de pedir el camino en esta misma decisión y siempre estaría pendiente)
+            bool strandedFromSlot = State == BrainState.Following && !atEnemy &&
+                                    Flat(slot - transform.position).magnitude > role.tolerance + 2.5f;
+            // "Parado" se mide por lo que de verdad se movió desde la última decisión: contra un muro el agente puede seguir
+            // diciendo que lleva velocidad mientras no avanza.
+            float moved = Flat(transform.position - lastCheckPosition).magnitude;
+            lastCheckPosition = transform.position;
+            bool still = moved < 0.15f || agent.velocity.sqrMagnitude < 0.04f;
+            stuckTimer = (tryingToMove || strandedFromSlot) && still ? stuckTimer + role.decisionInterval : 0f;
             if (stuckTimer >= role.stuckTime)
             {
                 stuckTimer = 0f;

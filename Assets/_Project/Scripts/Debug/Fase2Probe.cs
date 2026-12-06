@@ -435,13 +435,15 @@ namespace TheLastBeat.DebugTools
             // --- Chispa: dispara sola al enemigo que se acerca.
             EnemySoldier target = Spawn(brasa.transform.position + new Vector3(0f, 0f, 8f));
             target.Health.SetMaxHealth(100000f, true);
+            target.Stun(5f); // quieto a 8 m: si camina hasta Brasa le pega, ella huye o cae y la medición ya no es de la Chispa
             float hp = target.Health.CurrentHealth;
             bool sparkCooldown = false;
             caster.CooldownStarted += (slot, seconds) => { if (slot == 0) sparkCooldown = true; };
-            yield return new WaitForSeconds(2.2f); // la Chispa sale 0,43 s después del trigger, como el clip de Brasa
-            Check(target.Health.CurrentHealth <= hp - 11f, $"la Chispa le hace daño al enemigo (vida {hp:0} a {target.Health.CurrentHealth:0})");
+            yield return new WaitForSeconds(3f); // la Chispa sale 0,43 s después del trigger, como el clip de Brasa
+            Check(target.Health.CurrentHealth <= hp - 11f, $"la Chispa le hace daño al enemigo (vida {hp:0} a {target.Health.CurrentHealth:0}; Brasa {brasa.transform.position}, estado {brain.State}, caída={brain.IsDown}, puede actuar={caster.CanAct}, lista={caster.IsReady(0)}, enemigo {target.transform.position}, IA={(ai != null && ai.enabled)}, pausada={brain.Paused})");
             Check(sparkCooldown, "la Chispa queda en recarga");
             KillAllEnemies();
+            caster.ResetCooldowns(); // con el enemigo aturdido a la vista, Brasa también pudo gastar la Bola de fuego
             yield return new WaitForSeconds(1.2f);
 
             // --- Bola de fuego: marca en el suelo, vuelo y explosión sobre un grupo aturdido.
@@ -466,7 +468,7 @@ namespace TheLastBeat.DebugTools
 
             int burned = 0;
             foreach (EnemySoldier e in group) if (e.Health.MaxHealth - e.Health.CurrentHealth >= 40f) burned++;
-            Check(markSeen, "durante el casteo se ve la marca en el suelo");
+            Check(markSeen, $"durante el casteo se ve la marca en el suelo (Brasa {brasa.transform.position}, estado {brain.State}, caída={brain.IsDown}, puede actuar={caster.CanAct}, Bola lista={caster.IsReady(1)}, grupo {groupCenter}, IA={(ai != null && ai.enabled)}, aturdida={brasa.GetComponent<StatusEffects>().IsStunned}, vida {brasa.Health.CurrentHealth:0})");
             Check(fireballCast && burned >= 2, $"la Bola de fuego explota sobre el grupo ({burned} de 3 con 40 o más de daño)");
             Check(!caster.IsReady(1), "la Bola de fuego queda en recarga");
 
@@ -602,6 +604,72 @@ namespace TheLastBeat.DebugTools
             Health knightHealth = knight.GetComponent<Health>();
             knightHealth.SetMaxHealth(100000f, true);
             Vector3 around = knight.transform.position;
+
+            // Las pruebas anteriores dejaron caídos a Brasa y a Gromm: se levantan antes de comprobar nada.
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>())
+                if (b.gameObject.scene.IsValid()) { b.gameObject.SetActive(true); b.Brain.Revive(knight.transform.position + new Vector3(-3f, 0f, -3f)); }
+            foreach (var g in Resources.FindObjectsOfTypeAll<GrommCompanion>())
+                if (g.gameObject.scene.IsValid()) { g.gameObject.SetActive(true); g.Revive(knight.transform.position + new Vector3(3f, 0f, -3f)); }
+
+            // Con el caballero quieto, la bardo y Brasa se acomodan y se quedan en su puesto (antes la bardo oscilaba sin parar).
+            BardCompanion stillBard = FindFirstObjectByType<BardCompanion>();
+            BrasaCompanion stillBrasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid() && b.gameObject.activeInHierarchy) stillBrasa = b;
+            yield return new WaitForSeconds(4f);
+            Vector3 bardMin = stillBard.transform.position, bardMax = bardMin;
+            Vector3 brasaStart = stillBrasa != null ? stillBrasa.transform.position : Vector3.zero;
+            float bardTravelled = 0f, brasaTravelled = 0f;
+            Vector3 lastBard = stillBard.transform.position, lastBrasa = brasaStart;
+            for (float t = 0f; t < 6f; t += 0.2f)
+            {
+                yield return new WaitForSeconds(0.2f);
+                bardTravelled += Flat(stillBard.transform.position, lastBard);
+                lastBard = stillBard.transform.position;
+                if (stillBrasa != null)
+                {
+                    brasaTravelled += Flat(stillBrasa.transform.position, lastBrasa);
+                    lastBrasa = stillBrasa.transform.position;
+                }
+            }
+
+            Check(bardTravelled < 1.0f, $"la bardo se queda quieta en su puesto con el caballero quieto (recorrió {bardTravelled:0.0} m en 6 s)");
+            if (stillBrasa != null) Check(brasaTravelled < 1.0f, $"Brasa se queda quieta en su puesto (recorrió {brasaTravelled:0.0} m en 6 s)");
+
+            // Atascados sin camino: un muro que parte el NavMesh deja al caballero al otro lado (como la barricada de la plaza con el
+            // caballero por el pasto). Los compañeros no encuentran ruta: tienen que llegar junto a él por su cuenta.
+            {
+                Vector3 start = stillBard.transform.position;
+                var wall = new GameObject("Probe_MuroQueParteElNavMesh");
+                wall.transform.position = start + new Vector3(0f, 0f, 6f);
+                var obstacle = wall.AddComponent<NavMeshObstacle>();
+                obstacle.shape = NavMeshObstacleShape.Box;
+                obstacle.carving = true;
+                obstacle.carveOnlyStationary = false;
+                obstacle.size = new Vector3(300f, 6f, 1f);
+                obstacle.center = new Vector3(0f, 3f, 0f);
+                yield return new WaitForSeconds(1.5f);
+                Vector3 across = start + new Vector3(0f, 0f, 14f);
+                var knightBody = knight.GetComponent<CharacterController>();
+                if (knightBody != null) knightBody.enabled = false; // si no, el CharacterController deshace el cambio de posición
+                knight.transform.position = across;
+                if (knightBody != null) knightBody.enabled = true;
+                yield return new WaitForSeconds(9f);
+                float bardGap = Flat(stillBard.transform.position, knight.transform.position);
+                Check(bardGap < 8f && stillBard.transform.position.z > wall.transform.position.z + 0.5f,
+                    $"la bardo no se queda atascada sin camino: llega junto al caballero ({bardGap:0.0} m; bardo z={stillBard.transform.position.z:0.0}, caballero z={knight.transform.position.z:0.0}, muro z={wall.transform.position.z:0.0}, estado {stillBard.GetComponent<CompanionBrain>().State})");
+                if (stillBrasa != null)
+                {
+                    float brasaGap = Flat(stillBrasa.transform.position, knight.transform.position);
+                    Check(brasaGap < 9f && stillBrasa.transform.position.z > wall.transform.position.z + 0.5f,
+                        $"Brasa no se queda atascada sin camino: llega junto al caballero ({brasaGap:0.0} m; Brasa z={stillBrasa.transform.position.z:0.0}, caballero z={knight.transform.position.z:0.0}, muro z={wall.transform.position.z:0.0}, estado {stillBrasa.Brain.State}, pausada={stillBrasa.Brain.Paused}, caída={stillBrasa.Brain.IsDown})");
+                }
+
+                Destroy(wall);
+                if (knightBody != null) knightBody.enabled = false;
+                knight.transform.position = start;
+                if (knightBody != null) knightBody.enabled = true;
+                yield return new WaitForSeconds(3f);
+            }
 
             // Brasa: Chispa, Bola (casteo y lanzamiento) y Cortina.
             BrasaAI brasaAi = null;
@@ -864,6 +932,37 @@ namespace TheLastBeat.DebugTools
             return null;
         }
 
+        // El HUD de la interfaz nueva (#117) cuelga cada pieza de «Marco_<NOMBRE>»: se busca por algún ancestro, no solo por el padre.
+        private static Transform FindUnder(string ancestorName, string name)
+        {
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!t.gameObject.scene.IsValid() || t.name != name) continue;
+                for (Transform up = t.parent; up != null; up = up.parent) if (up.name == ancestorName) return t;
+            }
+
+            return null;
+        }
+
+        private static int CountUnder(string ancestorName, string namePrefix)
+        {
+            int n = 0;
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!t.gameObject.scene.IsValid() || !t.name.StartsWith(namePrefix)) continue;
+                for (Transform up = t.parent; up != null; up = up.parent) if (up.name == ancestorName) { n++; break; }
+            }
+
+            return n;
+        }
+
+        private static bool CrossShown()
+        {
+            Transform cross = FindUnder("Marco_BARDO", "CruzA");
+            var image = cross != null ? cross.GetComponent<UnityEngine.UI.Image>() : null;
+            return image != null && image.enabled;
+        }
+
         private static int CountNamed(string name, string parentName)
         {
             int n = 0;
@@ -890,20 +989,11 @@ namespace TheLastBeat.DebugTools
             if (brasa != null && !brasa.gameObject.activeSelf) brasa.gameObject.SetActive(true);
             yield return new WaitForSeconds(1.5f);
 
-            // --- Los íconos de las habilidades de la bardo se ven en el HUD (Golpe de bajo y Pista de baile).
-            int bardIcons = 0;
-            foreach (var img in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Image>())
-            {
-                if (!img.gameObject.scene.IsValid() || img.gameObject.name != "Icono" || img.transform.parent == null) continue;
-                if (img.transform.parent.name.StartsWith("HabilidadBardo") && img.sprite != null && img.sprite.texture != null && img.sprite.texture.width >= 128) bardIcons++;
-            }
-
-            Check(bardIcons == 2, $"el HUD muestra los 2 íconos de la bardo ({bardIcons})");
-
-            // --- Panel del grupo: una fila por compañero que no es de apoyo, con las recargas de sus habilidades.
-            int rowsShown = CountNamed("Nombre", "PanelGrupo");
-            Check(rowsShown >= 2, $"el panel del grupo muestra a los compañeros ({rowsShown} filas)");
-            Check(CountNamed("Habilidad1", "PanelGrupo") >= 2, "y las habilidades de cada uno");
+            // --- Panel del grupo: una fila por compañero, con las recargas de sus habilidades (HUD de #117: «Marco_<NOMBRE>»).
+            int rowsShown = CountUnder("PartyCanvas", "Marco_");
+            Check(rowsShown >= 3, $"el panel del grupo muestra a la bardo, a Brasa y a Gromm ({rowsShown} filas)");
+            Check(FindUnder("Marco_BARDO", "Habilidad2") != null, "el HUD muestra las 2 habilidades de la bardo");
+            Check(FindUnder("Marco_BRASA", "Habilidad1") != null && FindUnder("Marco_GROMM", "Habilidad1") != null, "y las habilidades de Brasa y de Gromm");
             var downLabel = FindText("FueraDeCombate");
             if (brasa != null && !brasa.IsDown)
             {
@@ -934,14 +1024,13 @@ namespace TheLastBeat.DebugTools
             // --- El ícono de la canción cuando la silencian.
             song.ResetSong();
             yield return new WaitForSeconds(0.3f);
-            var songLabel = FindText("EtiquetaCancion");
-            Check(songLabel != null && songLabel.text == "CANCIÓN", "con Lira cantando el ícono dice CANCIÓN");
+            Check(!CrossShown(), "con Lira cantando la insignia de la canción no lleva la cruz");
             song.Silence(6f);
             yield return new WaitForSeconds(0.5f);
-            Check(songLabel != null && songLabel.text == "SILENCIO", "silenciada, el ícono dice SILENCIO");
+            Check(CrossShown(), "silenciada, la insignia de la canción muestra la cruz");
             song.ResetSong();
             yield return new WaitForSeconds(0.5f);
-            Check(songLabel != null && songLabel.text == "CANCIÓN", "al volver a cantar vuelve a decir CANCIÓN");
+            Check(!CrossShown(), "al volver a cantar la cruz desaparece");
         }
 
         // La bardo sobre la IA de compañeros (tarea 52): seguir, refugiarse detrás de Gromm, caer y revivir.
