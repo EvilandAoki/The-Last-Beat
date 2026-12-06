@@ -6,15 +6,14 @@ namespace TheLastBeat.Companions
 {
     /// <summary>
     /// Mueve el Animator de la bardo según lo que hace (tarea 26/28). Va en la raíz de Bardo.prefab, junto a BardCompanion.
-    /// Parámetros del Animator (los crea el menú The Last Beat > Bardo > Instalar modelo 3D):
-    ///  - Speed (float): velocidad del NavMeshAgent. Más de 0.1 = Run.
-    ///  - Singing (bool): SongBuff cantando. Con ella quieta y cantando toca el laúd (Sing).
+    /// Parámetros del Animator (los crea el menú The Last Beat > Arte > Bardo: montar el modelo):
+    ///  - Speed (float): velocidad del NavMeshAgent en m/s; mezcla reposo, caminar y correr.
+    ///  - Singing (bool): SongBuff cantando.
     ///  - Hit (trigger): recibió daño y sigue viva.
     ///  - Die (trigger): murió. Al revivir (BardCompanion.Revive) el Animator se reinicia.
-    ///  - Attack (trigger): reservado por el contrato de la tarea 28. La Nota y las habilidades usan los triggers
-    ///    Note, BassDrop y DanceFloor en las capas "Ataque" y "Habilidades" (BardCombatSetup).
-    /// La capa "Tocar" (tren superior, la crea BardCombatSetup) sube mientras canta y se mueve: así sigue tocando
-    /// cuando huye. Quieta ya toca con el estado Sing de la capa base.
+    ///  - Note, BassDrop y DanceFloor (triggers): la Nota y las habilidades, en las capas "Ataque" y "Habilidades".
+    /// La capa "Tocar" (tren superior) sube mientras canta, quieta o en movimiento: así sigue tocando cuando huye.
+    /// El laúd y las manos los lleva LuteHandIK.
     /// No toca la lógica de la bardo: solo la escucha.
     /// </summary>
     [RequireComponent(typeof(BardCompanion))]
@@ -54,7 +53,7 @@ namespace TheLastBeat.Companions
         private void Start()
         {
             if (animator == null)
-                Debug.LogWarning("[BardAnimator] No hay Animator: pon el modelo como hijo o ejecuta The Last Beat > Bardo > Instalar modelo 3D.", this);
+                Debug.LogWarning("[BardAnimator] No hay Animator: pon el modelo como hijo o ejecuta The Last Beat > Arte > Bardo: montar el modelo.", this);
         }
 
         private void OnEnable()
@@ -89,7 +88,7 @@ namespace TheLastBeat.Companions
 
             int layer = animator.GetLayerIndex(PlayLayer);
             if (layer < 0) return;
-            float target = singing && speed > 0.1f ? 1f : 0f;
+            float target = singing ? 1f : 0f;
             animator.SetLayerWeight(layer, Mathf.MoveTowards(animator.GetLayerWeight(layer), target, Time.deltaTime / PlayFade));
         }
 
