@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Brasa.FireballAbilityData
   displayName: Bola de fuego
   description: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7067dc1728d44926afde64c3be79af8e, type: 3}
   castTime: 1.5
   cooldown: 9
   cancelCooldown: 2

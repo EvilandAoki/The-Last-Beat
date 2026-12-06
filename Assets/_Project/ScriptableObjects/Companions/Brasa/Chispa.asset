@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Brasa.SparkAbilityData
   displayName: Chispa
   description: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 567ad73be54747cda67de4f5bed3e38a, type: 3}
   castTime: 0
   cooldown: 1.2
   cancelCooldown: 0

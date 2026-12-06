@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: "Giro con explosi\xF3n"
   description: "El caballero gira golpeando todo a su alrededor y termina con una
     explosi\xF3n en \xE1rea."
-  icon: {fileID: 21300000, guid: 019d967675d92a5968a8711ad77dfc55, type: 3}
+  icon: {fileID: 21300000, guid: b51732f6b5b34c32b4f72fb6b4e10571, type: 3}
   cooldown: 10
   damage: 8
   radius: 2.8

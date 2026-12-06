@@ -2,8 +2,6 @@ using System.Collections;
 using TheLastBeat.Abilities;
 using TheLastBeat.Buffs;
 using TheLastBeat.Combat;
-using TheLastBeat.Companions;
-using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,91 +9,49 @@ using UnityEngine.UI;
 namespace TheLastBeat.UI
 {
     /// <summary>
-    /// HUD de la primera entrega (tarea 34): vida del caballero y de la bardo, recarga de las dos habilidades y estado de
-    /// la canción. Construye su propio Canvas por código (no necesita assets) y busca solo al caballero y a la bardo.
+    /// HUD del jugador (tarea 34, rediseñado en la tarea 117): el marco del caballero arriba a la izquierda (retrato, vida
+    /// con estela de daño y el aviso "POTENCIADO" cuando la canción lo potencia) y la barra de acciones abajo al centro
+    /// (ataque básico, Q y E, sin nombres: solo íconos con la tecla en una pestaña).
     ///
-    /// Se actualiza por eventos (Health.HealthChanged, AbilityCaster.CooldownStarted/Finished, SongBuff.OnSongStateChanged
-    /// y OnInterrupted, BuffReceiver.BuffChanged). Una corrutina solo corre mientras hay algo que animar (una recarga o el
-    /// temporizador de la canción) y se apaga sola. El Canvas escala con la pantalla (referencia 1920x1080), así que se lee
-    /// igual a 1080p y a 720p: texto blanco con contorno oscuro sobre paneles oscuros. Con el tema de UI (UiTheme) el
-    /// panel de estado es de madera con filete dorado y los textos usan Anton y Fira Sans; sin tema se ve como antes.
-    ///
-    /// Las barras dejan una estela clara que baja con retraso, para que se lea cuánto daño entró. Abajo a la derecha van
-    /// las recargas de las dos habilidades de la bardo (las lanza su IA: no tienen tecla).
-    ///
-    /// La canción se entiende sin leer texto: icono verde = canta; rojo con una X = interrumpida; ámbar con un temporizador
-    /// en forma de tarta que se vacía = recuperándose.
+    /// Los compañeros (bardo con su canción, Brasa y Gromm) van en PartyHud, debajo de este marco; si la escena no tiene
+    /// PartyHud, este componente lo agrega. Construye su propio Canvas por código (referencia 1920x1080: las medidas son
+    /// las del diseño). Se actualiza por eventos (Health.HealthChanged, AbilityCaster.CooldownStarted/Finished,
+    /// BuffReceiver.BuffChanged); una corrutina solo corre mientras hay algo que animar y se apaga sola.
     /// </summary>
     public class GameHud : MonoBehaviour
     {
-        [Header("Objetivos (vacío = los busca en la escena)")]
+        [Header("Objetivo (vacío = lo busca en la escena)")]
         [SerializeField] private PlayerController knight;
-        [SerializeField] private BardCompanion bard;
+
+        [Header("Textos")]
+        [SerializeField] private string heroName = "CABALLERO";
+        [Tooltip("Tecla que se lee bajo cada habilidad (Q y E).")]
+        [SerializeField] private string[] slotKeys = { "Q", "E" };
+        [SerializeField] private string basicKey = "CLIC";
 
         [Header("Colores")]
         [SerializeField] private Color knightColor = new Color(0.3f, 0.6f, 1f);
-        [SerializeField] private Color bardColor = new Color(0.75f, 0.35f, 0.85f);
-        [SerializeField] private Color readyColor = new Color(0.4f, 0.95f, 0.5f);
-        [SerializeField] private Color coolingColor = new Color(0.55f, 0.55f, 0.55f);
-        [SerializeField] private Color buffColor = new Color(1f, 0.85f, 0.25f);
-        [SerializeField] private Color singingColor = new Color(0.3f, 0.9f, 0.45f);
-        [SerializeField] private Color interruptedColor = new Color(0.95f, 0.2f, 0.2f);
-        [SerializeField] private Color recoveringColor = new Color(1f, 0.7f, 0.2f);
-        [Tooltip("Canción apagada (el pueblo en silencio, antes del combate).")]
-        [SerializeField] private Color silentColor = new Color(0.45f, 0.47f, 0.52f);
-        [Tooltip("El ícono de la canción cuando un enemigo la silencia (la Orden de silencio de Varkas).")]
-        [SerializeField] private Color silencedColor = new Color(0.45f, 0.2f, 0.7f);
+        [Tooltip("Color del aviso POTENCIADO.")]
+        [SerializeField] private Color buffColor = new Color(1f, 0.83f, 0.3f);
+        [Tooltip("Aura del retrato mientras la canción lo potencia.")]
+        [SerializeField] private Color buffAuraColor = new Color(0.3f, 0.9f, 0.45f, 0.55f);
 
-        private class SlotView
-        {
-            public Image border, icon, overlay;
-            public Text key, abilityName, seconds;
-            public int shownSeconds = -1;
-        }
-
-        private class Trail
-        {
-            public Image ghost;
-            public float holdUntil;
-        }
-
-        private class BardSlotView
-        {
-            public Image border, icon, overlay;
-            public Text name, seconds;
-            public int shownSeconds = -1;
-        }
-
-        private const float TrailHold = 0.35f;
-        private const float TrailSpeed = 0.8f; // barras por segundo
-
-        private readonly Trail knightTrail = new Trail(), bardTrail = new Trail();
-        private readonly BardSlotView[] bardSlots = { new BardSlotView(), new BardSlotView() };
-        private BardAbilityCaster bardCaster;
-        private Health knightHealth, bardHealth;
+        private Health knightHealth;
         private BuffReceiver knightBuffs;
         private AbilityCaster abilities;
-        private SongBuff song;
 
-        private Font font;
-        private Image knightFill, bardFill;
-        private Text knightValue, bardValue;
+        private HudBar bar;
+        private HudPortrait portrait;
         private GameObject buffBadge;
-        private readonly SlotView[] slots = { new SlotView(), new SlotView() };
-        private Image songDisc, songRing, songTimer, songCrossA, songCrossB;
-        private Text songLabel;
-        private bool songSilencedShown;
-        private float songPopUntil;
+        private HudSlot basicSlot;
+        private readonly HudSlot[] slots = new HudSlot[AbilityCaster.SlotCount];
         private Coroutine ticker;
-
-        private const float PopDuration = 0.35f;
 
         // ---------------------------------------------------------------- Ciclo de vida
 
         private void Start()
         {
             if (knight == null) knight = FindFirstObjectByType<PlayerController>();
-            if (bard == null) bard = FindFirstObjectByType<BardCompanion>();
             if (knight != null)
             {
                 knightHealth = knight.GetComponent<Health>();
@@ -103,14 +59,9 @@ namespace TheLastBeat.UI
                 abilities = knight.GetComponent<AbilityCaster>();
             }
 
-            if (bard != null)
-            {
-                bardHealth = bard.GetComponent<Health>();
-                song = bard.GetComponent<SongBuff>();
-                bardCaster = bard.GetComponent<BardAbilityCaster>();
-            }
+            // Los compañeros van en PartyHud: si la escena no lo trae (un HUD armado antes de la fase 2), se agrega aquí.
+            if (FindFirstObjectByType<PartyHud>() == null) gameObject.AddComponent<PartyHud>();
 
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             BuildUi();
             Subscribe();
             RefreshAll();
@@ -121,54 +72,39 @@ namespace TheLastBeat.UI
         private void Subscribe()
         {
             if (knightHealth != null) knightHealth.HealthChanged += OnKnightHealth;
-            if (bardHealth != null) bardHealth.HealthChanged += OnBardHealth;
             if (knightBuffs != null) knightBuffs.BuffChanged += OnKnightBuffChanged;
             if (abilities != null)
             {
                 abilities.CooldownStarted += OnCooldownStarted;
                 abilities.CooldownFinished += OnCooldownFinished;
             }
-
-            if (bardCaster != null) bardCaster.AbilityUsed += OnBardAbilityUsed;
-
-            if (song != null)
-            {
-                song.OnSongStateChanged += OnSongState;
-                song.OnInterrupted += OnSongInterrupted;
-                song.OnActiveChanged += OnSongActive;
-            }
         }
 
         private void Unsubscribe()
         {
             if (knightHealth != null) knightHealth.HealthChanged -= OnKnightHealth;
-            if (bardHealth != null) bardHealth.HealthChanged -= OnBardHealth;
             if (knightBuffs != null) knightBuffs.BuffChanged -= OnKnightBuffChanged;
             if (abilities != null)
             {
                 abilities.CooldownStarted -= OnCooldownStarted;
                 abilities.CooldownFinished -= OnCooldownFinished;
             }
-
-            if (bardCaster != null) bardCaster.AbilityUsed -= OnBardAbilityUsed;
-
-            if (song != null)
-            {
-                song.OnSongStateChanged -= OnSongState;
-                song.OnInterrupted -= OnSongInterrupted;
-                song.OnActiveChanged -= OnSongActive;
-            }
         }
 
         /// <summary>Vuelve a leer todo (por ejemplo tras cambiar la habilidad de una ranura o reiniciar el nivel).</summary>
         public void RefreshAll()
         {
-            if (knightHealth != null) UpdateBar(knightFill, knightValue, knightTrail, knightHealth);
-            if (bardHealth != null) UpdateBar(bardFill, bardValue, bardTrail, bardHealth);
-            for (int i = 0; i < bardSlots.Length; i++) TickBardSlot(i);
-            if (buffBadge != null) buffBadge.SetActive(knightBuffs != null && knightBuffs.IsBuffed);
-            for (int i = 0; i < slots.Length; i++) RefreshSlot(i);
-            if (song != null) ApplySongState(song.State);
+            if (bar == null) return;
+            if (knightHealth != null) bar.Set(knightHealth.CurrentHealth, knightHealth.MaxHealth);
+            OnKnightBuffChanged(knightBuffs != null && knightBuffs.IsBuffed);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                AbilityData ability = abilities != null ? abilities.GetAbility(i) : null;
+                slots[i].SetIcon(ability != null ? ability.icon : null);
+                TickSlot(i);
+            }
+
+            basicSlot.Apply(0f, 0f, false, knight == null);
             EnsureTicker();
         }
 
@@ -176,428 +112,94 @@ namespace TheLastBeat.UI
 
         private void OnKnightHealth(Health health)
         {
-            UpdateBar(knightFill, knightValue, knightTrail, health);
+            bar.Set(health.CurrentHealth, health.MaxHealth);
             EnsureTicker();
         }
 
-        private void OnBardHealth(Health health)
+        private void OnKnightBuffChanged(bool buffed)
         {
-            UpdateBar(bardFill, bardValue, bardTrail, health);
-            EnsureTicker();
+            if (buffBadge != null) buffBadge.SetActive(buffed);
+            if (portrait != null) portrait.SetAura(buffed ? buffAuraColor : Color.clear);
         }
 
-        private void OnBardAbilityUsed(int slot) => EnsureTicker();
-        private void OnKnightBuffChanged(bool buffed) => buffBadge.SetActive(buffed);
+        private void OnCooldownStarted(int slot, float duration) => EnsureTicker();
 
-        private void OnCooldownStarted(int slot, float duration)
-        {
-            if (slot < 0 || slot >= slots.Length) return;
-            slots[slot].border.color = coolingColor;
-            EnsureTicker();
-        }
-
-        private void OnCooldownFinished(int slot)
-        {
-            if (slot < 0 || slot >= slots.Length) return;
-            ResetSlotVisual(slots[slot]);
-        }
-
-        private void OnSongState(SongState state)
-        {
-            ApplySongState(state);
-            EnsureTicker();
-        }
-
-        private void OnSongActive(bool active)
-        {
-            if (songDisc == null) return;
-            ApplySongState(song.State);
-            EnsureTicker();
-        }
-
-        private void OnSongInterrupted(bool restarted)
-        {
-            songPopUntil = Time.time + PopDuration;
-            if (song != null) ApplySongState(song.State); // puede haber empezado un silencio largo sin cambiar de estado
-            EnsureTicker();
-        }
+        private void OnCooldownFinished(int slot) => EnsureTicker();
 
         // ---------------------------------------------------------------- Corrutina solo mientras hay algo que animar
 
         private void EnsureTicker()
         {
-            if (ticker == null && isActiveAndEnabled && NeedsTick()) ticker = StartCoroutine(Tick());
+            // Primero una pasada aquí mismo: si no queda nada que animar no se arranca la corrutina.
+            if (ticker != null || !isActiveAndEnabled || bar == null) return;
+            if (TickOnce()) ticker = StartCoroutine(Tick());
         }
 
-        private bool NeedsTick()
+        private void OnDisable() => ticker = null; // Unity detiene las corrutinas al desactivar el objeto
+
+        private bool TickOnce()
         {
-            if (song != null && song.isActiveAndEnabled && !song.IsSinging) return true;
-            if (Time.time < songPopUntil) return true;
-            if (Trailing(knightTrail, knightFill) || Trailing(bardTrail, bardFill)) return true;
-            if (bardCaster != null)
-                for (int i = 0; i < bardSlots.Length; i++)
-                    if (bardCaster.GetCooldownRemaining(i) > 0f || bardSlots[i].shownSeconds >= 0) return true;
-            if (abilities == null) return false;
-            for (int i = 0; i < slots.Length; i++)
-                if (abilities.CooldownRemaining(i) > 0f) return true;
-            return false;
+            bool busy = bar.Tick();
+            for (int i = 0; i < slots.Length; i++) busy |= TickSlot(i);
+            return busy;
         }
 
         private IEnumerator Tick()
         {
-            while (NeedsTick())
-            {
-                TickTrail(knightTrail, knightFill);
-                TickTrail(bardTrail, bardFill);
-                for (int i = 0; i < bardSlots.Length; i++) TickBardSlot(i);
-
-                if (abilities != null)
-                    for (int i = 0; i < slots.Length; i++) TickSlot(i);
-
-                if (song != null)
-                {
-                    if (song.IsSilenced != songSilencedShown) ApplySongState(song.State);
-                    if (!song.IsSinging)
-                        songTimer.fillAmount = song.IsSilenced
-                            ? Mathf.Clamp01(song.SilenceRemaining / Mathf.Max(0.01f, song.SilenceDuration))
-                            : Mathf.Clamp01(song.DowntimeRemaining / Mathf.Max(0.01f, song.TotalDowntime));
-                    float pop = Mathf.Clamp01((songPopUntil - Time.time) / PopDuration);
-                    songDisc.rectTransform.localScale = Vector3.one * (1f + 0.3f * pop);
-                }
-
-                yield return null;
-            }
-
-            if (songDisc != null) songDisc.rectTransform.localScale = Vector3.one;
+            do yield return null;
+            while (TickOnce());
             ticker = null;
         }
 
-        private void TickSlot(int index)
+        private bool TickSlot(int index)
         {
-            SlotView view = slots[index];
-            float remaining = abilities.CooldownRemaining(index);
-            if (remaining <= 0f) return;
-
-            view.overlay.fillAmount = abilities.CooldownNormalized(index);
-            int seconds = Mathf.CeilToInt(remaining);
-            if (seconds != view.shownSeconds)
-            {
-                view.shownSeconds = seconds;
-                view.seconds.text = seconds.ToString();
-            }
-        }
-
-        // ---------------------------------------------------------------- Actualizar elementos
-
-        private static bool Trailing(Trail trail, Image fill) =>
-            trail.ghost != null && fill != null && trail.ghost.fillAmount > fill.fillAmount;
-
-        private static void TickTrail(Trail trail, Image fill)
-        {
-            if (!Trailing(trail, fill) || Time.unscaledTime < trail.holdUntil) return;
-            trail.ghost.fillAmount = Mathf.MoveTowards(trail.ghost.fillAmount, fill.fillAmount, TrailSpeed * Time.unscaledDeltaTime);
-        }
-
-        private void TickBardSlot(int index)
-        {
-            BardSlotView view = bardSlots[index];
-            if (bardCaster == null || view.overlay == null) return;
-
-            float remaining = bardCaster.GetCooldownRemaining(index);
-            view.overlay.fillAmount = bardCaster.GetCooldown01(index);
-            if (view.border != null) view.border.color = remaining > 0f ? coolingColor : bardColor; // gris mientras recarga, morado listo
-            int seconds = remaining > 0f ? Mathf.CeilToInt(remaining) : -1;
-            if (seconds == view.shownSeconds) return;
-            view.shownSeconds = seconds;
-            view.seconds.text = seconds < 0 ? string.Empty : seconds.ToString();
-        }
-
-        private static void UpdateBar(Image fill, Text value, Trail trail, Health health)
-        {
-            if (fill == null) return;
-            float before = fill.fillAmount;
-            fill.fillAmount = health.MaxHealth > 0f ? health.CurrentHealth / health.MaxHealth : 0f;
-            if (trail.ghost != null)
-            {
-                if (fill.fillAmount >= trail.ghost.fillAmount) trail.ghost.fillAmount = fill.fillAmount; // curación: sin estela
-                else if (fill.fillAmount < before) trail.holdUntil = Time.unscaledTime + TrailHold;
-            }
-
-            value.text = $"{Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.CeilToInt(health.MaxHealth)}";
-        }
-
-        private void RefreshSlot(int index)
-        {
-            SlotView view = slots[index];
-            AbilityData ability = abilities != null ? abilities.GetAbility(index) : null;
-            view.abilityName.text = ability != null ? ability.displayName : "—";
-            view.icon.sprite = ability != null && ability.icon != null ? ability.icon : HudSprites.Square;
-            view.icon.color = ability != null && ability.icon != null ? Color.white : new Color(0.25f, 0.28f, 0.34f);
-            if (abilities != null && abilities.CooldownRemaining(index) > 0f) view.border.color = coolingColor;
-            else ResetSlotVisual(view);
-        }
-
-        private void ResetSlotVisual(SlotView view)
-        {
-            view.border.color = readyColor;
-            view.overlay.fillAmount = 0f;
-            view.seconds.text = string.Empty;
-            view.shownSeconds = -1;
-        }
-
-        /// <summary>Canción apagada: el componente está desactivado y no es porque la bardo cayó (eso es Interrupted).</summary>
-        private bool SongSilent => song != null && !song.isActiveAndEnabled && song.State != SongState.Interrupted;
-
-        private void ApplySongState(SongState state)
-        {
-            songSilencedShown = song != null && song.IsSilenced && state != SongState.Singing;
-            if (songLabel != null) songLabel.text = songSilencedShown ? "SILENCIO" : "CANCIÓN";
-            if (songSilencedShown)
-            {
-                // Silenciada por un enemigo: violeta con la X y un temporizador más largo que el de un corte normal.
-                songDisc.color = silencedColor;
-                songRing.enabled = false;
-                songTimer.enabled = true;
-                SetCross(true);
-                return;
-            }
-
-            if (SongSilent)
-            {
-                songDisc.color = silentColor;
-                songRing.enabled = false;
-                songTimer.enabled = false;
-                SetCross(false);
-                return;
-            }
-
-            switch (state)
-            {
-                case SongState.Singing:
-                    songDisc.color = singingColor;
-                    songRing.enabled = true;
-                    songTimer.enabled = false;
-                    SetCross(false);
-                    break;
-                case SongState.Interrupted:
-                    songDisc.color = interruptedColor;
-                    songRing.enabled = false;
-                    songTimer.enabled = true;
-                    SetCross(true);
-                    break;
-                default:
-                    songDisc.color = recoveringColor;
-                    songRing.enabled = false;
-                    songTimer.enabled = true;
-                    SetCross(false);
-                    break;
-            }
-        }
-
-        private void SetCross(bool visible)
-        {
-            songCrossA.enabled = visible;
-            songCrossB.enabled = visible;
+            if (abilities == null || abilities.GetAbility(index) == null) return slots[index].Apply(0f, 0f, false, true);
+            return slots[index].Apply(abilities.CooldownRemaining(index), abilities.CooldownNormalized(index), false, false);
         }
 
         // ---------------------------------------------------------------- Construcción del Canvas
 
         private void BuildUi()
         {
-            var canvasObject = new GameObject("HudCanvas", typeof(RectTransform));
-            canvasObject.transform.SetParent(transform, false);
-            var canvas = canvasObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            var scaler = canvasObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
-            Transform root = canvasObject.transform;
-
-            BuildStatusPanel(root);
-            BuildAbilityBar(root);
-            BuildBardBar(root);
+            Transform root = UiKit.CreateCanvas(transform, "HudCanvas", 10, false).transform;
+            BuildKnightFrame(root);
+            BuildActionBar(root);
         }
 
-        private void BuildBardBar(Transform root)
+        /// <summary>Marco del caballero: placa 352 x 104 en (20, 20), retrato de 88 y barra de 232 x 20.</summary>
+        private void BuildKnightFrame(Transform root)
         {
-            if (bardCaster == null) return;
-            for (int i = 0; i < bardSlots.Length; i++)
-            {
-                BardSlotView view = bardSlots[i];
-                RectTransform slot = Rect(root, "HabilidadBardo" + (i + 1), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                    new Vector2(1f, 0f), new Vector2(-70f - (bardSlots.Length - 1 - i) * 190f, 40f), new Vector2(96f, 96f));
-                view.border = Img(slot, "Borde", HudSprites.Square, bardColor, Vector2.zero, Vector2.one);
-                Img(slot, "Fondo", HudSprites.Square, new Color(0.08f, 0.09f, 0.12f, 0.95f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
+            HudKit.Plate(HudKit.At(root, "MarcoCaballero", HudKit.TopLeft, new Vector2(20f, -20f), new Vector2(352f, 104f)));
+            portrait = new HudPortrait(root, "RetratoCaballero", HudKit.TopLeft, new Vector2(28f, -28f), 88f, 3f, HudKit.Gold, "retrato_caballero");
+            HudKit.Label(HudKit.At(root, "NombreCaballero", HudKit.TopLeft, new Vector2(128f, -28f), new Vector2(232f, 32f)),
+                heroName, 22, TextAnchor.UpperLeft, HudKit.Ink, UiFont.Title);
+            bar = new HudBar(root, "BarraCaballero", HudKit.TopLeft, new Vector2(128f, -64f), new Vector2(232f, 20f), knightColor, true, 13);
 
-                // El ícono de la habilidad (BardAbilityData.icon), como en las del caballero; sin ícono, un recuadro oscuro.
-                BardAbility iconAbility = bardCaster.GetAbility(i);
-                Sprite iconSprite = iconAbility != null && iconAbility.Data != null ? iconAbility.Data.icon : null;
-                view.icon = Img(slot, "Icono", iconSprite != null ? iconSprite : HudSprites.Square, iconSprite != null ? Color.white : new Color(0.25f, 0.28f, 0.34f),
-                    new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
-                view.overlay = Img(slot, "Recarga", HudSprites.Square, new Color(0f, 0f, 0f, 0.7f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
-                view.overlay.type = Image.Type.Filled;
-                view.overlay.fillMethod = Image.FillMethod.Radial360;
-                view.overlay.fillOrigin = 2;
-                view.overlay.fillClockwise = true;
-                view.overlay.fillAmount = 0f;
-                view.seconds = Label(slot, "Segundos", string.Empty, 40, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(96f, 96f), UiFont.Number);
-                BardAbility ability = bardCaster.GetAbility(i);
-                string title = ability != null && ability.Data != null ? ability.Data.displayName : "—";
-                view.name = Label(slot, "Nombre", title, 20, TextAnchor.LowerCenter, new Vector2(-47f, 100f), new Vector2(190f, 28f));
-            }
-        }
-
-        private void BuildStatusPanel(Transform root)
-        {
-            RectTransform panel = Rect(root, "PanelEstado", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(62f, -62f), new Vector2(700f, 172f));
-
-            // El fondo (madera con filete dorado, 9-slice) sobresale del contenido para que el borde no lo tape.
-            RectTransform background = Rect(panel, "Fondo", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            background.offsetMin = new Vector2(-34f, -34f);
-            background.offsetMax = new Vector2(34f, 34f);
-            UiKit.Panel(background);
-
-            // Caballero
-            Label(panel, "EtiquetaCaballero", "CABALLERO", 26, TextAnchor.UpperLeft, new Vector2(16f, -8f), new Vector2(300f, 32f), UiFont.Title);
-            Text badge = Label(panel, "Potenciado", "POTENCIADO", 22, TextAnchor.UpperRight, new Vector2(256f, -10f), new Vector2(280f, 30f), UiFont.Title);
-            badge.color = buffColor;
+            // POTENCIADO: nota + texto, debajo de la barra.
+            RectTransform badge = HudKit.At(root, "Potenciado", HudKit.TopLeft, new Vector2(128f, -90f), new Vector2(160f, 16f));
+            HudKit.Picture(HudKit.At(badge, "Nota", HudKit.TopLeft, Vector2.zero, new Vector2(14f, 14f)), HudSprites.Note, buffColor);
+            HudKit.Label(HudKit.At(badge, "Texto", HudKit.TopLeft, new Vector2(19f, 1f), new Vector2(140f, 16f)), "POTENCIADO", 12,
+                TextAnchor.UpperLeft, buffColor, UiFont.Title, 1f);
             buffBadge = badge.gameObject;
             buffBadge.SetActive(false);
-            knightFill = Bar(panel, "BarraCaballero", new Vector2(16f, -42f), knightColor, out knightValue, knightTrail);
-
-            // Bardo
-            Label(panel, "EtiquetaBardo", "BARDO", 26, TextAnchor.UpperLeft, new Vector2(16f, -88f), new Vector2(300f, 32f), UiFont.Title);
-            bardFill = Bar(panel, "BarraBardo", new Vector2(16f, -122f), bardColor, out bardValue, bardTrail);
-            if (bard == null) bardFill.transform.parent.gameObject.SetActive(false);
-
-            // Icono de la canción: disco de color + aura + X + temporizador.
-            RectTransform icon = Rect(panel, "IconoCancion", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(612f, -72f), new Vector2(104f, 104f));
-            songRing = Img(icon, "Aura", HudSprites.Ring, new Color(1f, 1f, 1f, 0.9f), new Vector2(-0.12f, -0.12f), new Vector2(1.12f, 1.12f));
-            songDisc = Img(icon, "Disco", HudSprites.Circle, singingColor, Vector2.zero, Vector2.one);
-            songTimer = Img(icon, "Temporizador", HudSprites.Circle, new Color(0f, 0f, 0f, 0.6f), Vector2.zero, Vector2.one);
-            songTimer.type = Image.Type.Filled;
-            songTimer.fillMethod = Image.FillMethod.Radial360;
-            songTimer.fillOrigin = 2;
-            songTimer.fillClockwise = true;
-            songTimer.fillAmount = 1f;
-            songCrossA = Cross(icon, "CruzA", 45f);
-            songCrossB = Cross(icon, "CruzB", -45f);
-            songLabel = Label(panel, "EtiquetaCancion", "CANCIÓN", 20, TextAnchor.UpperCenter, new Vector2(552f, -128f), new Vector2(120f, 30f), UiFont.Title);
-            if (song == null) icon.gameObject.SetActive(false);
         }
 
-        private void BuildAbilityBar(Transform root)
+        /// <summary>
+        /// Barra de acciones abajo al centro: básico 60 px y Q/E de 76 px, separadas 14 px, apoyadas a 36 px del borde.
+        /// Ancla y pivote abajo al centro: x es el centro de cada ranura respecto al centro de la pantalla.
+        /// </summary>
+        private void BuildActionBar(Transform root)
         {
-            string[] keys = { "Q", "E" };
-            float[] x = { -90f, 90f };
+            basicSlot = new HudSlot(root, "AtaqueBasico", HudKit.BottomCenter, new Vector2(-90f, 36f), 60f, 10f, 0, basicKey, 40f);
+            basicSlot.SetIcon(HudKit.Art("basico_caballero"));
+
+            float[] centers = { -8f, 82f };
             for (int i = 0; i < slots.Length; i++)
             {
-                SlotView view = slots[i];
-                RectTransform slot = Rect(root, "Habilidad" + (i + 1), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(x[i], 40f), new Vector2(130f, 130f));
-                view.border = Img(slot, "Borde", HudSprites.Square, readyColor, Vector2.zero, Vector2.one);
-                Img(slot, "Fondo", HudSprites.Square, new Color(0.08f, 0.09f, 0.12f, 0.95f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
-                view.icon = Img(slot, "Icono", HudSprites.Square, new Color(0.25f, 0.28f, 0.34f), new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
-                view.overlay = Img(slot, "Recarga", HudSprites.Square, new Color(0f, 0f, 0f, 0.7f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
-                view.overlay.type = Image.Type.Filled;
-                view.overlay.fillMethod = Image.FillMethod.Radial360;
-                view.overlay.fillOrigin = 2;
-                view.overlay.fillClockwise = true;
-                view.overlay.fillAmount = 0f;
-                view.seconds = Label(slot, "Segundos", string.Empty, 54, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(130f, 130f), UiFont.Number);
-                view.key = Label(slot, "Tecla", keys[i], 34, TextAnchor.UpperLeft, new Vector2(10f, -4f), new Vector2(60f, 40f), UiFont.Title);
-                view.abilityName = Label(slot, "Nombre", string.Empty, 22, TextAnchor.LowerCenter, new Vector2(-45f, 134f), new Vector2(220f, 30f));
+                string key = slotKeys != null && i < slotKeys.Length ? slotKeys[i] : string.Empty;
+                slots[i] = new HudSlot(root, "Habilidad" + (i + 1), HudKit.BottomCenter, new Vector2(i < centers.Length ? centers[i] : 82f + 90f * (i - 1), 36f),
+                    76f, 12f, 28, key);
             }
-        }
-
-        // ---------------------------------------------------------------- Ayudas de construcción
-
-        private static RectTransform Rect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.pivot = pivot;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        /// <summary>Imagen que ocupa una región relativa (anchors) del padre.</summary>
-        private static Image Img(Transform parent, string name, Sprite sprite, Color color, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            var image = go.AddComponent<Image>();
-            image.sprite = sprite;
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        private Text Label(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 position, Vector2 size,
-            UiFont role = UiFont.Body)
-        {
-            UiTheme theme = UiTheme.Current;
-            Font themed = theme != null ? theme.FontFor(role) : null;
-
-            // Anclado arriba a la izquierda del padre; los textos centrados usan toda la caja.
-            RectTransform rect = Rect(parent, name, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), position, size);
-            var label = rect.gameObject.AddComponent<Text>();
-            label.font = themed != null ? themed : font;
-            label.text = text;
-            label.fontSize = fontSize;
-            label.fontStyle = themed != null ? FontStyle.Normal : FontStyle.Bold; // las fuentes del tema ya traen su peso
-            label.alignment = alignment;
-            label.color = Color.white;
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.raycastTarget = false;
-            var outline = rect.gameObject.AddComponent<Outline>();
-            outline.effectColor = theme != null ? theme.outline : Color.black;
-            outline.effectDistance = new Vector2(2f, -2f);
-            return label;
-        }
-
-        /// <summary>Barra de vida (fondo + relleno horizontal + valor numérico). Devuelve el relleno.</summary>
-        private Image Bar(Transform parent, string name, Vector2 position, Color color, out Text value, Trail trail)
-        {
-            RectTransform bar = Rect(parent, name, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), position, new Vector2(520f, 34f));
-            Img(bar, "Fondo", HudSprites.Square, new Color(0.12f, 0.12f, 0.14f, 0.95f), Vector2.zero, Vector2.one);
-            trail.ghost = Img(bar, "Estela", HudSprites.Square, new Color(1f, 0.93f, 0.8f, 0.85f), new Vector2(0.006f, 0.1f), new Vector2(0.994f, 0.9f));
-            trail.ghost.type = Image.Type.Filled;
-            trail.ghost.fillMethod = Image.FillMethod.Horizontal;
-            trail.ghost.fillOrigin = 0;
-            trail.ghost.fillAmount = 1f;
-            Image fill = Img(bar, "Relleno", HudSprites.Square, color, new Vector2(0.006f, 0.1f), new Vector2(0.994f, 0.9f));
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = 0;
-            fill.fillAmount = 1f;
-            value = Label(bar, "Valor", string.Empty, 24, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(520f, 34f), UiFont.Number);
-            return fill;
-        }
-
-        /// <summary>Una barra blanca girada: dos juntas forman la X del estado "interrumpida".</summary>
-        private static Image Cross(Transform parent, string name, float angle)
-        {
-            RectTransform rect = Rect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 12f));
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = HudSprites.Square;
-            image.color = Color.white;
-            image.raycastTarget = false;
-            image.enabled = false;
-            return image;
         }
     }
 }

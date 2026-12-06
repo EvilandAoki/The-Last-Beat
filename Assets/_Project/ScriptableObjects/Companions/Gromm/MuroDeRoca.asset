@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Gromm.RockWallAbilityData
   displayName: Muro de roca
   description: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 2f2db28dbdac4353b12924c5eb4b8dd4, type: 3}
   castTime: 0.6
   cooldown: 14
   cancelCooldown: 2

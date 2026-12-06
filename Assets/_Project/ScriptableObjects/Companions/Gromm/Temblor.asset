@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Gromm.QuakeAbilityData
   displayName: Temblor
   description: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 163aea6832f4471a807d1cd2f0932097, type: 3}
   castTime: 0.5
   cooldown: 10
   cancelCooldown: 1

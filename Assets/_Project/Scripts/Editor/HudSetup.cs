@@ -31,6 +31,7 @@ namespace TheLastBeat.EditorTools
 
             var template = new GameObject("HUD");
             template.AddComponent<GameHud>();
+            template.AddComponent<PartyHud>(); // compañeros y jefe (tarea 117: el HUD nuevo los necesita juntos)
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(template, PrefabPath);
             Object.DestroyImmediate(template);
 
