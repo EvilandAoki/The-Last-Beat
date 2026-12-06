@@ -1,5 +1,6 @@
 using TheLastBeat.Level;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace TheLastBeat.UI
@@ -7,6 +8,8 @@ namespace TheLastBeat.UI
     /// <summary>
     /// Pantallas de victoria y derrota (tarea 35). Aparecen cuando LevelFlow termina el nivel, por encima del HUD, con
     /// Reintentar (vuelve a cargar Pueblo desde cero) y Menú (vuelve al menú principal). En la derrota dice qué héroe cayó.
+    /// En la victoria, si la escena del epílogo está en Build Profiles, el segundo botón dice Continuar y la abre (el
+    /// epílogo vuelve después al menú).
     /// Construye su propio Canvas por código y crea un EventSystem si la escena no tiene, para que los botones respondan
     /// al ratón, al teclado y al mando (el primer botón queda seleccionado).
     /// </summary>
@@ -24,10 +27,17 @@ namespace TheLastBeat.UI
         [SerializeField] private string defeatHint = "Protege a la bardo: sin su canción no hay victoria.";
         [SerializeField] private Color defeatColor = new Color(0.95f, 0.3f, 0.3f);
 
+        [Header("Epílogo")]
+        [Tooltip("Escena que abre el botón Continuar de la victoria. Si no está en Build Profiles, el botón sigue siendo Menú.")]
+        [SerializeField] private string epilogueScene = "Epilogo";
+
         private GameObject screen;
         private Text title;
         private Text subtitle;
         private Button retry;
+        private Button menu;
+        private Text menuLabel;
+        private bool toEpilogue;
 
         private void Awake()
         {
@@ -49,8 +59,8 @@ namespace TheLastBeat.UI
 
         private void HandleLevelState(GameState state)
         {
-            if (state == GameState.Victory) Open(victoryTitle, victorySubtitle, victoryColor);
-            else if (state == GameState.Defeat) Open(defeatTitle, DefeatText(), defeatColor);
+            if (state == GameState.Victory) Open(victoryTitle, victorySubtitle, victoryColor, true);
+            else if (state == GameState.Defeat) Open(defeatTitle, DefeatText(), defeatColor, false);
         }
 
         private string DefeatText()
@@ -59,15 +69,17 @@ namespace TheLastBeat.UI
             return flow.DefeatReason + ".\n" + defeatHint;
         }
 
-        private void Open(string heading, string body, Color color)
+        private void Open(string heading, string body, Color color, bool victory)
         {
+            toEpilogue = victory && !string.IsNullOrEmpty(epilogueScene) && Application.CanStreamedLevelBeLoaded(epilogueScene);
+            if (menuLabel != null) menuLabel.text = toEpilogue ? "CONTINUAR" : "MENÚ";
             title.text = heading;
             title.color = color;
             subtitle.text = body;
             screen.SetActive(true);
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
-            UiKit.Select(retry);
+            UiKit.Select(toEpilogue ? menu : retry);
         }
 
         private void Retry()
@@ -77,6 +89,13 @@ namespace TheLastBeat.UI
 
         private void Menu()
         {
+            if (toEpilogue)
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(epilogueScene);
+                return;
+            }
+
             if (flow != null) flow.GoToMenu();
         }
 
@@ -98,7 +117,8 @@ namespace TheLastBeat.UI
                 new Vector2(0f, 110f), new Vector2(-400f, 110f)), string.Empty, 34, TextAnchor.MiddleCenter, Color.white);
 
             retry = UiKit.CreateButton(root, "Reintentar", "REINTENTAR", new Vector2(0f, -40f), new Vector2(420f, 86f), Retry);
-            UiKit.CreateButton(root, "Menu", "MENÚ", new Vector2(0f, -150f), new Vector2(420f, 86f), Menu);
+            menu = UiKit.CreateButton(root, "Menu", "MENÚ", new Vector2(0f, -150f), new Vector2(420f, 86f), Menu);
+            menuLabel = menu.GetComponentInChildren<Text>();
         }
     }
 }

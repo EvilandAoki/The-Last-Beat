@@ -87,3 +87,65 @@ Cuándo: paso 7, al caer el teniente, cuando la música vuelve y los habitantes 
 | Gromm | Desde hoy, mi deuda camina a su lado. Adonde vayan, voy. |
 | Aldren | Bienvenido, Gromm. Hay más pueblos en silencio. |
 | Lira | Y cada uno va a sonar más fuerte que el anterior. |
+
+## prologo_1 · El mundo sonaba
+
+Cuándo: prólogo, viñeta 1 (escena Prologo, antes del nivel). Suena la canción completa.
+
+| Quién | Línea |
+|---|---|
+| Lira | Me llamo Lira y soy bardo. Les voy a contar cómo empezó a apagarse el mundo. |
+| Lira | Antes, cada pueblo tenía su propio compás. De ese compás salían su magia… y sus fiestas. |
+
+## prologo_2 · El Gran Silencio
+
+Cuándo: prólogo, viñeta 2. Se va la batería.
+
+| Quién | Línea |
+|---|---|
+| Lira | Hasta que el Rey Demonio decidió que el problema era el ruido: demasiados compases chocando. |
+| Lira | Su solución fue el Gran Silencio. Un solo compás para todo el mundo: el suyo. |
+
+## prologo_3 · La última que recuerda
+
+Cuándo: prólogo, viñeta 3. Se va el bajo; quedan el laúd y la melodía.
+
+| Quién | Línea |
+|---|---|
+| Lira | Su ejército llegó a la escuela donde aprendí los ritmos antiguos. En una noche quedó muda. |
+| Lira | Yo escapé con lo único que no pudieron apagar: mi laúd y mi memoria. |
+
+## prologo_4 · El caballero sin reino
+
+Cuándo: prólogo, viñeta 4. Siguen el laúd y la melodía.
+
+| Quién | Línea |
+|---|---|
+| Lira | En el camino encontré a Aldren. Su reino pactó con un general del rey para salvarse. |
+| Lira | Él prefirió quedarse sin reino. Habla poco y pega fuerte; yo hablo por los dos. |
+
+## prologo_5 · La bruja y su fuego
+
+Cuándo: prólogo, viñeta 5. Se va la melodía; queda solo el laúd.
+
+| Quién | Línea |
+|---|---|
+| Lira | Después apareció Brasa, una bruja que viaja sola porque le teme a su propio fuego. |
+| Lira | Le prometí que conmigo iba a tener música. No supo decir que no. |
+
+## prologo_6 · El pueblo que no se oía
+
+Cuándo: prólogo, viñeta 6. El laúd se apaga y entra el viento; después carga el nivel.
+
+| Quién | Línea |
+|---|---|
+| Lira | Llevábamos días huyendo del silencio cuando llegamos a Retumbar, un pueblo con mercado. |
+| Lira | Los mercados se oyen desde lejos. Este no. |
+
+## epilogo · Un pueblo ya suena
+
+Cuándo: epílogo (escena Epilogo), al pulsar Continuar en la pantalla de victoria. Suena el tema del pueblo liberado.
+
+| Quién | Línea |
+|---|---|
+| Lira | Un pueblo ya suena. Faltan todos los demás. |

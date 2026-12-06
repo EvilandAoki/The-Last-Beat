@@ -48,6 +48,7 @@ terceros. Salvo los de la última fila de la tabla, están sintetizados por cód
 | `Assets/_Project/Art/Models/Gromm/Gromm.fbx` y su textura `Gromm_Color.jpg` | #43 | Generado con Tripo3D (modelo H3.1, a través de Higgsfield) a partir del concept art del equipo; esqueleto con el autorig de Mixamo (Adobe), reparado en Blender: la cabeza como pieza aparte, las manos pesadas de nuevo y dos huesos añadidos para el taparrabos |
 | Animaciones de Gromm (`Art/Models/Gromm/Clips/`) | #46 | `Idle`, `Walk`, `Hit`, `Death` y `Kneel` parten de clips de Mixamo (Adobe) leídos sobre el rig reparado; `Run` adapta el «Standing Run Forward» descargado para el bruto. `BeatStrike`, `Quake` y `RockWall` son originales del equipo, animados en Blender a partir de videos de referencia generados con Seedance (a través de Higgsfield) |
 | `Assets/_Project/VFX/Gromm/**` | #63 | Originales del equipo, generados por código |
+| `Assets/_Project/Art/UI/Prologo/Prologo_1.png` a `Prologo_6.png` y `Epilogo.png` | #119 | Viñetas del prólogo y del epílogo, generadas con IA (modelo de imagen GPT Image, a través de Higgsfield) a partir de la portada y el concept art del equipo |
 
 Cuando se agregue audio o arte de terceros (por ejemplo, packs de Kenney o sonidos CC0 de Freesound), se anota
 aquí con su autor, su enlace y su licencia.
