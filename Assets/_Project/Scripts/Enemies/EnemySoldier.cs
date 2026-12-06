@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TheLastBeat.Characters;
 using TheLastBeat.Combat;
 using TheLastBeat.Core;
 using UnityEngine;
@@ -77,6 +78,11 @@ namespace TheLastBeat.Enemies
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int HitHash = Animator.StringToHash("Hit");
         private static readonly int DieHash = Animator.StringToHash("Die");
+        private static readonly int StaggerHash = Animator.StringToHash("Stagger");
+
+        // Con CharacterAnimationBridge, los golpes (según el lado) y la muerte los anima él.
+        private bool hasAnimationBridge;
+        private int staggerSupport; // 0 = sin comprobar, 1 = su Animator no tiene Stagger, 2 = lo tiene
 
         private readonly Collider[] overlaps = new Collider[8];
         private readonly List<IDamageable> struck = new List<IDamageable>(4);
@@ -156,6 +162,7 @@ namespace TheLastBeat.Enemies
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
             knockbackReceiver = GetComponent<KnockbackReceiver>();
+            hasAnimationBridge = GetComponent<CharacterAnimationBridge>() != null;
             status = GetComponent<StatusEffects>();
             baseSpeed = agent.speed;
             colliders = GetComponentsInChildren<Collider>(true);
@@ -372,8 +379,28 @@ namespace TheLastBeat.Enemies
             AnyDamaged?.Invoke(this, info);
             if (source.CurrentHealth <= 0f) return; // el golpe mortal: de eso se encarga OnDied
 
-            if (animator != null) animator.SetTrigger(HitHash);
-            if (info.IsHeavy) Stun(heavyHitStun); // un golpe pesado cancela el ataque que estaba preparando
+            if (animator != null && !hasAnimationBridge) animator.SetTrigger(HitHash);
+            if (info.IsHeavy)
+            {
+                Stun(heavyHitStun); // un golpe pesado cancela el ataque que estaba preparando
+                PlayStagger();
+            }
+        }
+
+        /// <summary>Tambaleo de cuerpo entero que corta el ataque. Solo si su Animator tiene el trigger Stagger.</summary>
+        private void PlayStagger()
+        {
+            if (animator == null || !animator.isActiveAndEnabled) return;
+            if (staggerSupport == 0)
+            {
+                staggerSupport = 1;
+                foreach (AnimatorControllerParameter parameter in animator.parameters)
+                    if (parameter.nameHash == StaggerHash) staggerSupport = 2;
+            }
+
+            if (staggerSupport != 2) return;
+            animator.ResetTrigger(AttackHash);
+            animator.SetTrigger(StaggerHash);
         }
 
         private void OnDied(Health source, DamageInfo info)
@@ -388,7 +415,8 @@ namespace TheLastBeat.Enemies
             {
                 animator.ResetTrigger(AttackHash);
                 animator.ResetTrigger(HitHash);
-                animator.SetTrigger(DieHash);
+                if (staggerSupport == 2) animator.ResetTrigger(StaggerHash);
+                if (!hasAnimationBridge) animator.SetTrigger(DieHash);
             }
 
             AnyDied?.Invoke(this);

@@ -27,6 +27,8 @@ namespace TheLastBeat.Abilities
         [Min(0f)] public float recovery = 0.25f;
         [Tooltip("Alto de la caja de golpe (la mitad hacia arriba y hacia abajo).")]
         [Min(0.1f)] public float halfHeight = 1f;
+        [Tooltip("Estela genérica del pool. Apágala si el personaje lleva la suya en el modelo, como el caballero.")]
+        public bool pooledEffects = true;
 
         public override IEnumerator Cast(AbilityContext context)
         {
@@ -59,7 +61,7 @@ namespace TheLastBeat.Abilities
                 planned = Mathf.Max(0f, wall.distance - character.skinWidth);
 
             // Estela de luz mientras dura la carga (se detiene al terminar o si se cancela).
-            PooledEffect trail = Vfx.Follow(VfxKind.Charge, body, new Vector3(0f, 0.15f, 0f));
+            PooledEffect trail = pooledEffects ? Vfx.Follow(VfxKind.Charge, body, new Vector3(0f, 0.15f, 0f)) : null;
             context.RegisterCleanup(() => Vfx.Stop(ref trail));
 
             var alreadyHit = caster.NewHitSession();

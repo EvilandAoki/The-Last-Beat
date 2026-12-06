@@ -38,15 +38,16 @@ MonoBehaviour:
     damageMultiplier: 1
     cooldownMultiplier: 0.8
     radiusMultiplier: 1
-  spinDuration: 1.4
+  spinDuration: 1
   turns: 3
-  tickInterval: 0.2
-  moveSpeedWhileSpinning: 0.35
+  tickInterval: 0.14
+  moveSpeedWhileSpinning: 0.4
   tickKnockback: 2
   explosionDamageMultiplier: 3
   explosionRadiusMultiplier: 1.6
   explosionKnockback: 10
-  explosionDelay: 0.12
-  recovery: 0.4
-  explosionState: Heavy1
-  explosionStateOffset: 0.4
+  explosionDelay: 0.15
+  recovery: 0.2
+  explosionState: SpinFinish
+  explosionStateOffset: 0
+  pooledEffects: 0
