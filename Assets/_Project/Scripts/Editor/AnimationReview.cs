@@ -266,9 +266,9 @@ namespace TheLastBeat.EditorTools
             r.Section("#43 a #47 · Personajes nuevos");
             var sheets = new[]
             {
-                ("Brasa", "Assets/_Project/Prefabs/Heroes/Brasa.prefab", new[] { "Speed:f", "Hit:t", "Die:t", "Spark:t", "FireballCast:t", "FireballThrow:t", "CurtainCast:t", "CastInterrupted:t" },
+                ("Brasa", "Assets/_Project/Prefabs/Heroes/Brasa.prefab", new[] { "Speed:f", "Hit:t", "Die:t", "Spark:t", "Fireball:t", "FireCurtain:t", "CastSpeed:f" },
                     new[] { "Anclaje_PuntaBaculo", "Anclaje_Cabeza" }),
-                ("Gromm", "Assets/_Project/Prefabs/Heroes/Gromm.prefab", new[] { "Speed:f", "Hit:t", "Die:t", "Beat:t", "Quake:t", "Wall:t", "Kneel:b" },
+                ("Gromm", "Assets/_Project/Prefabs/Heroes/Gromm.prefab", new[] { "Speed:f", "Hit:t", "Die:t", "BeatStrike:t", "Quake:t", "RockWall:t", "Kneeling:b" },
                     new[] { "Anclaje_PunoIzq", "Anclaje_PunoDer", "Anclaje_Cabeza" }),
             };
 
@@ -288,16 +288,14 @@ namespace TheLastBeat.EditorTools
             // Los prefabs de modelo de la línea C (#43 a #47): Prefabs/Modelos, con los parámetros de docs/ARTE_Y_AUDIO.md (sección 6).
             var models = new[]
             {
-                ("Caballero", new[] { "Speed:f" }, new[] { "Anclaje_Cabeza" }),
-                ("Bardo", new[] { "Speed:f", "Hit:t", "Die:t" }, new[] { "Anclaje_Cabeza" }),
-                ("Soldado", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t" }, new[] { "Anclaje_Cabeza" }),
-                ("Brasa", new[] { "Speed:f", "Hit:t", "Die:t", "Spark:t", "FireballCast:t", "FireballThrow:t", "CurtainCast:t", "CastInterrupted:t" },
-                    new[] { "Anclaje_PuntaBaculo", "Anclaje_Cabeza" }),
-                ("Gromm", new[] { "Speed:f", "Hit:t", "Die:t", "Beat:t", "Quake:t", "Wall:t", "Kneel:b" },
-                    new[] { "Anclaje_PunoIzq", "Anclaje_PunoDer", "Anclaje_Cabeza" }),
-                ("Arquero", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t", "Aim:t", "Rain:t", "Retreat:t" }, new[] { "Anclaje_Arco", "Anclaje_Cabeza" }),
-                ("Bruto", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t", "Charge:t", "Stunned:t" }, new[] { "Anclaje_Maza", "Anclaje_Cabeza" }),
-                ("Varkas", new[] { "Speed:f", "Hit:t", "Die:t", "Sweep:t", "Lance:t", "Silence:t", "Leap:t", "PhaseChange:t" }, new[] { "Anclaje_Alabarda", "Anclaje_Cabeza" }),
+                ("Caballero", new[] { "Speed:f" }, new[] { "SwordSocket" }),
+                ("Bardo", new[] { "Speed:f", "Hit:t", "Die:t" }, new[] { "LuteSocket" }),
+                ("Soldado", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t" }, new[] { "CimitarraSocket" }),
+                ("Brasa", new[] { "Speed:f", "Hit:t", "Die:t", "Spark:t", "Fireball:t", "FireCurtain:t", "CastSpeed:f" }, new[] { "BaculoSocket", "Cristal" }),
+                ("Gromm", new[] { "Speed:f", "Hit:t", "Die:t", "BeatStrike:t", "Quake:t", "RockWall:t", "Kneeling:b" }, new[] { "PunoIzq", "PunoDer" }),
+                ("Arquero", new[] { "Speed:f", "Attack:t", "SkyShot:t", "Hit:t", "Die:t", "Retreat:b" }, new[] { "ArcoSocket", "SalidaFlecha" }),
+                ("Bruto", new[] { "Speed:f", "Attack:t", "Charge:t", "Charging:b", "Crash:t", "Stunned:b", "Hit:t", "Die:t" }, new[] { "MazaSocket", "CabezaMaza" }),
+                ("Varkas", new[] { "Speed:f", "Attack:t", "Lunge:t", "Lunging:b", "Plant:t", "Stuck:b", "Silence:t", "Leap:t", "PhaseChange:t", "Hit:t", "Die:t" }, new[] { "AlabardaSocket", "Hoja" }),
                 ("Aldeano", new[] { "Speed:f", "Cower:b", "Push:b", "Celebrate:t" }, new[] { "Anclaje_Cabeza" }),
             };
             foreach (var (file, parameters, anchors) in models)
@@ -319,11 +317,10 @@ namespace TheLastBeat.EditorTools
             foreach (string enemy in new[] { "Bruto", "Teniente" })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Enemies/{enemy}.prefab");
-                var soldierPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SoldierPrefab);
                 if (prefab == null) continue;
-                bool sameModel = Triangles(prefab) == Triangles(soldierPrefab);
-                if (sameModel) r.Later($"{enemy}: sigue siendo el soldado agrandado (cambiar el hijo del modelo en la variante cuando llegue el modelo nuevo)");
-                else r.Good($"{enemy}: ya tiene un modelo propio ({Triangles(prefab)} triángulos)");
+                bool ownModel = prefab.transform.Find("Modelo") != null; // lo pone el menú Fase 2 > 12
+                if (!ownModel) r.Later($"{enemy}: sigue siendo el soldado agrandado (menú The Last Beat > Fase 2 > 12 para montar el modelo de Kevin)");
+                else r.Good($"{enemy}: ya tiene su modelo propio (hijo «Modelo»)");
             }
         }
 

@@ -14,6 +14,7 @@ namespace TheLastBeat.Companions.Brasa
     {
         [SerializeField] private FireballAbilityData data;
         private GroundMark mark;
+        private Feedback.BrasaFireballVfx modelVfx; // el efecto de la Bola del modelo de Kevin (opcional)
         private BuffReceiver buffs;
 
         public override CompanionAbilityData BaseData => data;
@@ -23,6 +24,7 @@ namespace TheLastBeat.Companions.Brasa
         {
             FireballProjectile.Prewarm(3);
             GroundMark.Prewarm(3);
+            modelVfx = GetComponentInChildren<Feedback.BrasaFireballVfx>(true); // antes de que el efecto se suelte a la raíz
         }
 
         public override bool CanStart(Vector3 aim) =>
@@ -30,6 +32,14 @@ namespace TheLastBeat.Companions.Brasa
 
         protected override void OnCastStart(Vector3 aim)
         {
+            if (modelVfx != null)
+            {
+                // Su círculo de runas, la bola y la explosión salen con la animación; el aviso del suelo es suyo.
+                modelVfx.Radius = data.radius * Caster.AreaMultiplier;
+                modelVfx.Aim(aim);
+                return;
+            }
+
             mark = GroundMark.Show(aim, data.radius * Caster.AreaMultiplier, data.markMaterial);
             Vfx.Play(VfxKind.FireballMark, aim + Vector3.up * 0.05f, data.radius * Caster.AreaMultiplier);
         }
@@ -41,7 +51,7 @@ namespace TheLastBeat.Companions.Brasa
             Vector3 from = spark != null ? spark.MuzzlePosition : transform.position + Vector3.up * 1.4f;
             float damage = data.damage * (buffs != null ? buffs.DamageMultiplier : 1f);
             FireballProjectile.Throw(from, aim, gameObject, damage, data.radius * Caster.AreaMultiplier, data.flightSpeed, data.arcHeight,
-                                     data.interrupts, data.fireballMaterial, mark); // la bola esconde la marca al explotar
+                                     data.interrupts, data.fireballMaterial, mark, modelVfx == null); // la bola esconde la marca al explotar
             mark = null;
         }
 

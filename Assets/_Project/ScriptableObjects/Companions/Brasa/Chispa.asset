@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Chispa
   description: 
   icon: {fileID: 0}
-  castTime: 0
+  castTime: 0.43
   cooldown: 1.2
   cancelCooldown: 0
   damage: 12

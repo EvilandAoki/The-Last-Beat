@@ -10,9 +10,9 @@ namespace TheLastBeat.Companions.Brasa
     /// atrás y se aleja de quien se le acerca), CompanionAbilityCaster lleva sus hechizos y BrasaAI decide cuál usar. Este componente solo
     /// escribe la animación y avisa de su caída: queda fuera de combate, no es derrota.
     ///
-    /// Animator (opcional, solo se escriben los parámetros que el controller tenga): Speed (float), Hit y Die (triggers). Los de cada
-    /// hechizo (Spark, FireballCast, FireballThrow, CurtainCast, CastInterrupted) los dispara el caster. Anclajes para los efectos:
-    /// Anclaje_PuntaBaculo y Anclaje_Cabeza.
+    /// Animator (opcional, solo se escriben los parámetros que el controller tenga; son los de Brasa.controller de la línea C): Speed
+    /// (float, m/s), Hit y Die (triggers). Los de cada hechizo (Spark, Fireball, FireCurtain y CastSpeed) los escribe el caster.
+    /// Un golpe corta el casteo con el trigger Hit. Anclajes de los efectos: BaculoSocket (Cristal y Punta) del modelo.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(Health), typeof(CompanionBrain))]
     public class BrasaCompanion : MonoBehaviour
@@ -53,7 +53,7 @@ namespace TheLastBeat.Companions.Brasa
         private void Update()
         {
             if (!anim.IsValid || !agent.enabled || brain.IsDown) return;
-            anim.SetFloat(SpeedHash, agent.speed > 0f ? agent.velocity.magnitude / agent.speed : 0f, 0.1f, Time.deltaTime);
+            anim.SetFloat(SpeedHash, agent.velocity.magnitude, 0.1f, Time.deltaTime); // m/s, como pide Brasa.controller (camina > 0,1 y corre > 1,8)
         }
 
         private void OnDamaged(Health source, DamageInfo info)

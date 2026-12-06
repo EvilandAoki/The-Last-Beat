@@ -23,8 +23,8 @@ namespace TheLastBeat.Enemies
     ///              pared o con el Muro de roca de Gromm queda aturdido 2 s. Gromm se entera por GrommAI.BroadcastThreat.
     ///
     /// Blanco: el que lo provocó (Gromm) y si no el del soldado (Lira si está cerca, si no el más cercano). Valores en
-    /// docs/DISENO_COMBATE.md. Sonidos: EnemySounds del prefab (Bruto_Aviso, Bruto_Golpe). Animator (opcional): Speed, Attack
-    /// (Mazazo), Charge y Stunned. Efectos de la línea C: SmashImpact, ChargeDust y ChargeCrash.
+    /// docs/DISENO_COMBATE.md. Sonidos: EnemySounds del prefab (Bruto_Aviso, Bruto_Golpe). Animator (opcional, los de Bruto.controller): Speed, Attack
+    /// (Mazazo), Charge con Charging (carrera), Crash (choque) y Stunned (bool, mientras dure el aturdimiento). Efectos de la línea C: SmashImpact, ChargeDust y ChargeCrash.
     /// </summary>
     [RequireComponent(typeof(EnemySoldier), typeof(NavMeshAgent), typeof(Health))]
     public class BruteAttack : MonoBehaviour
@@ -58,6 +58,8 @@ namespace TheLastBeat.Enemies
 
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int ChargeHash = Animator.StringToHash("Charge");
+        private static readonly int ChargingHash = Animator.StringToHash("Charging");
+        private static readonly int CrashHash = Animator.StringToHash("Crash");
         private static readonly int StunnedHash = Animator.StringToHash("Stunned");
 
         private readonly Collider[] hits = new Collider[12];
@@ -102,6 +104,8 @@ namespace TheLastBeat.Enemies
             knockback = GetComponent<KnockbackReceiver>();
             sounds = GetComponent<EnemySounds>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
+            smashVfx = GetComponentInChildren<Feedback.BruteSmashVfx>(true); // antes de que los efectos se suelten a la raíz
+            chargeVfx = GetComponentInChildren<Feedback.BruteChargeVfx>(true);
             heroesMask = GameLayers.HeroesMask;
             obstacleMask = GameLayers.ObstacleMask;
             soldier.SuppressOwnAttacks = true;
@@ -131,6 +135,7 @@ namespace TheLastBeat.Enemies
         {
             if (soldier.IsDead) return;
             bool stunned = soldier.State == EnemySoldier.SoldierState.Stunned;
+            if (stunned != stunPlaying) { stunPlaying = stunned; anim.SetBool(StunnedHash, stunned); } // Stunned es un bool: dura lo que el aturdimiento
             if (IsBusy && stunned) Abort(); // el Temblor de Gromm corta el Mazazo o la carrera
             if (IsBusy || stunned || !AutoAttack || Time.time < nextActionAt) return;
             if (knockback != null && knockback.IsBeingPushed) return;
@@ -182,12 +187,13 @@ namespace TheLastBeat.Enemies
             anim.SetTrigger(AttackHash);
             Play(sounds != null ? sounds.windup : null);
             Vector3 center = transform.position + transform.forward * smashForward;
+            if (smashVfx != null) { smashVfx.Radius = smashRadius; smashVfx.Aim(center); } // el golpe sale con el evento OnHit del clip
             telegraph = Telegraph.Circle(center, smashRadius, smashWindup);
             yield return Wait(smashWindup);
             telegraph = null;
 
             Play(sounds != null ? sounds.swing : null);
-            Vfx.Play(VfxKind.SmashImpact, center);
+            if (smashVfx == null) Vfx.Play(VfxKind.SmashImpact, center);
             int count = Physics.OverlapSphereNonAlloc(center + Vector3.up * 0.5f, smashRadius + 0.5f, hits, heroesMask, QueryTriggerInteraction.Ignore);
             int n = 0;
             for (int i = 0; i < count; i++)
@@ -213,20 +219,26 @@ namespace TheLastBeat.Enemies
             Finish(0f);
         }
 
+        private bool stunPlaying;
+        private Feedback.BruteSmashVfx smashVfx;   // los efectos del modelo de Kevin (opcionales)
+        private Feedback.BruteChargeVfx chargeVfx;
+
         private IEnumerator ChargeRoutine(Health target)
         {
             Vector3 direction = Flat(target.transform.position - transform.position);
             direction = direction.sqrMagnitude > 0.01f ? direction.normalized : transform.forward;
             Face(direction);
+            anim.SetBool(ChargingHash, true);
             anim.SetTrigger(ChargeHash);
             Play(sounds != null ? sounds.windup : null);
+            if (chargeVfx != null) { chargeVfx.Distance = chargeLength; chargeVfx.Aim(transform.position + direction * chargeLength); }
             telegraph = Telegraph.Line(transform.position, direction, chargeLength, chargeWidth, chargeWindup);
             GrommAI.BroadcastThreat(transform.position, target); // Gromm puede ponerle un muro delante
             yield return Wait(chargeWindup);
             telegraph = null;
 
             // La carrera: en línea recta por el NavMesh, arrollando a los héroes una vez cada uno.
-            dust = Vfx.Follow(VfxKind.ChargeDust, transform, Vector3.zero);
+            if (chargeVfx == null) dust = Vfx.Follow(VfxKind.ChargeDust, transform, Vector3.zero);
             float travelled = 0f;
             int n = 0;
             bool crashed = false;
@@ -263,14 +275,17 @@ namespace TheLastBeat.Enemies
             if (crashed && !soldier.IsDead)
             {
                 Play(sounds != null ? sounds.swing : null);
-                Vfx.Play(VfxKind.ChargeCrash, transform.position + direction * bodyRadius + Vector3.up);
-                anim.SetTrigger(StunnedHash);
+                if (chargeVfx != null) chargeVfx.PlayCrash(transform.position + direction * bodyRadius, -direction);
+                else Vfx.Play(VfxKind.ChargeCrash, transform.position + direction * bodyRadius + Vector3.up);
+                anim.SetBool(ChargingHash, false);
+                anim.SetTrigger(CrashHash); // el choque pasa solo a aturdido; Stunned lo escribe Update mientras dure el aturdimiento
                 Finish(0f);
                 soldier.Stun(crashStun);
                 Crashed?.Invoke(this);
                 yield break;
             }
 
+            anim.SetBool(ChargingHash, false);
             yield return Wait(chargeRecover);
             Finish(0.3f);
         }
@@ -329,6 +344,7 @@ namespace TheLastBeat.Enemies
             if (telegraph != null) telegraph.Cancel();
             telegraph = null;
             Vfx.Stop(ref dust);
+            anim.SetBool(ChargingHash, false);
             if (Current != BruteAction.None) nextActionAt = Time.time + 0.6f;
             Current = BruteAction.None;
             IsRecovering = false;

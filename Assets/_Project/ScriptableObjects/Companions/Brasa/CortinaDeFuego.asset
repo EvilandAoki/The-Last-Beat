@@ -24,7 +24,7 @@ MonoBehaviour:
   interrupts: 1
   cancelledByHit: 1
   rootsCaster: 1
-  animTrigger: CurtainCast
+  animTrigger: FireCurtain
   releaseAnimTrigger: 
   length: 8
   width: 1.2
