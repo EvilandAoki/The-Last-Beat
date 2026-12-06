@@ -109,11 +109,17 @@ velocidad por `SpeedMultiplier` y usar `TauntTarget` si no es null. Sin el compo
 
 ### Aviso de ataque (A1)
 
-La línea A (Varkas, Brasa) llama a los avisos con esta forma. Mientras A1 no esté, se usan formas rojas planas internas:
+Componente `Telegraph` (`Scripts/Combat/Telegraph.cs`, tarea #121). Una llamada por forma, con posición, tamaño y duración:
 
 - `Telegraph.Circle(posición, radio, segundos)`, `Line(origen, dirección, largo, ancho, segundos)`,
   `Cone(origen, dirección, radio, ángulo, segundos)` y `Ring(centro, radioFinal, segundos)`.
+- Devuelven un `TelegraphShape` que se apaga solo al llenarse; `Cancel()` lo apaga antes (si aturden al atacante).
+  `Progress` (0 a 1) y `Remaining` dicen cuánto falta.
+- Tres capas: área en rojo oscuro, relleno que crece hasta el borde y destella los últimos 0,12 s, y un borde de 12 cm que
+  marca el límite exacto desde el primer instante. Se apoya en el suelo que haya debajo (capa `Ground`).
+- Salen de un pool y no reservan memoria en combate. `Telegraph.Prewarm(n)` los crea de antemano; `CancelAll()` los apaga todos.
 - Quien dibuja el aviso es la línea B; el tiempo de aviso y el daño los pone quien programa el ataque.
+- Fotos de prueba sobre el empedrado, la tierra y el pasto del nivel: *The Last Beat > Avisos de ataque > 2. Fotos en Nivel1_v2*.
 
 ### Caída de héroes y compañeros
 
@@ -149,6 +155,12 @@ Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las 
   - Gromm provisional (`TankPlaceholder`): `Speed` (float), `Kneel` (bool), `Hit` y `Die` (triggers).
   - Aldeano (`VillagerPlaceholder`): `Speed` (float), `Cower` y `Push` (bool) y `Celebrate` (trigger).
 - Con modelo animado, el aldeano y Gromm ya no se achatan para agacharse: lo hace su clip.
+
+### Avisos de ataque en el suelo (#116)
+Los avisos usan cuatro materiales de `Resources/Avisos`: `Aviso_Area`, `Aviso_Relleno`, `Aviso_Borde` y `Aviso_Destello` (el relleno en
+los últimos 0,12 s). Se pueden editar o cambiar por otros **con el mismo nombre** (textura, brillo, otro shader) sin tocar código. Las
+formas son mallas planas hacia arriba: círculo y media luna de radio 1, línea de 1 × 1 hacia +Z y anillo de radio 1. Ojo: con el
+pueblo apagado el posprocesado le quita color a todo; prueba el material con las fotos del menú *Avisos de ataque*.
 
 ### Casas y props (K5)
 - Para que *Kit > 2* y *Kit > 3* no pisen una pieza que mejoraste, añade el componente **`KitProtegido`** a la raíz de su
@@ -290,8 +302,8 @@ Un **aturdimiento** (el Temblor de Gromm) cancela el ataque en curso y apaga su 
 (el ícono de la canción en #64). `Varkas.AutoAttack = false` lo deja sin elegir ataques (cinemáticas); `DebugForceAttack(ataque, blanco)` lanza uno ya.
 
 ### Avisos en el suelo (A1)
-Mientras la línea B no entregue el componente de A1 (#121), Varkas usa `PlaceholderTelegraph` (`Enemies/Varkas/`): círculo, línea, media luna y anillo que crece,
-rojos y planos, con la misma forma que se acordó en la sección 7 (`Circle`, `Line`, `Cone`, `Ring`). Al llegar A1, se cambia ese único archivo por el suyo.
+Varkas usa el componente de A1 (`Telegraph`, tarea #121, sección 7): media luna en el Barrido, línea en la Lanzada, anillo que crece en la Orden de silencio y
+círculo en el Salto. Reemplazó a `PlaceholderTelegraph`, que dibujaba el círculo y la media luna de espaldas a la cámara cenital (no se veían).
 
 ### Sonidos y arte (líneas B y C)
 Usa los `EnemySounds` del prefab: `windup` (Teniente_Aviso) al empezar cada ataque, `swing` (Teniente_Golpe) al soltarlo y `spawn` (Teniente_Grito) en la Orden de silencio y
@@ -351,3 +363,40 @@ Están integrados en `Nivel1_v2.unity` con los modelos provisionales:
 
 **Comprobado:** *Nivel v2 > 3. Validar nivel* da todo ✅ y `Nivel1V2Builder.RunLevelProbe` (con pantalla) juega el nivel de punta a punta (rescate con Gromm, Varkas con las dos fases y el final) hasta la victoria, con 0 errores en la consola.
 
+## 16. Demonio arquero (tarea #55, línea B)
+
+`Prefabs/Enemies/Arquero.prefab` es una variante del soldado (más bajo, verde oliva y con un arco provisional) con el componente
+`ArcherAttack`. Como Varkas, el soldado le da el movimiento, la muerte, el pool y los estados (`SuppressOwnAttacks`), y se planta a
+distancia de tiro (`attackRange` 10 m). Menú *The Last Beat > Enemigos > Crear o actualizar el arquero*.
+
+| Acción | Qué hace |
+|---|---|
+| **Flecha apuntada** | Línea de aviso de 0,8 s hasta la primera pared; dispara en esa dirección: 12 de daño, 14 m. Se clava en paredes y en el Muro de roca |
+| **Lluvia de flechas** | Círculo de 2,5 m bajo su blanco; a los 1,2 s caen las flechas: 14 de daño a quien siga dentro. Recarga 9 s |
+| **Huida** | Si un héroe se acerca a 4 m, se aleja 1,2 s por el NavMesh (abriéndose a los lados si choca); después puede disparar |
+
+- Blanco: el que lo provocó (`StatusEffects.TauntTarget`), si no Lira, si no Brasa (o la compañera a distancia más cercana), y siempre con
+  línea de tiro limpia. Al apuntar avisa a Gromm con `GrommAI.BroadcastThreat`, que puede levantar el muro antes del disparo.
+- Un aturdimiento (o un golpe pesado) cancela el disparo y su aviso. `AutoAttack = false` lo deja quieto; `DebugForce(acción, blanco)` lanza una.
+- Flechas: `EnemyArrow`, con pool. Sonidos: `windup` = `Flecha_Aviso`, `swing` = `Flecha_Disparo` (EnemySounds) e `impact` = `Flecha_Impacto`.
+- Línea C: Animator `Speed`, `Aim`, `Attack`, `Rain`, `Retreat`; efectos `ArrowTrail`, `ArrowImpact` y `ArrowRain`; anclaje `Anclaje_Arco`.
+  El modelo definitivo (#47) se cambia en el hijo del modelo de la variante.
+- Prueba automática: `-executeMethod TheLastBeat.DebugTools.ArcherProbe.Run` (sin `-quit`) sobre `Test_Fase2`; resultado en `Logs/arquero_probe.txt`.
+
+## 17. Demonio bruto (tarea #56, línea B)
+
+`Prefabs/Enemies/Bruto.prefab` (la variante grande del soldado que ya usa la arena del patio) lleva el componente `BruteAttack` y una maza
+provisional en la mano derecha. Como el arquero, el soldado le da movimiento, muerte, pool y estados (`SuppressOwnAttacks`). No se tambalea
+con los golpes pesados (`heavyHitStun` 0): solo el aturdimiento le corta un ataque. Menú *The Last Beat > Enemigos > Actualizar el bruto*.
+
+| Ataque | Qué hace |
+|---|---|
+| **Mazazo** | Círculo de 2,2 m delante de él, 1,2 s de aviso; 25 de daño, empuja y corta la canción de Lira y el casteo de Brasa (golpe que interrumpe). Después queda 1,2 s recuperándose (`IsRecovering`) |
+| **Arremetida** | Línea de 10 × 1,6 m con 1 s de aviso; corre en línea recta y arrolla (20 de daño, aparta a un lado). Si choca con una pared o con el Muro de roca queda aturdido 2 s (`Crashed`) |
+
+- Blanco: el que lo provocó (`TauntTarget`) y si no el que persigue el soldado. La Arremetida avisa a Gromm con `GrommAI.BroadcastThreat`.
+- `AutoAttack = false` lo deja quieto; `DebugForce(ataque, blanco)` lanza uno. Eventos `ActionStarted`, `ActionLanded` y `Crashed`.
+- Sonidos: `windup` = `Bruto_Aviso` y `swing` = `Bruto_Golpe` (también en el choque). Línea C: Animator `Speed`, `Attack` (Mazazo), `Charge`
+  y `Stunned`; efectos `SmashImpact`, `ChargeDust` y `ChargeCrash`; anclaje `Anclaje_Maza`.
+- Prueba automática: `-executeMethod TheLastBeat.DebugTools.BruteProbe.Run` (sin `-quit`) sobre `Test_Fase2`; resultado en `Logs/bruto_probe.txt`.
+  Fotos del soldado, el arquero y el bruto en el mercado: *The Last Beat > Enemigos > Fotos de soldado, arquero y bruto*.

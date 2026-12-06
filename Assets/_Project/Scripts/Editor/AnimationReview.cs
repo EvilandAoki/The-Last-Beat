@@ -33,7 +33,7 @@ namespace TheLastBeat.EditorTools
 
         private static readonly string[] KnightStates = { "Idle", "Run", "Light1", "Light2", "Heavy1", "Heavy2", "Spin", "Charge", "Hit", "Die" };
         private static readonly string[] KnightAttackStates = { "Light1", "Light2", "Heavy1", "Heavy2" };
-        private static readonly string[] BardParameters = { "Speed", "Singing", "Hit", "Die", "Attack", "Note", "BassDrop", "DanceFloor" };
+        private static readonly string[] BardParameters = { "Speed", "Singing", "Hit", "Die", "Note", "BassDrop", "DanceFloor" }; // `Attack` salió de la lista: ningún código lo usa (la Nota es el ataque)
         private static readonly string[] BardLayers = { "Tocar", "Ataque", "Habilidades" };
 
         // Cuántos fotogramas tenían los clips de la bardo cuando se fijaron los instantes de BardActionMoments.
@@ -92,13 +92,51 @@ namespace TheLastBeat.EditorTools
             return r;
         }
 
+        /// <summary>El controller que de verdad usa el prefab (el del Animator de su modelo), o null si no tiene Animator.</summary>
+        private static AnimatorController ControllerOf(string prefabPath)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null) return null;
+            Animator animator = prefab.GetComponentInChildren<Animator>(true);
+            if (animator == null) return null;
+            RuntimeAnimatorController runtime = animator.runtimeAnimatorController;
+            if (runtime is AnimatorOverrideController overrideController) runtime = overrideController.runtimeAnimatorController;
+            return runtime as AnimatorController;
+        }
+
+        /// <summary>
+        /// La explosión del Giro (GiroConExplosion.explosionState) pide el estado SpinFinish, que la línea C dejó solo en Caballero.controller; el controller que usa
+        /// el juego es Hero.controller. Copia ese estado (con su clip) a Hero.controller si falta. Menú: The Last Beat > Fase 2 > 11. Integrar SpinFinish en el Hero.controller.
+        /// </summary>
+        [MenuItem("The Last Beat/Fase 2/11. Integrar SpinFinish en el Hero.controller")]
+        public static void FixKnightSpinFinish()
+        {
+            var hero = AssetDatabase.LoadAssetAtPath<AnimatorController>(HeroController);
+            var model = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Art/Models/Caballero/Caballero.controller");
+            if (hero == null || model == null) { Debug.LogError($"[{Tag}] Faltan Hero.controller o Caballero.controller."); return; }
+            if (StatesByName(hero).ContainsKey("SpinFinish")) { Debug.Log($"[{Tag}] Hero.controller ya tiene SpinFinish."); return; }
+            if (!StatesByName(model).TryGetValue("SpinFinish", out AnimatorState source) || source.motion == null)
+            {
+                Debug.LogError($"[{Tag}] Caballero.controller no tiene un estado SpinFinish con clip.");
+                return;
+            }
+
+            AnimatorState created = hero.layers[0].stateMachine.AddState("SpinFinish");
+            created.motion = source.motion;
+            created.speed = source.speed;
+            created.writeDefaultValues = source.writeDefaultValues;
+            EditorUtility.SetDirty(hero);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] Hero.controller: añadido el estado SpinFinish con el clip «{source.motion.name}».");
+        }
+
         // ---------------------------------------------------------------- K1 · el caballero
 
         private static void ReviewKnight(Report r)
         {
-            r.Section("K1 · Caballero (Hero.controller)");
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HeroController);
-            if (controller == null) { r.Bad($"No existe {HeroController}."); return; }
+            AnimatorController controller = ControllerOf(KnightPrefab) ?? AssetDatabase.LoadAssetAtPath<AnimatorController>(HeroController);
+            r.Section($"K1 · Caballero ({(controller != null ? controller.name : "sin controller")}.controller)");
+            if (controller == null) { r.Bad($"El prefab del caballero no tiene Animator con controller ni existe {HeroController}."); return; }
 
             RequireParameters(r, controller, new[] { ("Speed", AnimatorControllerParameterType.Float), ("MoveX", AnimatorControllerParameterType.Float), ("MoveZ", AnimatorControllerParameterType.Float) });
             var states = StatesByName(controller);
@@ -153,9 +191,9 @@ namespace TheLastBeat.EditorTools
 
         private static void ReviewBard(Report r)
         {
-            r.Section("K2 · Bardo (Bard.controller)");
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(BardController);
-            if (controller == null) { r.Bad($"No existe {BardController}."); return; }
+            AnimatorController controller = ControllerOf(BardPrefab) ?? AssetDatabase.LoadAssetAtPath<AnimatorController>(BardController);
+            r.Section($"K2 · Bardo ({(controller != null ? controller.name : "sin controller")}.controller)");
+            if (controller == null) { r.Bad($"El prefab de la bardo no tiene Animator con controller ni existe {BardController}."); return; }
 
             var wanted = new List<(string, AnimatorControllerParameterType)>();
             foreach (string p in BardParameters)
@@ -186,9 +224,9 @@ namespace TheLastBeat.EditorTools
 
         private static void ReviewSoldier(Report r)
         {
-            r.Section("K3 · Soldado (Soldado.controller)");
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(SoldierController);
-            if (controller == null) { r.Bad($"No existe {SoldierController}."); return; }
+            AnimatorController controller = ControllerOf(SoldierPrefab) ?? AssetDatabase.LoadAssetAtPath<AnimatorController>(SoldierController);
+            r.Section($"K3 · Soldado ({(controller != null ? controller.name : "sin controller")}.controller)");
+            if (controller == null) { r.Bad($"El prefab del soldado no tiene Animator con controller ni existe {SoldierController}."); return; }
 
             RequireParameters(r, controller, new[] { ("Speed", AnimatorControllerParameterType.Float), ("Attack", AnimatorControllerParameterType.Trigger),
                 ("Hit", AnimatorControllerParameterType.Trigger), ("Die", AnimatorControllerParameterType.Trigger) });
@@ -247,17 +285,35 @@ namespace TheLastBeat.EditorTools
                 ReviewPrefab(r, path, name, HeroTriangleBudget, 0f, 0f, null);
             }
 
-            // Los prefabs de modelo de la línea C (#45, #47): Prefabs/Modelos.
-            foreach (var (file, parameters) in new[] { ("Gromm", new[] { "Speed:f", "Kneel:b", "Hit:t", "Die:t" }), ("Aldeano", new[] { "Speed:f", "Cower:b", "Push:b", "Celebrate:t" }) })
+            // Los prefabs de modelo de la línea C (#43 a #47): Prefabs/Modelos, con los parámetros de docs/ARTE_Y_AUDIO.md (sección 6).
+            var models = new[]
+            {
+                ("Caballero", new[] { "Speed:f" }, new[] { "Anclaje_Cabeza" }),
+                ("Bardo", new[] { "Speed:f", "Hit:t", "Die:t" }, new[] { "Anclaje_Cabeza" }),
+                ("Soldado", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t" }, new[] { "Anclaje_Cabeza" }),
+                ("Brasa", new[] { "Speed:f", "Hit:t", "Die:t", "Spark:t", "FireballCast:t", "FireballThrow:t", "CurtainCast:t", "CastInterrupted:t" },
+                    new[] { "Anclaje_PuntaBaculo", "Anclaje_Cabeza" }),
+                ("Gromm", new[] { "Speed:f", "Hit:t", "Die:t", "Beat:t", "Quake:t", "Wall:t", "Kneel:b" },
+                    new[] { "Anclaje_PunoIzq", "Anclaje_PunoDer", "Anclaje_Cabeza" }),
+                ("Arquero", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t", "Aim:t", "Rain:t", "Retreat:t" }, new[] { "Anclaje_Arco", "Anclaje_Cabeza" }),
+                ("Bruto", new[] { "Speed:f", "Attack:t", "Hit:t", "Die:t", "Charge:t", "Stunned:t" }, new[] { "Anclaje_Maza", "Anclaje_Cabeza" }),
+                ("Varkas", new[] { "Speed:f", "Hit:t", "Die:t", "Sweep:t", "Lance:t", "Silence:t", "Leap:t", "PhaseChange:t" }, new[] { "Anclaje_Alabarda", "Anclaje_Cabeza" }),
+                ("Aldeano", new[] { "Speed:f", "Cower:b", "Push:b", "Celebrate:t" }, new[] { "Anclaje_Cabeza" }),
+            };
+            foreach (var (file, parameters, anchors) in models)
             {
                 string path = $"{ModelsFolder}/{file}.prefab";
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab == null) { r.Later($"{file}: todavía no hay {path} (lo usa el constructor del nivel en lugar de la cápsula)"); continue; }
-                Animator animator = prefab.GetComponentInChildren<Animator>(true);
-                if (animator == null || animator.runtimeAnimatorController == null) r.Bad($"{file}: el prefab de modelo no tiene Animator con controller.");
-                else CheckAnimatorParameters(r, file, animator.runtimeAnimatorController as AnimatorController, parameters);
-                r.Check(FindDeep(prefab.transform, "Anclaje_Cabeza") != null, $"{file}: tiene Anclaje_Cabeza", $"{file}: falta Anclaje_Cabeza (ahí van los iconos de estado)");
-                r.Check(prefab.GetComponentsInChildren<Collider>(true).Length == 0, $"{file}: sin colliders", $"{file}: lleva colliders; el collider es del padre (el constructor los quita)");
+                if (prefab == null) { r.Later($"Modelo {file}: todavía no hay {path}"); continue; }
+                AnimatorController controller = ControllerOf(path);
+                if (controller == null) r.Bad($"Modelo {file}: el prefab no tiene Animator con controller.");
+                else CheckAnimatorParameters(r, $"Modelo {file} ({controller.name}.controller)", controller, parameters);
+                string missingAnchors = string.Join(", ", anchors.Where(x => FindDeep(prefab.transform, x) == null));
+                r.Check(missingAnchors.Length == 0, $"Modelo {file}: tiene los anclajes {string.Join(", ", anchors)}", $"Modelo {file}: faltan los anclajes {missingAnchors} (hijos vacíos del modelo, para los efectos)");
+                r.Check(prefab.GetComponentsInChildren<Collider>(true).Length == 0, $"Modelo {file}: sin colliders", $"Modelo {file}: lleva colliders; el collider es del padre del prefab de juego");
+                long tris = Triangles(prefab);
+                long budget = file == "Soldado" || file == "Arquero" || file == "Bruto" || file == "Aldeano" ? 8000 : 20000;
+                r.Check(tris <= budget, $"Modelo {file}: {tris} triángulos (presupuesto {budget})", $"Modelo {file}: {tris} triángulos, pasa del presupuesto de {budget}");
             }
 
             foreach (string enemy in new[] { "Bruto", "Teniente" })
