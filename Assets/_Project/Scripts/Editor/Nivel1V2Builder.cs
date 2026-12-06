@@ -115,7 +115,7 @@ namespace TheLastBeat.EditorTools
             ("M", -19f, -39f, 0f), ("P", -19f, -26f, 0f),            // alrededor del mercado
             ("L", 19f, -38f, -90f), ("P", 19f, -25f, 180f),
             ("D", -8f, -17.5f, 0f), ("D", 8f, -18f, 180f),           // barrio en ruinas (zona C)
-            ("D", 8f, -9.8f, 180f), ("L", -17f, 2f, 90f),
+            ("D", 8.01f, -9.8f, 180f), ("L", -17f, 2f, 90f),         // 1 cm al este: su alero se cruza con el de la casa de abajo y los cantos coincidían (parpadeo)
             ("DP", 17f, -2f, 180f), ("P", 17f, 13f, 180f),           // patio del pozo
             ("M", -21f, 34f, 0f), ("L", -23f, 54f, 90f),             // plaza
             ("M", 21f, 34f, 180f), ("L", 23f, 54f, -90f),
@@ -243,6 +243,7 @@ namespace TheLastBeat.EditorTools
             BuildFloors(gen);
             BuildRiver(gen);
             BuildWalls(gen);
+            BuildLimits(gen);   // muros invisibles en los bordes del camino de entrada (Nivel1V2Limites.cs)
             BuildHouses(gen);
             BuildProps(gen);
             BuildAmbiente(gen);

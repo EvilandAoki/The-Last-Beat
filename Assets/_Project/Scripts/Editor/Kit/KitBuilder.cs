@@ -791,7 +791,9 @@ namespace TheLastBeat.EditorTools.Kit
             {
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(module, visual);
                 float off = -length / 2f + step * (k + 0.5f);
-                inst.transform.localPosition = alongZ ? new Vector3(0f, 0f, off) : new Vector3(off, 0f, 0f);
+                // Las laterales (a lo largo de z) van unos milímetros más altas: en las esquinas se cruzan con las del norte y
+                // el sur y, con las tapas a la misma altura, la esquina parpadeaba.
+                inst.transform.localPosition = alongZ ? new Vector3(0f, Nivel1V2Builder.SideWallLift, off) : new Vector3(off, 0f, 0f);
                 inst.transform.localRotation = alongZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
                 inst.transform.localScale = new Vector3(step / 3f, 1f, 1f);
             }

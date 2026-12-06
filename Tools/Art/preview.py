@@ -55,15 +55,17 @@ for i, fp in enumerate(files):
 sheet.convert("RGB").save(DOCS_ART / "iconos_preview.jpg", quality=92)
 
 # 3) Texturas en mosaico 2x2 (demuestra que no tienen costuras)
-names = ["pasto", "tierra_camino", "plaza_empedrado", "madera_tablones", "muro_piedra", "techo_tejas"]
+names = ["pasto", "tierra_camino", "plaza_empedrado", "madera_tablones", "muro_piedra", "techo_tejas",
+         "yeso_pared", "agua_rio", "madera_vetas"]
 cell = 300
-sheet = Image.new("RGB", (3*cell + 40, 2*(cell + 30) + 20), (58, 40, 24))
+sheet = Image.new("RGB", (3*cell + 40, 3*(cell + 30) + 20), (58, 40, 24))
 d = ImageDraw.Draw(sheet)
 for i, n in enumerate(names):
-    im = Image.open(ENV_TEX / f"{n}.png"); t = Image.new("RGB", (1024, 1024))
-    for a in (0, 512):
-        for b in (0, 512): t.paste(im, (a, b))
+    im = Image.open(ENV_TEX / f"{n}.png").convert("RGB"); s = im.width
+    t = Image.new("RGB", (2 * s, 2 * s))
+    for a in (0, s):
+        for b in (0, s): t.paste(im, (a, b))
     x = 10 + (i % 3) * (cell + 10); y = 10 + (i // 3) * (cell + 30)
-    sheet.paste(t.resize((cell, cell)), (x, y)); d.text((x, y + cell + 6), f"{n}.png  (mosaico 2x2)", fill=(240, 225, 200))
+    sheet.paste(t.resize((cell, cell), Image.LANCZOS), (x, y)); d.text((x, y + cell + 6), f"{n}.png  (mosaico 2x2)", fill=(240, 225, 200))
 sheet.save(DOCS_ART / "texturas_preview.jpg", quality=92)
 print("previews ->", DOCS_ART)

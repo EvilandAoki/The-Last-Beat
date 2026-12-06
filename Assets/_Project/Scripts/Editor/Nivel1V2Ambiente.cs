@@ -19,6 +19,7 @@ namespace TheLastBeat.EditorTools
     {
         private const string AmbienteName = "Ambiente";
         private const int Seed = 20261128;
+        private const float EntornoFar = 1200f;   // hasta dónde llega el suelo de adorno (también lo usa Nivel1V2Mapa para las UV del pasto)
 
         [MenuItem("The Last Beat/Nivel v2/Ambiente: luz, cielo y detalles")]
         public static void ApplyAmbiente()
@@ -121,6 +122,7 @@ namespace TheLastBeat.EditorTools
             BuildPennants(g);
             FixCaminoJoints();
             ApplyDynamicDetails();
+            BuildMapFixes(gen);   // camino continuo, bordes de pasto y retoques contra el parpadeo (Nivel1V2Mapa.cs)
         }
 
         // ---------------------------------------------------------------- Luz
@@ -181,7 +183,7 @@ namespace TheLastBeat.EditorTools
         {
             Transform env = Group(g, "Entorno");
             Material pasto = Mat("Mat_Pasto");
-            float far = 1200f; // el suelo llega más lejos que la cámara: no se ve la franja del cielo bajo el horizonte
+            float far = EntornoFar; // el suelo llega más lejos que la cámara: no se ve la franja del cielo bajo el horizonte
 
             // Suelo en cuatro piezas alrededor del terreno (el río deja un hueco entre las dos mitades del pasto).
             var strips = new (string name, float x0, float x1, float z0, float z1)[]

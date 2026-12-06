@@ -96,7 +96,8 @@ mismas escenas sin el marco, por si prefieres que el borde de estado del HUD (ve
 
 ### Nivel 1 (`Assets/_Project/Art/Environment/Pueblo/Textures`)
 
-Son seis texturas de 512 × 512 que se repiten sin costuras. Cinco traen normal map (el pasto no lo necesita).
+Son nueve texturas de 1024 × 1024 que se repiten sin costuras, con filtro trilineal y anisotropía 8. Todas traen
+normal map menos el pasto (los suelos del nivel son cajas sin tangentes: el relieve va pintado) y la veta de madera.
 
 | Textura | Una repetición cubre | Va en |
 |---|---|---|
@@ -106,10 +107,31 @@ Son seis texturas de 512 × 512 que se repiten sin costuras. Cinco traen normal 
 | `muro_piedra` | 2 m | `Muro_*` |
 | `techo_tejas` | 2.5 m | `Casa_*` (vistas desde la cámara cenital) |
 | `madera_tablones` | 3 m | `Tarima` y `Escombro_*` |
+| `yeso_pared` | 3 m | Paredes de las casas del Nivel 1 v2 |
+| `agua_rio` | 3 m | Río y fuente del Nivel 1 v2 |
+| `madera_vetas` | 2 m | Vigas, marcos y puertas del kit (`Mat_Kit_Viga`, `Mat_Kit_Marco`, `Mat_Kit_Puerta`): casi blanca, el color lo pone el material |
 
 ![Texturas en mosaico 2x2](arte/texturas_preview.jpg)
 
 Si alguna se ve muy grande o muy pequeña, cambia el **Tiling** del material: los UV de ProBuilder usan 1 unidad = 1 m.
+
+### Camino, bordes de pasto y parpadeos (Nivel 1 v2)
+
+*The Last Beat > Nivel v2 > Arreglos del mapa: parpadeos, camino y bordes (sin regenerar)* aplica a la escena lo que
+no cabe en una textura (código en `Assets/_Project/Scripts/Editor/Nivel1V2Mapa.cs`). Es repetible y no toca colliders
+ni el NavMesh:
+
+- **Camino de entrada continuo** (`Ambiente/Camino_y_Bordes/Camino_Cinta`): una sola cinta con las curvas redondeadas,
+  en vez de tramos rectos montados uno sobre otro (parpadeaban). Los tramos viejos se quedan sin renderer, solo como
+  suelo de gameplay.
+- **Bordes de pasto** (`Bordes_Pasto`): una franja irregular de pasto, 6 mm sobre la orilla de caminos, calles y
+  plazas, para que no terminen en una línea recta. Usa `Mat_Pasto` con las mismas UV del terreno.
+- **Sin parpadeos**: los postes de los puestos van 12 mm dentro del mostrador, las murallas laterales 4 mm más altas
+  y una casa en ruinas 1 cm corrida (eran caras de dos piezas en el mismo plano).
+- **Antialiasing SMAA** en la cámara de la escena y **veta de madera** en vigas, marcos y puertas del kit.
+
+Las dos mallas se guardan en `Assets/_Project/Art/Environment/Pueblo/Meshes/Mapa`. *Nivel v2 > 1. Construir escena* y
+*Ambiente: luz, cielo y detalles* también lo aplican, y *3. Validar nivel* comprueba que esté.
 
 ### Mapa del nivel
 
