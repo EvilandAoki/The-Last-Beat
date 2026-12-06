@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TheLastBeat.Audio;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Player;
@@ -311,11 +312,40 @@ namespace TheLastBeat.Level
             if (companion != null && puntoTanqueFinal != null && !companion.HasArrived) companion.Warp(puntoTanqueFinal.position);
             if (puntoBardo != null && bard != null) bard.transform.rotation = Quaternion.LookRotation(Vector3.back);
 
+            // Los aldeanos celebran sobre un tiempo de la canción: así las palmas de unos y otros caen a la vez. Los que aún
+            // caminan empiezan al detenerse (el trigger Celebrate espera a que su velocidad baje).
+            yield return NextBeat(1f);
+            foreach (VillagerPlaceholder villager in aldeanos)
+                if (villager != null) villager.Celebrate();
+
             yield return new WaitForSeconds(2f);
             if (HayDialogo("cierre")) yield return Dialogo("cierre", false); // el final ya apagó el control
             else Say(debtText);
             yield return new WaitForSeconds(finaleHold);
             if (flow != null) flow.Win();
+        }
+
+        /// <summary>Espera al siguiente tiempo de MusicLayerController (o, sin música, hasta timeout segundos).</summary>
+        private IEnumerator NextBeat(float timeout)
+        {
+            MusicLayerController music = FindFirstObjectByType<MusicLayerController>();
+            if (music == null || !music.IsPlaying)
+            {
+                yield return new WaitForSeconds(timeout);
+                yield break;
+            }
+
+            bool arrived = false;
+            void OnBeat(int _) => arrived = true;
+            music.Beat += OnBeat;
+            float waited = 0f;
+            while (!arrived && waited < timeout)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+
+            music.Beat -= OnBeat;
         }
 
         private bool BardArrived(NavMeshAgent agent)

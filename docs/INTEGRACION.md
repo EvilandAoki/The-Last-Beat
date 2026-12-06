@@ -155,6 +155,10 @@ Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las 
   - Gromm provisional (`TankPlaceholder`): `Speed` (float), `Kneel` (bool), `Hit` y `Die` (triggers).
   - Aldeano (`VillagerPlaceholder`): `Speed` (float), `Cower` y `Push` (bool) y `Celebrate` (trigger).
 - Con modelo animado, el aldeano y Gromm ya no se achatan para agacharse: lo hace su clip.
+- **Aldeanas en `Nivel1_v2` (#45):** *The Last Beat > Nivel v2 > Integrar aldeanas (sin regenerar)* cambia la cápsula de los 8 aldeanos por
+  `Aldeano.prefab` (repetible, no toca la escena más allá del hijo `Modelo`). El color y la celebración de cada una salen de su puesto entre
+  hermanos (`Aldeano_1`...`Aldeano_8`), así que no hay que reordenarlos. En el final, `Nivel1Director` dispara `Celebrate` en todas sobre el
+  siguiente tiempo de la música. `SetPushing` (parámetro `Push`) sigue sin quien lo llame: el desvío del granero no está hecho.
 
 ### Avisos de ataque en el suelo (#116)
 Los avisos usan cuatro materiales de `Resources/Avisos`: `Aviso_Area`, `Aviso_Relleno`, `Aviso_Borde` y `Aviso_Destello` (el relleno en
@@ -422,7 +426,7 @@ animación. Cuando el efecto de Kevin existe, el provisional correspondiente dej
 | Varkas | `VarkasSweepVfx`, `VarkasLungeVfx`, `VarkasLeapVfx` (aviso apagado: lo dibuja A1) y los que salen solos (silencio, cambio de fase, estela) | — |
 | Arquero | **sin conectar**: conserva la flecha, el aviso y la lluvia de Alejandro; los efectos `ArcherAimedShotVfx` y `ArcherArrowRainVfx` quedan quietos (`playWithAnimation` apagado) | — |
 
-Pendiente de la línea C: el modelo del aldeano y el evento `OnHit` en el tajo del soldado.
+Pendiente de la línea C: el evento `OnHit` en el tajo del soldado.
 
 ## 19. Ajustes tras probar el nivel (pista curativa, íconos, alcance de los aliados)
 
