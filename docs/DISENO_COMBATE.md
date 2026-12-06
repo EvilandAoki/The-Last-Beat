@@ -28,8 +28,8 @@ Cada héroe tiene ataque básico y 2 habilidades en este nivel (la tercera, la d
 | Soldado, 60 de vida | Golpe de cimitarra | Ya está en `main` (aviso de 0,6 s) | Esquivar el disco rojo |
 | Arquero, 40 de vida | Flecha apuntada | Apunta 0,8 s con una línea, 12 de daño, alcance 14 m; huye si un héroe se acerca a 4 m | Salir de la línea o taparla con el muro de Gromm; perseguirlo |
 | | Lluvia de flechas | Círculo de 2,5 m bajo su blanco, cae a los 1,2 s, 14 de daño, recarga 9 s | Salir del círculo |
-| Bruto, 180 de vida | Mazazo | Aviso de 1,2 s, 25 de daño, empuja y corta canción y hechizos; 1,2 s de recuperación | Alejarse; pegarle en la recuperación |
-| | Arremetida | Línea de aviso de 1 s, corre 10 m; si choca con un muro queda aturdido 2 s | Apartarse de la línea o ponerle un muro |
+| Bruto, 180 de vida | Mazazo | Círculo de 2,2 m, aviso de 1,2 s, 25 de daño, empuja y corta canción y hechizos; 1,2 s de recuperación; no se tambalea con golpes pesados | Alejarse; pegarle en la recuperación |
+| | Arremetida | Línea de aviso de 1 s, corre 10 m, 20 de daño; si choca con un muro queda aturdido 2 s; recarga 8 s | Apartarse de la línea o ponerle un muro |
 | Varkas, fase 1 | Barrido | Media luna de 4,5 m, 20 de daño, aviso de 0,9 s | Salir del arco o rodearlo |
 | | Lanzada | Línea de 9 m hacia Lira, 25 de daño, aviso de 1 s; queda clavado 1,5 s | Apartar a Lira; pegarle mientras está clavado |
 | Varkas, fase 2 (a media vida) | Orden de silencio | Anillo que crece hasta 9 m en 1,5 s; corta canción y hechizos y Lira no canta durante 6 s (un corte normal son 4 s) | Muro de roca entre él y ellos, o salir del anillo |
