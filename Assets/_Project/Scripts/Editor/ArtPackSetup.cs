@@ -62,7 +62,9 @@ namespace TheLastBeat.EditorTools
     ///  2. Crea los materiales URP Lit del pueblo con su tiling en metros (UVs de ProBuilder: 1 unidad = 1 m).
     ///  3. Viste el blockout de Pueblo: materiales en suelos, muros, casas, tarima y escombros, y dos quads encima del
     ///     suelo para la calle de tierra y la plaza empedrada (sin collider, 1 y 2 cm sobre el suelo).
-    ///  4. Asigna fondo, logo, botones y fuentes al MainMenuUI de MainMenu.
+    ///  4. Asigna fondo, logo, botones y fuentes al MainMenuUI de MainMenu. Si están el logo ornamentado, el marco de
+    ///     los botones y sus adornos (logo_menu, marco_boton, brillo_boton, estrella_menu, linea_pie y la fuente
+    ///     Gupter), también los asigna y el menú pasa al estilo ornamentado.
     /// Todo es repetible y se puede deshacer con Ctrl+Z (o con git).
     /// </summary>
     public static class ArtPackSetup
@@ -243,7 +245,10 @@ namespace TheLastBeat.EditorTools
             var so = new SerializedObject(menu);
             int ok = 0;
             ok += SetRef(so, "background", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/fondo_menu.png"));
-            ok += SetRef(so, "logo", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/logo_titulo.png"));
+            // El logo ornamentado, si está; si no, el del pack.
+            Sprite logo = AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/logo_menu.png");
+            if (logo == null) logo = AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/logo_titulo.png");
+            ok += SetRef(so, "logo", logo);
             ok += SetRef(so, "buttonSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/boton_normal.png"));
             ok += SetRef(so, "buttonHoverSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/boton_hover.png"));
             ok += SetRef(so, "titleFont", AssetDatabase.LoadAssetAtPath<Font>($"{FontsPath}/Anton-Regular.ttf"));
@@ -252,11 +257,20 @@ namespace TheLastBeat.EditorTools
             SerializedProperty left = so.FindProperty("logoOnLeft");
             if (left != null) left.boolValue = true;
             else Debug.LogWarning($"[{Tag}] MainMenuUI no tiene 'logoOnLeft'. Usa el MainMenuUI.cs del pack de arte v2.");
+
+            // Estilo ornamentado: marco de los botones, resplandor, estrella, línea del pie y fuente con serifa. Lo que
+            // falte se deja vacío; sin el marco, el menú vuelve solo al estilo del pack.
+            int ornate = 0;
+            ornate += SetOptional(so, "buttonFrame", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/marco_boton.png"));
+            ornate += SetOptional(so, "buttonGlow", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/brillo_boton.png"));
+            ornate += SetOptional(so, "separator", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/estrella_menu.png"));
+            ornate += SetOptional(so, "footerLine", AssetDatabase.LoadAssetAtPath<Sprite>($"{MenuArtPath}/linea_pie.png"));
+            ornate += SetOptional(so, "ornateFont", AssetDatabase.LoadAssetAtPath<Font>($"{FontsPath}/Gupter-Bold.ttf"));
             so.ApplyModifiedProperties();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[{Tag}] Menú principal: {ok} de 6 campos de arte asignados.");
+            Debug.Log($"[{Tag}] Menú principal: {ok} de 6 campos de arte asignados y {ornate} de 5 del estilo ornamentado.");
         }
 
         [MenuItem("The Last Beat/Arte/5. Crear tema de UI")]
@@ -367,6 +381,15 @@ namespace TheLastBeat.EditorTools
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = true;
+        }
+
+        /// <summary>Asigna un campo opcional: si el asset no existe lo deja vacío, sin avisar. Devuelve 1 si quedó asignado.</summary>
+        private static int SetOptional(SerializedObject so, string field, Object value)
+        {
+            SerializedProperty property = so.FindProperty(field);
+            if (property == null) return 0;
+            property.objectReferenceValue = value;
+            return value != null ? 1 : 0;
         }
 
         private static int SetRef(SerializedObject so, string field, Object value)
