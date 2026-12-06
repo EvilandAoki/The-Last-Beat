@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TheLastBeat.Combat;
+using TheLastBeat.Companions;
+using TheLastBeat.Enemies;
 using UnityEngine;
 
 namespace TheLastBeat.Level
@@ -24,6 +27,12 @@ namespace TheLastBeat.Level
         [Tooltip("Una por spawner (mismo orden). Se abre antes de lanzar ese spawner. Puede haber huecos vacíos.")]
         [SerializeField] private Barricade[] innerGates = new Barricade[0];
 
+        [Header("Reunir al grupo antes de cerrar")]
+        [Tooltip("Los compañeros y la bardo tienen que estar a menos de esto del caballero para que la barricada se cierre.")]
+        [SerializeField, Min(2f)] private float gatherRadius = 8f;
+        [Tooltip("Lo máximo que espera a que lleguen corriendo; los que sigan fuera se llevan junto al caballero.")]
+        [SerializeField, Min(0f)] private float gatherTimeout = 3.5f;
+
         private bool started;
 
         public bool IsStarted => started;
@@ -41,9 +50,49 @@ namespace TheLastBeat.Level
         {
             if (started) return;
             started = true;
-            foreach (Barricade b in closeOnStart) if (b != null) b.Close();
             Started?.Invoke();
-            StartCoroutine(Run());
+            StartCoroutine(GatherCloseAndRun());
+        }
+
+        /// <summary>
+        /// Antes de cerrar la barricada se reúne al grupo: si el caballero entró rodeando o corriendo, los compañeros y la bardo lo
+        /// alcanzan a toda velocidad y la puerta se cierra cuando están dentro (o a los gatherTimeout segundos, llevando junto a él
+        /// a quien no llegó). Cierra y lanza las oleadas sin esperar nada si ya estaban todos cerca.
+        /// </summary>
+        private IEnumerator GatherCloseAndRun()
+        {
+            Health knight = HeroTargets.Knight;
+            if (knight != null && closeOnStart.Length > 0)
+            {
+                var all = CompanionBrain.All;
+                for (int i = 0; i < all.Count; i++) if (all[i] != null && !all[i].IsDown) all[i].Regroup(gatherTimeout + 1f);
+
+                float until = Time.time + gatherTimeout;
+                while (Time.time < until && !EveryoneNear(knight.transform.position)) yield return null;
+
+                for (int i = 0; i < all.Count; i++)
+                {
+                    CompanionBrain brain = all[i];
+                    if (brain == null || brain.IsDown || brain.Paused) continue;
+                    if (!brain.IsNear(knight.transform.position, gatherRadius)) brain.TeleportToLeader();
+                }
+            }
+
+            foreach (Barricade b in closeOnStart) if (b != null) b.Close();
+            yield return Run();
+        }
+
+        private bool EveryoneNear(Vector3 point)
+        {
+            var all = CompanionBrain.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                CompanionBrain brain = all[i];
+                if (brain == null || brain.IsDown || brain.Paused) continue;
+                if (!brain.IsNear(point, gatherRadius)) return false;
+            }
+
+            return true;
         }
 
         /// <summary>Da la arena por superada sin jugarla (saltos de depuración): deja las barricadas como si se hubiera jugado.</summary>

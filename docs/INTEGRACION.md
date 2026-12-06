@@ -423,3 +423,25 @@ animación. Cuando el efecto de Kevin existe, el provisional correspondiente dej
 | Arquero | **sin conectar**: conserva la flecha, el aviso y la lluvia de Alejandro; los efectos `ArcherAimedShotVfx` y `ArcherArrowRainVfx` quedan quietos (`playWithAnimation` apagado) | — |
 
 Pendiente de la línea C: el modelo del aldeano y el evento `OnHit` en el tajo del soldado.
+
+## 19. Ajustes tras probar el nivel (pista curativa, íconos, alcance de los aliados)
+
+- **Pista de baile** (`DanceFloorAbility`): cura también a los `CompanionBrain` vivos dentro del radio y avisa con el evento estático `FloorOpened(centro, radio, segundos)`.
+  Cada compañero con `seeksHealingFloor` decide una vez según su vida (`CompanionRole`, ver `docs/DISENO_COMBATE.md`) y pasa a `BrainState.Healing`.
+  `DebugOpenAt(punto)` la abre sin lanzar la habilidad (pruebas).
+- **Íconos de estado** (`StatusEffectDebugView`): un cartel que mira a la cámara, distinto por estado (estrellas, copo, llama, «!»), dibujado por código. Si existe
+  `Resources/Estados/estado_aturdido|ralentizado|quemado|provocado.png`, lo usa en su lugar; si el estado tiene prefab en `VfxLibrary`, ese manda. El provocado no
+  se dibuja si Gromm tiene su marca (`GrommTauntMarkVfx`). Prompts de los PNG en `docs/arte/PROMPTS_ICONOS_FASE2.md`.
+- **Alcanzar al caballero** (`CompanionBrain`): corren hasta `catchUpMaxMultiplier` (1,8) veces más rápido cuanto más lejos de su puesto
+  (`catchUpStartDistance` a `catchUpFullDistance`). El teletransporte es el último recurso: tras `stuckTime` (4 s) fuera de cámara o `stuckTimeVisible` (8 s) a la vista,
+  con un destello de salida y de llegada.
+- **Arena** (`ArenaEncounter.Begin`): antes de cerrar la barricada reúne al grupo; los compañeros y la bardo corren hasta estar a menos de `gatherRadius` (8 m) del caballero
+  y la puerta se cierra entonces, o a los `gatherTimeout` (3,5 s) llevando junto a él a quien no llegó. `CompanionBrain.Regroup`, `IsNear` y `TeleportToLeader` son la API.
+  **Línea B:** `ArenaEncounter` es de Alejandro; el cambio solo retrasa el cierre y no toca los spawners.
+- **Enemigos que heredan del soldado** (`InheritedModelCleanup`): el bruto, el arquero y el Teniente destruyen al nacer el `Modelo_Soldado` heredado cuando el modelo de Kevin ya está: ahorran
+  cerca de 6.000 triángulos y 60 transforms por enemigo del pool. `HitFlash` ahora elige el primer Animator **encendido**, no el soldado apagado.
+- **Build Profiles:** menú *The Last Beat > Fase 2 > 13. Registrar las escenas del juego* pone MainMenu, Prologo, Nivel1_v2 y Epilogo en ese orden (sin él, Jugar falla con
+  «La escena 'Prologo' no está en Build Profiles»).
+
+**Pendiente (línea B):** en los videos el caballero rodea la barricada de la plaza por el pasto. Con la reunión previa los aliados ya no dependen de eso, pero conviene
+revisar los colliders alrededor de la barricada de `Nivel1_v2`.

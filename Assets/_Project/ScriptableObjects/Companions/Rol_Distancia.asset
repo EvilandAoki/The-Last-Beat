@@ -31,7 +31,15 @@ MonoBehaviour:
   engageRadius: 7
   engageStopDistance: 1.8
   attackRange: 10
-  stuckTime: 1.5
+  seeksHealingFloor: 1
+  healFloorSureBelow: 0.4
+  healFloorChanceBelow: 0.6
+  healFloorIgnoreAbove: 0.8
+  catchUpMaxMultiplier: 1.8
+  catchUpStartDistance: 4
+  catchUpFullDistance: 12
+  stuckTime: 4
+  stuckTimeVisible: 8
   teleportDistance: 25
   attackable: 1
   lossIsDefeat: 0

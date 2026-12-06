@@ -46,6 +46,13 @@ Toda forma de aviso es roja y se llena durante el tiempo de aviso (componente A1
 | Quemado | Daño por segundo en tics de 0,5 s, **sin cortar la canción ni el casteo** | Tope de 6 s; manda el daño más alto |
 | Provocado | Solo puede ir por quien lo provocó | Tope de 5 s; se cancela si el objetivo cae |
 
+## Pista de baile y aliados heridos
+
+La Pista de baile de la bardo cura **a todo el grupo que esté dentro**: caballero, Lira, Brasa y Gromm (4 de vida por segundo en 3,5 m durante 6 s).
+Al abrirse, Brasa y Gromm deciden **una vez** si entran, según su vida: con menos de **40 %** entran siempre, entre **40 y 80 %** con **60 %** de
+probabilidad y con más de **80 %** no entran. Los tres números están en el rol (`healFloorSureBelow`, `healFloorChanceBelow`, `healFloorIgnoreAbove`).
+Entrar tiene prioridad sobre seguir al caballero, pero no sobre huir de un enemigo cerca ni sobre castear. Solo van si la pista cae dentro de su correa.
+
 ## Si cae un héroe
 
 | Quién cae | Resultado |

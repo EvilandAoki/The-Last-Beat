@@ -74,8 +74,29 @@ namespace TheLastBeat.Companions
         [Tooltip("Tanque: un enemigo a menos de esto de un aliado frágil lo pone en peligro.")]
         [Min(1f)] public float guardRadius = 6f;
 
+        [Header("Pista curativa de la bardo")]
+        [Tooltip("Si es verdadero, cuando la bardo abre su Pista de baile puede ir a curarse en ella.")]
+        public bool seeksHealingFloor;
+        [Tooltip("Con menos vida que esta fracción (0 a 1) entra a la pista siempre.")]
+        [Range(0f, 1f)] public float healFloorSureBelow = 0.4f;
+        [Tooltip("Entre la fracción anterior y Ignore Above, entra con esta probabilidad (se tira una vez al abrirse la pista).")]
+        [Range(0f, 1f)] public float healFloorChanceBelow = 0.6f;
+        [Tooltip("Con más vida que esta fracción no entra.")]
+        [Range(0f, 1f)] public float healFloorIgnoreAbove = 0.8f;
+
+        [Header("Alcanzar al caballero")]
+        [Tooltip("Cuánto más rápido corre cuando está muy lejos de su puesto (1 = nunca acelera).")]
+        [Min(1f)] public float catchUpMaxMultiplier = 1.8f;
+        [Tooltip("A cuántos metros de su puesto empieza a acelerar.")]
+        [Min(0f)] public float catchUpStartDistance = 4f;
+        [Tooltip("A cuántos metros de su puesto va al máximo.")]
+        [Min(1f)] public float catchUpFullDistance = 12f;
+
         [Header("Atascos")]
-        [Min(0.5f)] public float stuckTime = 1.5f;
+        [Tooltip("Segundos parado y lejos de su puesto antes de teletransportarse junto al caballero, si no se le ve en pantalla.")]
+        [Min(0.5f)] public float stuckTime = 4f;
+        [Tooltip("Lo mismo, pero si el jugador lo está viendo: espera más para que no se note el salto.")]
+        [Min(0.5f)] public float stuckTimeVisible = 8f;
         [Tooltip("Si el caballero está más lejos que esto, se teletransporta junto a él.")]
         [Min(5f)] public float teleportDistance = 25f;
 

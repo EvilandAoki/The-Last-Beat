@@ -49,6 +49,10 @@ namespace TheLastBeat.DebugTools
             {
                 yield return VarkasTests();
             }
+            else if (only == "ajustes")
+            {
+                yield return AjustesTests();
+            }
             else if (only == "vm")
             {
                 yield return VarkasTests();
@@ -76,6 +80,7 @@ namespace TheLastBeat.DebugTools
                 yield return BrasaTests();
                 yield return VarkasTests();
                 yield return ModelAnimationTests();
+                yield return AjustesTests();
                 yield return HudTests();
                 yield return StatusVfx(); // al final: deja un efecto de prueba en el pool de Vfx
             }
@@ -587,12 +592,162 @@ namespace TheLastBeat.DebugTools
             return sb.ToString();
         }
 
+        // ---------------------------------------------------------------- Ajustes de las pruebas del nivel (pista, íconos, alcance)
+
+        private void RevivePartyNearKnight(PlayerController knight)
+        {
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>())
+                if (b.gameObject.scene.IsValid()) { b.gameObject.SetActive(true); b.Brain.Revive(knight.transform.position + new Vector3(-3f, 0f, -3f)); }
+            foreach (var g in Resources.FindObjectsOfTypeAll<GrommCompanion>())
+                if (g.gameObject.scene.IsValid()) { g.gameObject.SetActive(true); g.Revive(knight.transform.position + new Vector3(3f, 0f, -3f)); }
+        }
+
+        private static void MoveKnight(PlayerController knight, Vector3 position)
+        {
+            var body = knight.GetComponent<CharacterController>();
+            if (body != null) body.enabled = false; // si no, el CharacterController deshace el cambio de posición
+            knight.transform.position = position;
+            if (body != null) body.enabled = true;
+        }
+
+        private IEnumerator AjustesTests()
+        {
+            KillAllEnemies();
+            yield return new WaitForSeconds(0.5f);
+            PlayerController knight = FindFirstObjectByType<PlayerController>();
+            Health knightHealth = knight.GetComponent<Health>();
+            knightHealth.SetMaxHealth(100000f, true);
+            RevivePartyNearKnight(knight);
+            BardCompanion bard = FindFirstObjectByType<BardCompanion>();
+            BrasaCompanion brasa = null;
+            foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid() && b.gameObject.activeInHierarchy) brasa = b;
+            GrommCompanion gromm = null;
+            foreach (var g in Resources.FindObjectsOfTypeAll<GrommCompanion>()) if (g.gameObject.scene.IsValid() && g.gameObject.activeInHierarchy) gromm = g;
+            BrasaAI brasaAi = brasa != null ? brasa.GetComponent<BrasaAI>() : null;
+            if (brasaAi != null) brasaAi.enabled = false; // sin enemigos no lanzaría nada, pero así no hay azar
+            yield return new WaitForSeconds(3f);
+
+            // --- La Pista de baile cura a Brasa y a Gromm, y los heridos entran a ella.
+            DanceFloorAbility floor = bard.GetComponent<DanceFloorAbility>();
+            Check(floor != null, "la bardo tiene la Pista de baile");
+            if (floor != null && brasa != null && gromm != null)
+            {
+                Vector3 center = knight.transform.position + new Vector3(6f, 0f, 0f);
+                brasa.Health.TakeDamage(DamageInfo.Create(brasa.Health.MaxHealth * 0.7f, null, Team.Demons, brasa.transform.position, Vector3.zero));
+                float brasaBefore = brasa.Health.CurrentHealth;
+                float grommBefore = gromm.Health.CurrentHealth;
+                bool brasaHealed = false;
+                CombatEvents.Healed += (h, amount) => { if (h == brasa.Health) brasaHealed = true; };
+                floor.DebugOpenAt(center);
+                yield return new WaitForSeconds(3f);
+                float brasaGap = Flat(brasa.transform.position, center);
+                Check(brasaGap <= floor.FloorRadius, $"Brasa herida (30 % de vida) entra a la pista ({brasaGap:0.0} m del centro, radio {floor.FloorRadius:0.0})");
+                Check(brasa.Brain.State == CompanionBrain.BrainState.Healing || !floor.IsFloorActive, "y su estado es Healing mientras dura");
+                float grommGap = Flat(gromm.transform.position, center);
+                Check(grommGap > floor.FloorRadius, $"Gromm con la vida llena no entra a la pista ({grommGap:0.0} m del centro)");
+                yield return new WaitForSeconds(3.5f);
+                Check(brasaHealed && brasa.Health.CurrentHealth > brasaBefore + 4f, $"la pista cura a Brasa ({brasaBefore:0} a {brasa.Health.CurrentHealth:0})");
+                Check(Mathf.Approximately(gromm.Health.CurrentHealth, grommBefore) || gromm.Health.CurrentHealth >= grommBefore, "y Gromm no pierde vida");
+                brasa.Health.Heal(brasa.Health.MaxHealth);
+                yield return new WaitForSeconds(2f);
+            }
+
+            // --- El aturdimiento se ve con su ícono propio y se apaga al terminar.
+            EnemySoldier stunned = Spawn(knight.transform.position + new Vector3(0f, 0f, 9f));
+            stunned.Health.SetMaxHealth(100000f, true);
+            yield return null;
+            stunned.Stun(2f);
+            yield return new WaitForSeconds(0.3f);
+            Transform icon = stunned.transform.Find("Estado_Stun");
+            Check(icon != null && icon.gameObject.activeSelf, "el enemigo aturdido muestra su ícono de estado");
+            yield return new WaitForSeconds(2.2f);
+            icon = stunned.transform.Find("Estado_Stun");
+            Check(icon == null || !icon.gameObject.activeSelf, "y el ícono se apaga al terminar el aturdimiento");
+            KillAllEnemies();
+            yield return new WaitForSeconds(0.5f);
+
+            // --- Alcanzar al caballero corriendo, sin teletransportarse.
+            NavMeshAgent bardAgent = bard.GetComponent<NavMeshAgent>();
+            float baseSpeed = bard.Brain.Role.followSpeed;
+            Vector3 start = bard.transform.position;
+            MoveKnight(knight, start + new Vector3(0f, 0f, 16f));
+            float topSpeed = 0f, biggestJump = 0f;
+            Vector3 last = bard.transform.position;
+            for (float t = 0f; t < 2.5f; t += Time.deltaTime)
+            {
+                yield return null;
+                topSpeed = Mathf.Max(topSpeed, bardAgent.speed);
+                biggestJump = Mathf.Max(biggestJump, Flat(bard.transform.position, last));
+                last = bard.transform.position;
+            }
+
+            Check(topSpeed > baseSpeed * 1.4f, $"la bardo acelera para alcanzar al caballero ({topSpeed:0.0} m/s; normal {baseSpeed:0.0})");
+            Check(biggestJump < 1.5f, $"y corre, no se teletransporta (salto máximo de {biggestJump:0.00} m en un cuadro)");
+            yield return new WaitForSeconds(6f);
+            Check(bardAgent.speed < baseSpeed * 1.3f, $"al llegar vuelve a su velocidad normal ({bardAgent.speed:0.0} m/s)");
+            MoveKnight(knight, start);
+            yield return new WaitForSeconds(5f);
+
+            // --- La arena reúne al grupo antes de cerrar la barricada.
+            {
+                Vector3 gate = knight.transform.position + new Vector3(0f, 0f, -30f);
+                var barricadeGo = new GameObject("Probe_Barricada");
+                barricadeGo.transform.position = gate;
+                barricadeGo.AddComponent<BoxCollider>().size = new Vector3(2f, 2f, 0.5f);
+                var obstacle = barricadeGo.AddComponent<NavMeshObstacle>();
+                obstacle.shape = NavMeshObstacleShape.Box;
+                obstacle.size = new Vector3(2f, 2f, 0.5f);
+                var barricade = barricadeGo.AddComponent<TheLastBeat.Level.Barricade>();
+                var arenaGo = new GameObject("Probe_Arena");
+                var arena = arenaGo.AddComponent<TheLastBeat.Level.ArenaEncounter>();
+                var arenaObject = new SerializedObject(arena);
+                SerializedProperty close = arenaObject.FindProperty("closeOnStart");
+                close.arraySize = 1;
+                close.GetArrayElementAtIndex(0).objectReferenceValue = barricade;
+                arenaObject.ApplyModifiedPropertiesWithoutUndo();
+                yield return null;
+
+                // La bardo se queda lejos: tiene que correr hasta el caballero antes de que se cierre.
+                bard.GetComponent<NavMeshAgent>().Warp(knight.transform.position + new Vector3(0f, 0f, -22f));
+                float began = Time.time;
+                arena.Begin();
+                float closedAfter = -1f;
+                for (float t = 0f; t < 8f; t += Time.deltaTime)
+                {
+                    yield return null;
+                    if (barricade.IsClosed) { closedAfter = Time.time - began; break; }
+                }
+
+                float gap = Flat(bard.transform.position, knight.transform.position);
+                Check(closedAfter >= 0f && closedAfter <= 4.5f, $"la barricada de la arena se cierra tras reunir al grupo ({closedAfter:0.0} s)");
+                Check(gap <= 8.5f, $"con la bardo ya junto al caballero al cerrarse ({gap:0.0} m)");
+                Destroy(barricadeGo);
+                Destroy(arenaGo);
+            }
+
+            if (brasaAi != null) brasaAi.enabled = true;
+        }
+
         // Cada variante del soldado debe dibujar un solo personaje: si el soldado heredado sigue activo se ven dos cuerpos superpuestos.
         private static int CharacterMeshes(GameObject go)
         {
             int n = 0;
             foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>(false)) if (r.enabled && r.gameObject.activeInHierarchy) n++;
             return n;
+        }
+
+        // El soldado heredado se destruye al nacer, y el destello al recibir daño pinta el cuerpo nuevo (no el soldado apagado).
+        private IEnumerator InheritedModelChecks(GameObject go, string label)
+        {
+            yield return null;
+            Check(go.transform.Find("Modelo_Soldado") == null, $"{label}: el soldado heredado ya no está en la jerarquía");
+            Transform model = go.transform.Find("Modelo");
+            var body = model != null ? model.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            Health health = go.GetComponent<Health>();
+            health.SetMaxHealth(100000f, true);
+            health.TakeDamage(DamageInfo.Create(5f, null, Team.Heroes, go.transform.position + Vector3.up, Vector3.zero));
+            yield return null;
+            Check(body != null && body.HasPropertyBlock(), $"{label}: al recibir daño destella el cuerpo del modelo de Kevin");
         }
 
         private GameObject SpawnPrefab(string path, Vector3 at)
@@ -623,14 +778,16 @@ namespace TheLastBeat.DebugTools
             BardCompanion stillBard = FindFirstObjectByType<BardCompanion>();
             BrasaCompanion stillBrasa = null;
             foreach (var b in Resources.FindObjectsOfTypeAll<BrasaCompanion>()) if (b.gameObject.scene.IsValid() && b.gameObject.activeInHierarchy) stillBrasa = b;
-            yield return new WaitForSeconds(4f);
+            yield return new WaitForSeconds(7f); // tras revivir a Gromm el grupo se reparte los puestos una vez; con el caballero quieto no vuelven a moverse
             Vector3 bardMin = stillBard.transform.position, bardMax = bardMin;
             Vector3 brasaStart = stillBrasa != null ? stillBrasa.transform.position : Vector3.zero;
             float bardTravelled = 0f, brasaTravelled = 0f;
             Vector3 lastBard = stillBard.transform.position, lastBrasa = brasaStart;
+            var trace = new System.Text.StringBuilder();
             for (float t = 0f; t < 6f; t += 0.2f)
             {
                 yield return new WaitForSeconds(0.2f);
+                if (((int)(t * 5f)) % 5 == 0) trace.Append($"[t={t:0.0} bardo ({stillBard.transform.position.x:0.0},{stillBard.transform.position.z:0.0}) {stillBard.Brain.State}] ");
                 bardTravelled += Flat(stillBard.transform.position, lastBard);
                 lastBard = stillBard.transform.position;
                 if (stillBrasa != null)
@@ -640,7 +797,7 @@ namespace TheLastBeat.DebugTools
                 }
             }
 
-            Check(bardTravelled < 1.0f, $"la bardo se queda quieta en su puesto con el caballero quieto (recorrió {bardTravelled:0.0} m en 6 s)");
+            Check(bardTravelled < 1.0f, $"la bardo se queda quieta en su puesto con el caballero quieto (recorrió {bardTravelled:0.0} m en 6 s) {(bardTravelled < 1.0f ? "" : trace.ToString())}");
             if (stillBrasa != null) Check(brasaTravelled < 1.0f, $"Brasa se queda quieta en su puesto (recorrió {brasaTravelled:0.0} m en 6 s)");
 
             // Atascados sin camino: un muro que parte el NavMesh deja al caballero al otro lado (como la barricada de la plaza con el
@@ -661,7 +818,9 @@ namespace TheLastBeat.DebugTools
                 if (knightBody != null) knightBody.enabled = false; // si no, el CharacterController deshace el cambio de posición
                 knight.transform.position = across;
                 if (knightBody != null) knightBody.enabled = true;
-                yield return new WaitForSeconds(9f);
+                yield return new WaitForSeconds(3f);
+                Check(stillBard.transform.position.z < wall.transform.position.z, "el teletransporte es el último recurso: a los 3 s la bardo sigue en su lado del muro");
+                yield return new WaitForSeconds(10f); // a la vista de la cámara espera hasta 8 s; fuera de ella, 4 s
                 float bardGap = Flat(stillBard.transform.position, knight.transform.position);
                 Check(bardGap < 8f && stillBard.transform.position.z > wall.transform.position.z + 0.5f,
                     $"la bardo no se queda atascada sin camino: llega junto al caballero ({bardGap:0.0} m; bardo z={stillBard.transform.position.z:0.0}, caballero z={knight.transform.position.z:0.0}, muro z={wall.transform.position.z:0.0}, estado {stillBard.GetComponent<CompanionBrain>().State})");
@@ -736,6 +895,7 @@ namespace TheLastBeat.DebugTools
             Animator bruteAnim = bruteGo.GetComponentInChildren<Animator>();
             Check(bruteAnim != null && bruteAnim.runtimeAnimatorController != null && bruteAnim.runtimeAnimatorController.name == "Bruto", "el Bruto lleva el controller de Kevin");
             Check(CharacterMeshes(bruteGo) == 1, $"el Bruto dibuja un solo cuerpo ({CharacterMeshes(bruteGo)} mallas de personaje activas)");
+            yield return InheritedModelChecks(bruteGo, "Bruto");
             brute.DebugForce(BruteAction.Smash, knightHealth);
             yield return ExpectState(bruteAnim, "Attack", 1.0f, "Bruto · Mazazo");
             yield return new WaitForSeconds(3f);
@@ -750,6 +910,7 @@ namespace TheLastBeat.DebugTools
             Animator archerAnim = archerGo.GetComponentInChildren<Animator>();
             Check(archerAnim != null && archerAnim.runtimeAnimatorController != null && archerAnim.runtimeAnimatorController.name == "Arquero", "el Arquero lleva el controller de Kevin");
             Check(CharacterMeshes(archerGo) == 1, $"el Arquero dibuja un solo cuerpo ({CharacterMeshes(archerGo)} mallas de personaje activas)");
+            yield return InheritedModelChecks(archerGo, "Arquero");
             archer.DebugForce(ArcherAction.Aim, knightHealth);
             yield return ExpectState(archerAnim, "Attack", 1.0f, "Arquero · tiro apuntado");
             yield return new WaitForSeconds(2.5f);
@@ -762,6 +923,7 @@ namespace TheLastBeat.DebugTools
             Animator varkasAnim = varkas.GetComponentInChildren<Animator>();
             Check(varkasAnim != null && varkasAnim.runtimeAnimatorController != null && varkasAnim.runtimeAnimatorController.name == "Varkas", "Varkas lleva el controller de Kevin");
             Check(CharacterMeshes(varkas.gameObject) == 2, $"Varkas dibuja un solo cuerpo, con su capa ({CharacterMeshes(varkas.gameObject)} mallas: Varkas y la capa)");
+            yield return InheritedModelChecks(varkas.gameObject, "Varkas");
             varkas.DebugForceAttack(VarkasAttack.Sweep, knightHealth);
             yield return ExpectState(varkasAnim, "Attack", 1.0f, "Varkas · Barrido");
             yield return new WaitForSeconds(3f);

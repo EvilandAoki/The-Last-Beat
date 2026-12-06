@@ -103,7 +103,14 @@ namespace TheLastBeat.Feedback
             }
             if (found.Count > 0) return found.ToArray();
 
-            Animator model = GetComponentInChildren<Animator>(true);
+            // El primer Animator que esté encendido: en el bruto, el arquero y Varkas el primero de la lista es el soldado heredado, apagado.
+            Animator model = null;
+            foreach (Animator candidate in GetComponentsInChildren<Animator>(true))
+            {
+                if (candidate.gameObject.activeInHierarchy) { model = candidate; break; }
+                if (model == null) model = candidate;
+            }
+
             Transform root = model != null ? model.transform : transform;
             Renderer[] all = root.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < all.Length; i++)

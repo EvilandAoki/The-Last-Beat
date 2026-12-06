@@ -64,6 +64,25 @@ solo el Barrido de Varkas llega a 17 KB la primera vez. Con una captura del Prof
 Resultado en la horda completa (30 soldados, 3 brutos, Varkas y los cuatro héroes; dos corridas): memoria total en 25 s **de 911 KB a 540 KB**, frame que más asigna **de 340 KB a unos 105 KB**,
 frames de más de 1 KB **de 53 a 20** y 0 mensajes de consola por golpe.
 
+## Tras integrar los modelos de Kevin y las pantallas nuevas (6 de diciembre)
+
+Misma medición (`RunPerf`, horda completa con los cuatro héroes, Intel Iris Xe, 1080p), sobre la rama que reúne a las líneas A, B y C:
+
+| | Línea base (5 dic) | Integrado | Integrado + limpieza del soldado heredado |
+|---|---|---|---|
+| Tiempo de frame (media / p95 / p99) | 10,4 / 10,0 / 14,9 ms | 9,7 / 10,9 / 15,2 ms | **9,7 / 9,4 / 13,0 ms** (unos 103 fps) |
+| Draw calls (media / máx.) | 311 / 501 | 262 / 420 | 277 / 410 |
+| Triángulos en pantalla (media / máx.) | 1,70 M / 2,28 M | 0,58 M / 0,89 M | 0,62 M / 0,89 M |
+| Memoria asignada en 25 s · pico en un frame | 540 KB · 105 KB | 660 KB · 51 KB | 611 KB · 86 KB (el primer choque de la Bola de fuego) |
+
+- **Lo que mejoró:** los modelos de Kevin pesan menos (caballero 6.841 triángulos, antes 27.306; bardo 7.852, antes 16.902; soldado 5.868, antes 13.491), así que los triángulos en pantalla bajan a la tercera parte.
+- **Lo que se corrigió:** el bruto, el arquero y el Teniente heredan de `Soldado.prefab` y arrastraban el soldado apagado (malla, huesos y Animator por cada enemigo del pool).
+  `InheritedModelCleanup` lo destruye al nacer. `MeasureAssets` mide el asset y por eso sigue contando ese soldado: en el juego ya no está (Bruto 10.748 y Teniente 14.954 triángulos en el informe; unos 4.900 y 9.100 reales).
+  Con eso el p95 baja de 10,9 a 9,4 ms.
+- **Asignaciones de memoria:** las que quedan en el juego son los primeros hechizos de Brasa (`FireballProjectile`, `BrasaFireballVfx` y el lanzamiento de `CompanionAbilityCaster`) y el
+  apagado de enemigos al volver al pool; ninguna es por frame. El resto (`SceneViewDrawMode`, `MaterialEditor`) es del editor.
+- **Error de consola en el menú:** Build Profiles no tenía `Prologo` ni `Epilogo`; el menú *Fase 2 > 13* los registra.
+
 ## Lo que queda abierto
 
 - **FPS estables en el PC de la demo:** no se puede comprobar desde aquí; con una gráfica integrada se mantienen unos 95 fps con la horda completa. Repetir `RunPerf` en el PC de la demo.

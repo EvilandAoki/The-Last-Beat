@@ -7,7 +7,7 @@ namespace TheLastBeat.VFX
     /// Pone el efecto visual de cada estado (aturdido, ralentizado, quemado, provocado) sobre quien lo tiene, con los
     /// prefabs de VfxLibrary: StunStars, SlowFrost, Burning y TauntMark. Para integrarlos solo hay que arrastrar el
     /// prefab a la entrada de la biblioteca: no hay que tocar código. Mientras una entrada no tenga prefab, el indicador
-    /// provisional (StatusEffectDebugView) sigue mostrando una esfera de color en su lugar.
+    /// provisional (StatusEffectDebugView) sigue mostrando un cartel dibujado por código en su lugar.
     /// El efecto se coloca en un hijo llamado Anclaje_Cabeza si existe; si no, sobre el objeto, a Fallback Height.
     /// </summary>
     [RequireComponent(typeof(StatusEffects))]

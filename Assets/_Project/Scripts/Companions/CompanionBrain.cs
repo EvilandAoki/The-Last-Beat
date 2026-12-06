@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TheLastBeat.Combat;
+using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Core;
 using TheLastBeat.Enemies;
 using TheLastBeat.Player;
@@ -28,7 +29,7 @@ namespace TheLastBeat.Companions
     [RequireComponent(typeof(NavMeshAgent), typeof(Health))]
     public class CompanionBrain : MonoBehaviour
     {
-        public enum BrainState { Following, Fleeing, Engaging, Down }
+        public enum BrainState { Following, Fleeing, Engaging, Healing, Down }
 
         private const int ScanBuffer = 48;
 
@@ -56,6 +57,15 @@ namespace TheLastBeat.Companions
         private Vector3 slot;
         private Vector3 lastCheckPosition;
         private Transform engageTarget;
+
+        // Pista curativa de la bardo: al abrirse, cada compañero tira una vez según su vida si va a curarse en ella.
+        private bool wantsHeal;
+        private Vector3 healCenter;
+        private float healRadius;
+        private float healUntil;
+
+        // Reunión (el director la pide antes de cerrar una arena): corre al máximo hasta este instante.
+        private float regroupUntil;
 
         public CompanionRole Role => role;
         public string DisplayName => displayName;
@@ -118,6 +128,8 @@ namespace TheLastBeat.Companions
         {
             if (!all.Contains(this)) all.Add(this);
             health.Died += OnDied;
+            DanceFloorAbility.FloorOpened += OnFloorOpened;
+            wantsHeal = false;
             if (role != null && role.attackable) HeroTargets.RegisterAlly(health);
         }
 
@@ -125,6 +137,7 @@ namespace TheLastBeat.Companions
         {
             all.Remove(this);
             health.Died -= OnDied;
+            DanceFloorAbility.FloorOpened -= OnFloorOpened;
             HeroTargets.UnregisterAlly(health);
             moveLocks = 0;
         }
@@ -193,11 +206,68 @@ namespace TheLastBeat.Companions
                 return;
             }
 
+            if (TryHeal(slow)) return;
+
             if (role.behavior == CompanionRole.Behavior.Tank && TryEngage(slow)) return;
 
             SetState(BrainState.Following);
             Follow(slow);
         }
+
+        // ---------------------------------------------------------------- Pista curativa
+
+        private void OnFloorOpened(Vector3 center, float radius, float seconds)
+        {
+            wantsHeal = false;
+            if (role == null || !role.seeksHealingFloor || IsDown || leader == null) return;
+            if (Flat(center - leader.position).magnitude > role.leashRadius + radius) return; // quedaría fuera de su correa
+
+            float life = health.MaxHealth > 0f ? health.CurrentHealth / health.MaxHealth : 1f;
+            if (life >= role.healFloorIgnoreAbove) return;
+            if (life >= role.healFloorSureBelow && UnityEngine.Random.value > role.healFloorChanceBelow) return;
+
+            wantsHeal = true;
+            healCenter = center;
+            healRadius = radius;
+            healUntil = Time.time + seconds;
+        }
+
+        /// <summary>
+        /// Va a la Pista de baile y se queda dentro mientras dure y le falte vida. Va después de huir de un peligro (y de castear,
+        /// que bloquea el movimiento) y antes de seguir al caballero.
+        /// </summary>
+        private bool TryHeal(float slow)
+        {
+            if (!wantsHeal) return false;
+            if (Time.time >= healUntil || health.CurrentHealth >= health.MaxHealth * 0.98f ||
+                Flat(healCenter - leader.position).magnitude > role.leashRadius + healRadius)
+            {
+                wantsHeal = false;
+                return false;
+            }
+
+            SetState(BrainState.Healing);
+            agent.speed = role.followSpeed * slow * role.catchUpMaxMultiplier * 0.8f; // va con prisa: la pista dura poco
+            agent.stoppingDistance = 0.1f;
+            if (Flat(healCenter - transform.position).magnitude <= healRadius * 0.6f)
+            {
+                agent.isStopped = true; // ya está dentro
+                return true;
+            }
+
+            agent.isStopped = false;
+            MoveTo(healCenter);
+            return true;
+        }
+
+        /// <summary>El director de una arena pide reunir al grupo: durante ese tiempo corre al máximo hacia su puesto.</summary>
+        public void Regroup(float seconds) => regroupUntil = Time.time + seconds;
+
+        /// <summary>true si está a menos de radius (en el plano) de ese punto.</summary>
+        public bool IsNear(Vector3 point, float radius) => Flat(point - transform.position).magnitude <= radius;
+
+        /// <summary>Lo lleva junto al caballero ya, con un destello (último recurso cuando no hay camino).</summary>
+        public void TeleportToLeader() => WarpNearLeader();
 
         private void Follow(float slow)
         {
@@ -212,7 +282,10 @@ namespace TheLastBeat.Companions
                 return;
             }
 
-            agent.speed = role.followSpeed * slow;
+            // Cuanto más lejos de su puesto, más rápido corre para alcanzar al caballero (o al máximo si lo reúnen).
+            float far = Mathf.InverseLerp(role.catchUpStartDistance, Mathf.Max(role.catchUpStartDistance + 0.1f, role.catchUpFullDistance), toSlot.magnitude);
+            if (Time.time < regroupUntil) far = 1f;
+            agent.speed = role.followSpeed * slow * Mathf.Lerp(1f, role.catchUpMaxMultiplier, far);
             agent.isStopped = false;
             MoveTo(slot);
         }
@@ -504,11 +577,20 @@ namespace TheLastBeat.Companions
             lastCheckPosition = transform.position;
             bool still = moved < 0.15f || agent.velocity.sqrMagnitude < 0.04f;
             stuckTimer = (tryingToMove || strandedFromSlot) && still ? stuckTimer + role.decisionInterval : 0f;
-            if (stuckTimer >= role.stuckTime)
+            // Si el jugador lo está viendo, espera más antes de saltar: que se note lo menos posible.
+            if (stuckTimer >= (OnScreen() ? role.stuckTimeVisible : role.stuckTime))
             {
                 stuckTimer = 0f;
                 WarpNearLeader();
             }
+        }
+
+        private bool OnScreen()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 v = cam.WorldToViewportPoint(transform.position);
+            return v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f;
         }
 
         private void WarpNearLeader()
@@ -516,7 +598,11 @@ namespace TheLastBeat.Companions
             Vector3 target = ComputeSlot();
             if (NavMesh.SamplePosition(target, out NavMeshHit hit, 4f, NavMesh.AllAreas) ||
                 NavMesh.SamplePosition(leader.position, out hit, 6f, NavMesh.AllAreas))
+            {
+                VFX.Vfx.Play(VFX.VfxKind.Impact, transform.position + Vector3.up, 1.5f); // destello de salida y de llegada
                 agent.Warp(hit.position);
+                VFX.Vfx.Play(VFX.VfxKind.Impact, hit.position + Vector3.up, 1.5f);
+            }
         }
 
         private void Recover()
