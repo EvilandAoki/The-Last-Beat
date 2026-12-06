@@ -138,3 +138,60 @@ MonoBehaviour:
       text: "Bienvenido, Gromm. Hay m\xE1s pueblos en silencio."
     - speaker: Lira
       text: "Y cada uno va a sonar m\xE1s fuerte que el anterior."
+  - id: prologo_1
+    title: El mundo sonaba
+    lines:
+    - speaker: Lira
+      text: "Me llamo Lira y soy bardo. Les voy a contar c\xF3mo empez\xF3 a apagarse
+        el mundo."
+    - speaker: Lira
+      text: "Antes, cada pueblo ten\xEDa su propio comp\xE1s. De ese comp\xE1s sal\xEDan
+        su magia\u2026 y sus fiestas."
+  - id: prologo_2
+    title: El Gran Silencio
+    lines:
+    - speaker: Lira
+      text: "Hasta que el Rey Demonio decidi\xF3 que el problema era el ruido: demasiados
+        compases chocando."
+    - speaker: Lira
+      text: "Su soluci\xF3n fue el Gran Silencio. Un solo comp\xE1s para todo el
+        mundo: el suyo."
+  - id: prologo_3
+    title: "La \xFAltima que recuerda"
+    lines:
+    - speaker: Lira
+      text: "Su ej\xE9rcito lleg\xF3 a la escuela donde aprend\xED los ritmos antiguos.
+        En una noche qued\xF3 muda."
+    - speaker: Lira
+      text: "Yo escap\xE9 con lo \xFAnico que no pudieron apagar: mi la\xFAd y mi
+        memoria."
+  - id: prologo_4
+    title: El caballero sin reino
+    lines:
+    - speaker: Lira
+      text: "En el camino encontr\xE9 a Aldren. Su reino pact\xF3 con un general
+        del rey para salvarse."
+    - speaker: Lira
+      text: "\xC9l prefiri\xF3 quedarse sin reino. Habla poco y pega fuerte; yo hablo
+        por los dos."
+  - id: prologo_5
+    title: La bruja y su fuego
+    lines:
+    - speaker: Lira
+      text: "Despu\xE9s apareci\xF3 Brasa, una bruja que viaja sola porque le teme
+        a su propio fuego."
+    - speaker: Lira
+      text: "Le promet\xED que conmigo iba a tener m\xFAsica. No supo decir que no."
+  - id: prologo_6
+    title: "El pueblo que no se o\xEDa"
+    lines:
+    - speaker: Lira
+      text: "Llev\xE1bamos d\xEDas huyendo del silencio cuando llegamos a Retumbar,
+        un pueblo con mercado."
+    - speaker: Lira
+      text: Los mercados se oyen desde lejos. Este no.
+  - id: epilogo
+    title: Un pueblo ya suena
+    lines:
+    - speaker: Lira
+      text: "Un pueblo ya suena. Faltan todos los dem\xE1s."

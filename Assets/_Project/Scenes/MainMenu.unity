@@ -176,7 +176,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eda39d7003fce10478259f768a84a28b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.UI.MainMenuUI
-  gameSceneName: Pueblo
+  gameSceneName: Prologo
   title: "EL \xDALTIMO COMP\xC1S"
   subtitle: The Last Beat
   controls: "Mover: WASD o flechas   \xB7   Atacar: J o clic   \xB7   Golpe fuerte:
