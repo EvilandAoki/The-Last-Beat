@@ -57,6 +57,10 @@ namespace TheLastBeat.Enemies.Boss
         [SerializeField, Min(0.1f)] private float lanceWindup = 1f;
         [Tooltip("Segundos que queda clavado después de la Lanzada.")]
         [SerializeField, Min(0f)] private float lanceStuck = 1.5f;
+        [Tooltip("Velocidad de la embestida de la Lanzada (m/s). El clip corre en el sitio y el código lo mueve.")]
+        [SerializeField, Min(1f)] private float lungeSpeed = 30f;
+        [Tooltip("Metros de la línea que cubre la punta de la alabarda al clavarse: Varkas recorre la línea menos este tramo.")]
+        [SerializeField, Min(0f)] private float lungeTipReach = 2f;
         [Tooltip("Daño que recibe mientras está clavado (1,5 = un 50 % más).")]
         [SerializeField, Min(1f)] private float stuckDamageMultiplier = 1.5f;
         [SerializeField, Min(0f)] private float lanceCooldown = 6f;
@@ -78,13 +82,19 @@ namespace TheLastBeat.Enemies.Boss
         [SerializeField, Min(1f)] private float leapRange = 12f;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
-        private static readonly int SweepHash = Animator.StringToHash("Sweep");
-        private static readonly int LanceHash = Animator.StringToHash("Lance");
+        private static readonly int SweepHash = Animator.StringToHash("Attack");
+        private static readonly int LanceHash = Animator.StringToHash("Lunge");
+        private static readonly int LungingHash = Animator.StringToHash("Lunging");
+        private static readonly int PlantHash = Animator.StringToHash("Plant");
+        private static readonly int StuckHash = Animator.StringToHash("Stuck");
         private static readonly int SilenceHash = Animator.StringToHash("Silence");
         private static readonly int LeapHash = Animator.StringToHash("Leap");
         private static readonly int PhaseChangeHash = Animator.StringToHash("PhaseChange");
 
         private EnemySoldier soldier;
+        private Feedback.VarkasSweepVfx sweepVfx; // los efectos del modelo de Kevin (opcionales; salen con la animación)
+        private Feedback.VarkasLungeVfx lungeVfx;
+        private Feedback.VarkasLeapVfx leapVfx;
         private NavMeshAgent agent;
         private Health health;
         private EnemySounds sounds;
@@ -143,6 +153,11 @@ namespace TheLastBeat.Enemies.Boss
             health = GetComponent<Health>();
             sounds = GetComponent<EnemySounds>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
+            sweepVfx = GetComponentInChildren<Feedback.VarkasSweepVfx>(true); // antes de que los efectos se suelten a la raíz
+            lungeVfx = GetComponentInChildren<Feedback.VarkasLungeVfx>(true);
+            leapVfx = GetComponentInChildren<Feedback.VarkasLeapVfx>(true);
+            if (sweepVfx != null) sweepVfx.Radius = sweepRadius;
+            if (leapVfx != null) leapVfx.Radius = leapRadius;
             heroesMask = GameLayers.HeroesMask;
             soldier.SuppressOwnAttacks = true;
             Telegraph.Prewarm(4);
@@ -308,6 +323,7 @@ namespace TheLastBeat.Enemies.Boss
         private IEnumerator SweepRoutine(Health target)
         {
             Face(target.transform.position);
+            if (sweepVfx != null) sweepVfx.Aim(transform.forward);
             anim.SetTrigger(SweepHash);
             Windup();
             telegraph = Telegraph.Cone(transform.position, transform.forward, sweepRadius, sweepAngle, sweepWindup);
@@ -335,6 +351,8 @@ namespace TheLastBeat.Enemies.Boss
             if (direction.sqrMagnitude < 0.01f) direction = transform.forward;
             direction.Normalize();
             Face(transform.position + direction);
+            if (lungeVfx != null) lungeVfx.Aim(transform.position + direction * lanceLength);
+            anim.SetBool(LungingHash, true);
             anim.SetTrigger(LanceHash);
             Windup();
             telegraph = Telegraph.Line(transform.position, direction, lanceLength, lanceWidth, lanceWindup);
@@ -343,6 +361,10 @@ namespace TheLastBeat.Enemies.Boss
 
             Swing();
             Vector3 center = transform.position + direction * (lanceLength * 0.5f) + Vector3.up;
+            yield return LungeForward(direction);
+            anim.SetBool(LungingHash, false);
+            anim.SetTrigger(PlantHash);
+            anim.SetBool(StuckHash, true);
             int count = Physics.OverlapBoxNonAlloc(center, new Vector3(lanceWidth * 0.5f, 1.2f, lanceLength * 0.5f), hits,
                 Quaternion.LookRotation(direction), heroesMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -359,7 +381,27 @@ namespace TheLastBeat.Enemies.Boss
             stuck = true;
             yield return new WaitForSeconds(lanceStuck);
             stuck = false;
+            anim.SetBool(StuckHash, false);
             FinishAttack();
+        }
+
+        /// <summary>
+        /// La embestida de la Lanzada: el clip de Kevin corre en el sitio y a Varkas lo mueve el código. La punta entra en el suelo unos
+        /// 2 m más allá de donde se detiene el objeto (docs/ARTE_Y_AUDIO.md), así que recorre la línea menos ese tramo.
+        /// </summary>
+        private IEnumerator LungeForward(Vector3 direction)
+        {
+            float distance = Mathf.Max(0f, lanceLength - lungeTipReach);
+            float travelled = 0f;
+            while (travelled < distance && !soldier.IsDead)
+            {
+                float step = Mathf.Min(lungeSpeed * Time.deltaTime, distance - travelled);
+                Vector3 before = transform.position;
+                if (agent.enabled && agent.isOnNavMesh) agent.Move(direction * step);
+                if (Flat(transform.position - before).magnitude < step * 0.3f && step > 0.01f) break; // borde del NavMesh
+                travelled += step;
+                yield return null;
+            }
         }
 
         private IEnumerator SilenceRoutine()
@@ -400,20 +442,26 @@ namespace TheLastBeat.Enemies.Boss
             Vector3 landing = target.transform.position;
             if (NavMesh.SamplePosition(landing, out NavMeshHit hit, 3f, NavMesh.AllAreas)) landing = hit.position;
             Face(landing);
+            if (leapVfx != null) leapVfx.Aim(landing);
             anim.SetTrigger(LeapHash);
             Windup();
             telegraph = Telegraph.Circle(landing, leapRadius, leapWindup);
-            yield return WaitWhileNotInterrupted(leapWindup);
+
+            // Con el modelo de Kevin la altura va en el clip: se agacha, despega y cae justo cuando se llena el aviso (leapWindup);
+            // el código solo lo desplaza por el suelo durante el vuelo. Sin modelo animado, espera el aviso y salta en arco.
+            bool animated = anim.Has(LeapHash);
+            float flight = animated ? Mathf.Min(leapTime, leapWindup) : leapTime;
+            yield return WaitWhileNotInterrupted(leapWindup - (animated ? flight : 0f));
             telegraph = null;
 
-            // Salta en arco hasta el punto marcado (el NavMeshAgent se apaga mientras vuela).
+            // El NavMeshAgent se apaga mientras vuela.
             Vector3 start = transform.position;
             agent.enabled = false;
-            for (float t = 0f; t < leapTime; t += Time.deltaTime)
+            for (float t = 0f; t < flight; t += Time.deltaTime)
             {
-                float k = t / leapTime;
+                float k = t / flight;
                 Vector3 p = Vector3.Lerp(start, landing, k);
-                p.y += 2.5f * 4f * k * (1f - k);
+                if (!animated) p.y += 2.5f * 4f * k * (1f - k);
                 transform.position = p;
                 yield return null;
             }
@@ -469,6 +517,8 @@ namespace TheLastBeat.Enemies.Boss
             if (telegraph != null) telegraph.Cancel();
             telegraph = null;
             stuck = false;
+            anim.SetBool(LungingHash, false);
+            anim.SetBool(StuckHash, false);
             if (!agent.enabled && !soldier.IsDead) agent.enabled = true;
             if (CurrentAttack != VarkasAttack.None) attackTimer = attackInterval;
             CurrentAttack = VarkasAttack.None;

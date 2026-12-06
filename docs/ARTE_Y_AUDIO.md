@@ -113,22 +113,29 @@ Ningún prefab del juego lo usa ya; el arquero toma de ahí su reacción al golp
 
 ## 6. Fase 2: personajes nuevos (animaciones, eventos y efectos)
 
-Esto es lo que la línea C entrega en #46, #47, #63 y K4. Valores y tiempos en `docs/DISENO_COMBATE.md`. Regla general: el
-nombre de cada estado y de cada parámetro es el de la tabla; si hay que cambiar uno, avisa a la línea A antes.
+Esto es lo que la línea C entrega en #46, #47, #63 y K4. Valores y tiempos en `docs/DISENO_COMBATE.md`. **Regla: el código se
+adapta a la animación, no al revés.** Los nombres de estados y parámetros son los de los controllers de `Art/Models/<Nombre>/`
+(detalle de cada uno en la sección 8); el código del juego los escribe tal cual. Si quieres cambiar un nombre, avisa a la línea A.
 
-### Parámetros del Animator
+### Parámetros del Animator (lo que el código escribe)
 
-| Personaje | Parámetros | Estados (clips) |
+| Personaje | Quién lo escribe | Parámetros |
 |---|---|---|
-| Brasa | `Speed` (float), `Hit`, `Die`, `Spark`, `FireballCast`, `FireballThrow`, `CurtainCast`, `CastInterrupted` (triggers) | Idle, Run, Spark, FireballCast, FireballThrow, CurtainCast, CastInterrupted, Hit, Die |
-| Gromm | `Speed` (float), `Hit`, `Die`, `Beat`, `Quake`, `Wall` (triggers), `Kneel` (bool) | Idle, Run, Beat, Quake, Wall, Kneel, Down, Hit, Die |
-| Arquero | `Speed` (float), `Attack`, `Hit`, `Die`, `Aim`, `Rain`, `Retreat` (triggers) | Idle, Run, Aim, Shoot, Rain, Retreat, Hit, Die |
-| Bruto | `Speed` (float), `Attack`, `Hit`, `Die`, `Charge`, `Stunned` (triggers) | Idle, Run, Smash, Charge, Crash, Stunned, Hit, Die |
-| Varkas | `Speed` (float), `Hit`, `Die`, `Sweep`, `Lance`, `Silence`, `Leap`, `PhaseChange` (triggers) | Idle, Run, Sweep, Lance, LanceStuck, Silence, Leap, PhaseChange, Hit, Die |
-| Aldeanos | `Speed` (float), `Cower`, `Celebrate`, `Push` (bool/trigger) | Idle, Walk, Cower, Push, Celebrate |
+| Brasa | `BrasaCompanion`, `CompanionAbilityCaster` | `Speed` (**m/s**), `Hit`, `Die`, `Spark`, `Fireball`, `FireCurtain` (triggers), `CastSpeed` (float; 1,4 con la canción) |
+| Gromm | `GrommCompanion`, `CompanionAbilityCaster` | `Speed` (**m/s**), `Hit`, `Die`, `BeatStrike`, `Quake`, `RockWall` (triggers), `Kneeling` (bool) |
+| Arquero | `ArcherAttack` | `Speed` (0 a 1), `Attack` (apuntar y soltar), `SkyShot` (Lluvia), `Retreat` (bool) |
+| Bruto | `BruteAttack` | `Speed` (0 a 1), `Attack`, `Charge` + `Charging` (bool), `Crash`, `Stunned` (bool: lo escribe mientras dure el aturdimiento) |
+| Varkas | `Varkas` | `Speed` (0 a 1), `Attack` (Barrido), `Lunge` + `Lunging` (bool), `Plant` + `Stuck` (bool), `Silence`, `Leap`, `PhaseChange` |
+| Aldeanos | `VillagerPlaceholder` | `Speed` (0 a 1), `Cower`, `Push`, `Celebrate` |
 
-Los de los enemigos de horda siguen la convención del soldado (`Speed`, `Attack`, `Hit`, `Die`). Los parámetros de ataque
-de los héroes nuevos siguen la de la bardo (un disparador por ataque).
+`Hit`, `HitType` y `Die` de arquero, bruto, Varkas y soldado los dispara `CharacterAnimationBridge`. Todo pasa por
+`AnimatorParams`, que ignora los parámetros que el controller no tenga: un modelo sin alguno no llena la consola de avisos.
+
+**Tiempos que el código ajustó a los clips** (si cambias un clip, cambia el valor): la Chispa sale 0,43 s después del trigger
+(`Chispa.castTime`); el Temblor de Gromm clava los puños a 1,2 s (`Temblor.castTime`) y el Muro empuja a 0,5 s (`MuroDeRoca.castTime`);
+el puño del Golpe de compás cae 0,43 s después de `BeatStrike`, así que el trigger sale ese tiempo antes del tiempo de la canción
+(`GrommCompanion.strikeLead`); el Salto de Varkas despega a mitad del aviso y cae al llenarse (`leapTime` es el vuelo) y la Lanzada la
+embiste el código (`lungeSpeed`, `lungeTipReach`).
 
 ### Evento `OnHit`
 
@@ -138,9 +145,9 @@ Lanzada 1 s, Salto 1,2 s, Flecha 0,8 s, casteo de la Bola de fuego 1,5 s, de la 
 
 ### Anclajes para los efectos
 
-Un hijo vacío en el prefab de modelo, con estos nombres: `Anclaje_PuntaBaculo` (Brasa), `Anclaje_PunoIzq` y
-`Anclaje_PunoDer` (Gromm), `Anclaje_Arco` (arquero), `Anclaje_Maza` (bruto), `Anclaje_Alabarda` (Varkas), y `Anclaje_Cabeza`
-en todos (ahí se ponen los iconos de estado: aturdido, ralentizado, quemado y provocado).
+Los puntos de cada modelo son los de la sección 8 (`Cristal`, `PunoIzq`, `ArcoSocket`, `CabezaMaza`, `Hoja`…). En los prefabs de juego
+quedan hijos vacíos con los nombres que busca el código: `Anclaje_PuntaBaculo` (cuelga del `Cristal` de Brasa: de ahí sale la Chispa),
+`Anclaje_PunoIzq` y `Anclaje_PunoDer` (Gromm) y `Anclaje_Cabeza` en todos (ahí se ponen los iconos de estado).
 
 ### Entradas nuevas de `VfxKind` (#63 y K4)
 
@@ -170,9 +177,9 @@ Qué comprueba, por tarea:
 | Tarea | Revisa |
 |---|---|
 | **K1 · caballero** | Los parámetros `Speed`, `MoveX` y `MoveZ`; los 10 estados (`Idle`, `Run`, `Light1`, `Light2`, `Heavy1`, `Heavy2`, `Spin`, `Charge`, `Hit`, `Die`); el evento `OnHit` en cada clip de ataque y en qué fotograma está; que los estados que usan las habilidades existan; si la animación del Giro y la de la Embestida duran lo que sus assets (para S1); peso y altura |
-| **K2 · bardo** | Los 8 parámetros (`Speed`, `Singing`, `Hit`, `Die`, `Attack`, `Note`, `BassDrop`, `DanceFloor`) con su tipo; las capas `Tocar`, `Ataque` y `Habilidades`; los fotogramas de la Nota, el Golpe de bajo y la Pista de baile frente a los instantes de `BardActionMoments` (si cambian, avisa cuál valor ajustar); que los clips no lleven malla; menos de 20 000 triángulos |
+| **K2 · bardo** | Los 7 parámetros (`Speed`, `Singing`, `Hit`, `Die`, `Note`, `BassDrop`, `DanceFloor`) con su tipo; las capas `Tocar`, `Ataque` y `Habilidades`; los fotogramas de la Nota, el Golpe de bajo y la Pista de baile frente a los instantes de `BardActionMoments` (si cambian, avisa cuál valor ajustar); que los clips no lleven malla; menos de 20 000 triángulos |
 | **K3 · soldado** | `Speed`, `Attack`, `Hit`, `Die`; que la anticipación del ataque dure lo que el aviso (`windupTime`, 0,6 s) comparando el `OnHit` del clip; que el peso no suba de los 13 491 triángulos de hoy (objetivo propuesto: 5 000, ver `docs/RENDIMIENTO.md`) |
-| **#43 a #47** | Brasa y Gromm: parámetros de Animator, anclajes para los efectos (`Anclaje_*`) y peso; `Prefabs/Modelos/Gromm.prefab` y `Aldeano.prefab` (parámetros, `Anclaje_Cabeza`, sin colliders); si el bruto y Varkas ya tienen modelo propio |
+| **#43 a #47** | Brasa y Gromm de juego: parámetros que escribe el código y anclajes; los 9 prefabs de `Prefabs/Modelos` (parámetros de su controller, puntos de anclaje, sin colliders, triángulos); si el bruto y Varkas ya tienen el modelo de Kevin montado (menú *Fase 2 > 12*) |
 
 Lo que el informe dice hoy (5 de diciembre): lo del caballero, la bardo y el soldado está **✅ sin errores**; quedan dos ⚠️ para K3 (el golpe del clip de ataque del soldado sale a los 0,30 s y su aviso dura 0,60 s,
 y el soldado pesa 13 491 triángulos para una horda de 30) y lo de Brasa, Gromm, aldeanos, bruto y Varkas aparece como ⏳ hasta que lleguen los modelos.

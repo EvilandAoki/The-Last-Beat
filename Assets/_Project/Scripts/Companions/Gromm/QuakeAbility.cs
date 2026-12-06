@@ -20,7 +20,20 @@ namespace TheLastBeat.Companions.Gromm
         public override CompanionAbilityData BaseData => data;
         public QuakeAbilityData Data => data;
 
-        protected override void OnCastStart(Vector3 aim) { }
+        private Feedback.GrommSlamVfx modelVfx; // el Temblor del modelo de Kevin (opcional)
+
+        private void Awake()
+        {
+            foreach (Feedback.GrommSlamVfx slam in GetComponentsInChildren<Feedback.GrommSlamVfx>(true)) // antes de que se suelten a la raíz
+                if (slam.name == "Temblor") modelVfx = slam;
+        }
+
+        protected override void OnCastStart(Vector3 aim)
+        {
+            if (modelVfx == null) return;
+            modelVfx.Radius = data.radius * Caster.AreaMultiplier;
+            modelVfx.Aim(transform.position);
+        }
 
         protected override void OnRelease(Vector3 aim)
         {
@@ -29,8 +42,11 @@ namespace TheLastBeat.Companions.Gromm
             BuffReceiver buffs = GetComponent<BuffReceiver>();
             float stun = data.stunSeconds + (buffs != null && buffs.IsBuffed ? data.songBonusStun : 0f);
 
-            Vfx.Play(VfxKind.QuakeRing, center + Vector3.up * 0.05f, radius);
-            Vfx.Play(VfxKind.QuakeCracks, center + Vector3.up * 0.03f, radius);
+            if (modelVfx == null)
+            {
+                Vfx.Play(VfxKind.QuakeRing, center + Vector3.up * 0.05f, radius);
+                Vfx.Play(VfxKind.QuakeCracks, center + Vector3.up * 0.03f, radius);
+            }
 
             int count = Physics.OverlapSphereNonAlloc(center, radius, hits, GameLayers.EnemyMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)

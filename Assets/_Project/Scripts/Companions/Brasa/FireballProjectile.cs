@@ -32,10 +32,10 @@ namespace TheLastBeat.Companions.Brasa
         }
 
         public static FireballProjectile Throw(Vector3 from, Vector3 to, GameObject source, float damage, float radius, float speed,
-                                               float arcHeight, bool interrupts, Material material, GroundMark mark)
+                                               float arcHeight, bool interrupts, Material material, GroundMark mark, bool showVisual = true)
         {
             FireballProjectile p = PoolUtil.PopLive(pool) ?? Create();
-            p.Launch(from, to, source, damage, radius, speed, arcHeight, interrupts, material, mark);
+            p.Launch(from, to, source, damage, radius, speed, arcHeight, interrupts, material, mark, showVisual);
             return p;
         }
 
@@ -71,7 +71,7 @@ namespace TheLastBeat.Companions.Brasa
         }
 
         private void Launch(Vector3 from, Vector3 to, GameObject src, float dmg, float rad, float speed, float arcHeight, bool interrupt,
-                            Material material, GroundMark groundMark)
+                            Material material, GroundMark groundMark, bool showVisual)
         {
             start = from;
             target = to;
@@ -86,8 +86,9 @@ namespace TheLastBeat.Companions.Brasa
             timer = 0f;
             transform.position = from;
             if (meshRenderer != null && material != null) meshRenderer.sharedMaterial = material;
+            if (meshRenderer != null) meshRenderer.enabled = showVisual; // con el modelo de Kevin la bola y su explosión las dibuja BrasaFireballVfx
             gameObject.SetActive(true);
-            flight = Vfx.Follow(VfxKind.FireballFlight, transform, Vector3.zero, 1f);
+            if (showVisual) flight = Vfx.Follow(VfxKind.FireballFlight, transform, Vector3.zero, 1f);
         }
 
         private void Update()
@@ -102,7 +103,7 @@ namespace TheLastBeat.Companions.Brasa
 
         private void Explode()
         {
-            Vfx.Play(VfxKind.FireballExplosion, target + Vector3.up * 0.05f, radius);
+            if (meshRenderer == null || meshRenderer.enabled) Vfx.Play(VfxKind.FireballExplosion, target + Vector3.up * 0.05f, radius);
             int count = Physics.OverlapSphereNonAlloc(target, radius, hits, GameLayers.EnemyMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {

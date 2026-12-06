@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Temblor
   description: 
   icon: {fileID: 0}
-  castTime: 0.5
+  castTime: 1.2
   cooldown: 10
   cancelCooldown: 1
   damage: 0
