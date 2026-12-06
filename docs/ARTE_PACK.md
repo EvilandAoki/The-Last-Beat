@@ -40,7 +40,7 @@ Si algún PNG se importó antes que el script y quedó como Default, usa **Arte 
 | 1. Asignar íconos de habilidades | Pone el `icon` de `Embestida`, `GiroConExplosion`, `GolpeDeSuelo` y `OndaGiratoria`. El HUD los muestra solo, sin tocar código. |
 | 2. Crear materiales URP del pueblo | Crea 8 materiales URP Lit en `Art/Environment/Pueblo/Materials` con su normal map y el tiling en metros. |
 | 3. Vestir el blockout del Pueblo | Pone materiales en suelos, muros, casas, tarima y escombros. Agrega `Blockout/Suelos_Vestidos` con dos quads sin collider: la calle de tierra (y = 0.01) y la plaza empedrada (y = 0.02). |
-| 4. Aplicar arte al menú principal | Asigna fondo, logo, botones y fuentes al `MainMenuUI` de `MainMenu.unity` y enciende `logoOnLeft`. |
+| 4. Aplicar arte al menú principal | Asigna fondo, logo, botones y fuentes al `MainMenuUI` de `MainMenu.unity` y enciende `logoOnLeft`. Si están `logo_menu.png`, `marco_boton.png`, sus adornos y la fuente Gupter, también los asigna y el menú pasa al estilo ornamentado. |
 
 Todos los pasos se pueden repetir y deshacer con Ctrl+Z o con git.
 
@@ -57,6 +57,11 @@ Todos los pasos se pueden repetir y deshacer con Ctrl+Z o con git.
 | `panel.png` | 160 × 160, 9-slice de 40 px | Panel de madera oscura con filete dorado, para pausa, diálogos o pantallas de fin. |
 | `nota_beat.png` | 256 × 256, transparente | Corchea de oro a morado, para adornos o el ícono de la canción. |
 | `corona_rey.png` | 256 × 256, transparente | El emblema del rey que llevan las tropas. |
+| `logo_menu.png` | 2688 × 1152, transparente | Logo ornamentado «THE LAST BEAT / EL ÚLTIMO COMPÁS» con alas, clave de sol y pentagramas. Si está, el paso 4 lo usa en lugar de `logo_titulo.png`. |
+| `marco_boton.png` | 2688 × 1152, transparente | Marco dorado de los botones del menú. El dibujo ocupa la franja central (380 px de alto). `MainMenuUI` lo recorta y solo estira el tramo central, así las puntas y sus estrellas no se deforman. |
+| `brillo_boton.png` | 640 × 200, transparente | Resplandor que aparece detrás del botón resaltado o seleccionado. |
+| `estrella_menu.png` | 96 × 96, transparente | Estrella de cuatro puntas que separa los controles. |
+| `linea_pie.png` | 360 × 28, transparente | Línea dorada a cada lado del pie, con el rombo a la derecha (la del otro lado se voltea por código). |
 
 ### Portadas (`docs/arte`)
 
@@ -131,6 +136,7 @@ licencia va al lado de cada fuente.
 | `Anton-Regular.ttf` | Títulos, botones, banners de horda («PRIMERA HORDA»), victoria y derrota |
 | `FiraSans-SemiBold.ttf` | HUD, controles, diálogos |
 | `FiraSans-Bold.ttf` | Números de daño y contadores |
+| `Gupter-Bold.ttf` | Botones, controles y pie del menú principal ornamentado |
 
 `UiKit` usa `UI.Text` (legacy), que acepta los TTF tal cual. Si después pasan a TextMeshPro, creen el Font Asset en
 **Window > TextMeshPro > Font Asset Creator** desde estos mismos TTF. Para un toque de 8 bits en los números de daño,

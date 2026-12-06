@@ -184,12 +184,24 @@ MonoBehaviour:
   footer: "Desarrollo de Videojuegos \xB7 Univalle"
   titleColor: {r: 0.85, g: 0.6, b: 1, a: 1}
   background: {fileID: 21300000, guid: 26fc27a3998d85adf9eecdadef533e5c, type: 3}
-  logo: {fileID: 21300000, guid: a32c40acea5465c89b6e08a5d46cf94d, type: 3}
+  logo: {fileID: 21300000, guid: 3e8a5a6e86ec9864f892ca943b62078d, type: 3}
   buttonSprite: {fileID: 21300000, guid: 4a66d16a5f671562db5a8443a0df7fdc, type: 3}
   buttonHoverSprite: {fileID: 21300000, guid: 85ad8909a581e00fe9c2f6b66e82100f, type: 3}
   titleFont: {fileID: 12800000, guid: c1d1f74e95314abdfb868fcc1092939c, type: 3}
   bodyFont: {fileID: 12800000, guid: 5d3b697ba75ee47b4a879cfaeb1cb2ff, type: 3}
   logoOnLeft: 1
+  buttonFrame: {fileID: 21300000, guid: 102a79e433b07dd41b39bb57cd96349b, type: 3}
+  buttonFrameArea:
+    serializedVersion: 2
+    x: 0
+    y: 0.335
+    width: 1
+    height: 0.33
+  buttonFrameCap: 0.149
+  buttonGlow: {fileID: 21300000, guid: 5166cfe9ee3cc9549bd6eb709f157603, type: 3}
+  separator: {fileID: 21300000, guid: c6b426c1bd42d51408cfe468ea5a6374, type: 3}
+  footerLine: {fileID: 21300000, guid: ad9e23f0519574041bb4ce907885e943, type: 3}
+  ornateFont: {fileID: 12800000, guid: 6ac996551ba7db845a8f08a407a41c6f, type: 3}
 --- !u!4 &332002652
 Transform:
   m_ObjectHideFlags: 0

@@ -28,6 +28,7 @@ Para escribir en otra carpeta: `TLB_REPO=/ruta/a/otra/copia python Tools/Art/bui
 | `icons.py` | `Art/UI/Icons/*.png` y `Art/UI/Icons/SinMarco/*.png`, usando el espadón y el laúd recortados |
 | `ui.py` | Botones, panel, nota y corona en `Art/UI/Menu` |
 | `logo.py` | `Art/UI/Menu/logo_titulo.png` |
+| `menu_ornaments.py` | `Art/UI/Menu/estrella_menu.png`, `linea_pie.png` y `brillo_boton.png`. Solo necesita Pillow y se ejecuta aparte: `python Tools/Art/menu_ornaments.py` |
 | `menu_bg.py` | `Art/UI/Menu/fondo_pueblo.png` (el pueblo de día) |
 | `cover.py` | `Art/UI/Menu/fondo_menu.png` (portada JRPG sin logo), `docs/arte/portada_16x9.jpg` y `docs/arte/portada_caja.jpg` |
 | `textures.py` | `Art/Environment/Pueblo/Textures/*.png` (con `_normal`) |
