@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Companions.Brasa.FlameCurtainAbilityData
   displayName: Cortina de fuego
   description: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 481a7118cbd947d5a62113fd3082aa96, type: 3}
   castTime: 1
   cooldown: 14
   cancelCooldown: 2

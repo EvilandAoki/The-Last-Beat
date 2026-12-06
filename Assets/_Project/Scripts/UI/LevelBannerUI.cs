@@ -6,10 +6,12 @@ using UnityEngine.UI;
 namespace TheLastBeat.UI
 {
     /// <summary>
-    /// Lo que se ve del flujo del nivel (tarea 20), con el estilo del HUD y sin tocarlo:
-    ///  - En el centro, los mensajes de LevelFlow ("El pueblo está en silencio...", el nombre de cada horda,
-    ///    "¡Horda superada!"): aparecen, se quedan un momento y se desvanecen.
-    ///  - Arriba a la derecha, durante el combate, la horda actual y los enemigos que quedan; al final, "PUEBLO LIBERADO".
+    /// Lo que se ve del flujo del nivel (tarea 20; rediseñado en la tarea 117), con el estilo del HUD y sin tocarlo:
+    ///  - Arriba al centro (a 236 px del borde), los mensajes de LevelFlow ("El pueblo está en silencio...", el nombre de
+    ///    cada horda, "¡Horda superada!"): sin franja de lado a lado, con dos filetes dorados y un rombo a cada lado del
+    ///    texto. Aparecen, se quedan un momento y se desvanecen, entre el marco del grupo y el minimapa, sin taparlos.
+    ///  - La horda y los enemigos que quedan: en los niveles con minimapa (Nivel1Director) los muestra el minimapa debajo
+    ///    del objetivo; en los demás, una placa pequeña arriba a la derecha. Al final, "PUEBLO LIBERADO".
     /// Construye su propio Canvas por código. Usa tiempo real para no congelarse en la derrota (timeScale 0).
     /// </summary>
     public class LevelBannerUI : MonoBehaviour
@@ -25,9 +27,13 @@ namespace TheLastBeat.UI
         [SerializeField] private Color waveColor = new Color(1f, 0.85f, 0.35f);
         [SerializeField] private string clearedText = "PUEBLO LIBERADO";
 
+        private const int BannerSize = 40;
+        private const float MaxTextWidth = 1100f;
+
         private WaveSpawner spawner;
         private CanvasGroup bannerGroup;
         private Text bannerText;
+        private RectTransform lineLeft, lineRight, gemLeft, gemRight;
         private GameObject wavePanel;
         private Text waveText;
         private Text enemiesText;
@@ -91,17 +97,37 @@ namespace TheLastBeat.UI
             SubscribeSpawner(subscribed);
         }
 
-        /// <summary>Muestra un mensaje en el centro de la pantalla.</summary>
+        /// <summary>Muestra un mensaje arriba al centro de la pantalla.</summary>
         public void Show(string message)
         {
             if (string.IsNullOrEmpty(message)) return;
             bannerText.text = message;
+            LayoutBanner();
             if (running != null) StopCoroutine(running);
             running = StartCoroutine(PlayBanner());
         }
 
+        /// <summary>Ajusta el tamaño del texto si es muy largo y pega los filetes y los rombos a sus lados.</summary>
+        private void LayoutBanner()
+        {
+            bannerText.fontSize = BannerSize;
+            float width = bannerText.preferredWidth;
+            if (width > MaxTextWidth)
+            {
+                bannerText.fontSize = Mathf.Max(24, Mathf.FloorToInt(BannerSize * MaxTextWidth / width));
+                width = bannerText.preferredWidth;
+            }
+
+            float half = width / 2f;
+            gemLeft.anchoredPosition = new Vector2(-(half + 20f), 0f);
+            gemRight.anchoredPosition = new Vector2(half + 20f, 0f);
+            lineLeft.anchoredPosition = new Vector2(-(half + 40f + 50f), 0f);
+            lineRight.anchoredPosition = new Vector2(half + 40f + 50f, 0f);
+        }
+
         private void HandleWaveStarted(int index, Wave wave)
         {
+            if (wavePanel == null) return;
             wavePanel.SetActive(true);
             waveText.text = $"HORDA {index + 1} / {spawner.WaveCount}";
             shownAlive = -1;
@@ -109,6 +135,7 @@ namespace TheLastBeat.UI
 
         private void HandleAllCleared()
         {
+            if (wavePanel == null) return;
             if (flow != null && flow.UseEncounters) return; // con arenas, "pueblo liberado" lo decide el director
             wavePanel.SetActive(true);
             waveText.text = clearedText;
@@ -118,7 +145,7 @@ namespace TheLastBeat.UI
         private void Update()
         {
             // El contador cambia muchas veces por segundo en combate: solo se reescribe cuando cambia el número.
-            if (spawner == null || !spawner.IsRunning || !wavePanel.activeSelf) return;
+            if (wavePanel == null || spawner == null || !spawner.IsRunning || !wavePanel.activeSelf) return;
             int alive = spawner.AliveCount;
             if (alive == shownAlive) return;
             shownAlive = alive;
@@ -152,26 +179,44 @@ namespace TheLastBeat.UI
         {
             Transform root = UiKit.CreateCanvas(transform, "CanvasNivel", 20, false).transform;
 
-            // Franja central para los mensajes.
-            RectTransform band = UiKit.Rect(root, "Mensaje", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 220f), new Vector2(0f, 110f));
-            UiTheme theme = UiTheme.Current;
-            UiKit.Fill(band, theme != null ? new Color(theme.darkWood.r, theme.darkWood.g, theme.darkWood.b, 0.6f) : new Color(0f, 0f, 0f, 0.45f));
+            // Mensaje: arriba al centro, a 236 px del borde, 72 de alto. Sin fondo: el texto lleva sombra y contorno suave.
+            RectTransform band = HudKit.At(root, "Mensaje", HudKit.TopCenter, new Vector2(0f, -236f), new Vector2(1400f, 72f));
             bannerGroup = band.gameObject.AddComponent<CanvasGroup>();
             bannerGroup.alpha = 0f;
             bannerGroup.blocksRaycasts = false;
-            bannerText = UiKit.Label(UiKit.Stretch(band, "Texto"), string.Empty, 56, TextAnchor.MiddleCenter, Color.white, UiFont.Title);
+            bannerGroup.interactable = false;
 
-            // Panel de hordas, arriba a la derecha (el HUD ocupa arriba a la izquierda y abajo al centro).
-            RectTransform panel = UiKit.Rect(root, "Hordas", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-32f, -32f), new Vector2(460f, 150f));
-            UiKit.Panel(panel);
-            waveText = UiKit.Label(UiKit.Rect(panel, "Horda", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -28f), new Vector2(-80f, 52f)), string.Empty, 40, TextAnchor.MiddleCenter, waveColor, UiFont.Title);
-            enemiesText = UiKit.Label(UiKit.Rect(panel, "Enemigos", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 26f), new Vector2(-80f, 40f)), string.Empty, 28, TextAnchor.MiddleCenter, Color.white, UiFont.Number);
+            lineLeft = Ornament(band, "FileteIzq", new Vector2(100f, 1f), false);
+            gemLeft = Ornament(band, "RomboIzq", new Vector2(11f, 11f), true);
+            gemRight = Ornament(band, "RomboDer", new Vector2(11f, 11f), true);
+            lineRight = Ornament(band, "FileteDer", new Vector2(100f, 1f), false);
+
+            bannerText = HudKit.Label(HudKit.At(band, "Texto", HudKit.Center, Vector2.zero, new Vector2(MaxTextWidth, 72f)), string.Empty,
+                BannerSize, TextAnchor.MiddleCenter, HudKit.Ink, UiFont.Title, 3f);
+            var soft = bannerText.gameObject.AddComponent<Outline>();
+            soft.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            soft.effectDistance = new Vector2(2f, -2f);
+
+            // Con minimapa, la horda va debajo del objetivo: aquí no se repite.
+            if (FindFirstObjectByType<Nivel1Director>() != null) return;
+
+            // Placa de hordas arriba a la derecha (para los niveles sin minimapa).
+            RectTransform panel = HudKit.At(root, "Hordas", HudKit.TopRight, new Vector2(-20f, -20f), new Vector2(300f, 84f));
+            HudKit.Plate(panel);
+            waveText = HudKit.Label(HudKit.At(panel, "Horda", HudKit.TopCenter, new Vector2(0f, -8f), new Vector2(280f, 36f)), string.Empty,
+                26, TextAnchor.UpperCenter, waveColor, UiFont.Title);
+            enemiesText = HudKit.Label(HudKit.At(panel, "Enemigos", HudKit.TopCenter, new Vector2(0f, -48f), new Vector2(280f, 26f)), string.Empty,
+                18, TextAnchor.UpperCenter, HudKit.Ink, UiFont.Number);
             wavePanel = panel.gameObject;
             wavePanel.SetActive(false);
+        }
+
+        private static RectTransform Ornament(RectTransform parent, string name, Vector2 size, bool diamond)
+        {
+            RectTransform rect = HudKit.At(parent, name, HudKit.Center, Vector2.zero, size);
+            if (diamond) HudKit.Diamond(rect, true, HudKit.Gold);
+            else HudKit.Picture(rect, HudSprites.Square, new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.8f));
+            return rect;
         }
     }
 }

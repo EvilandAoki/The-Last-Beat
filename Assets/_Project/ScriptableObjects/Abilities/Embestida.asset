@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Abilities.ChargeAbilityData
   displayName: Embestida
   description: "Carga corta hacia delante que golpea todo lo que hay en la l\xEDnea."
-  icon: {fileID: 21300000, guid: 8e4c6e99bd9a77f41ac80e03c758708c, type: 3}
+  icon: {fileID: 21300000, guid: cac7306b46374afaabd78ad0944d5799, type: 3}
   cooldown: 8
   damage: 30
   radius: 1.1
