@@ -501,3 +501,8 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
   anillo lo alcanza (antes silenciaba a todos a los 1,5 s, con el anillo a poco más de la mitad, y además se dibujaba encima el anillo genérico).
 - **`AnimationTimingProbe`** (con pantalla, `-executeMethod TheLastBeat.DebugTools.AnimationTimingProbe.Run`) escribe `Logs/anim_timing.txt` con los tiempos reales entre el código y las animaciones del
   arquero, el bruto y el silencio de Varkas. No comprueba nada: sirve para mirar.
+
+## Huida del arquero
+- Al huir **se da la vuelta y corre** (`Run`). `ArcherAttack` lo mueve con `agent.Move`, que no cambia `agent.velocity`, así que él mismo escribe `Speed` con lo que de verdad se movió; sin eso el
+  valor quedaba en 0 y se deslizaba en reposo (el «no camina después de disparar»). El `Retreat` de `Arquero.controller` (caminar de espaldas, clip a 1 m/s) ya no se usa: huye a unos 4 m/s y
+  patinaba. Si más adelante se quiere que retroceda mirando al héroe, hay que bajar la huida a unos 1,5 m/s. La prueba del arquero (`ArcherProbe`) comprueba que huye corriendo.
