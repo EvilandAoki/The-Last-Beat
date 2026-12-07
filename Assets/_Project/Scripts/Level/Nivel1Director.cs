@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TheLastBeat.Audio;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Gromm;
+using TheLastBeat.Enemies.Boss;
 using TheLastBeat.Player;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -17,6 +19,10 @@ namespace TheLastBeat.Level
     ///  · 6 teniente corrupto (arena F2) · 7 vuelve la música (final en la tarima).
     /// Los ZoneTrigger llaman a los métodos On...Entered (conectados por el editor). Los textos son provisionales: los
     /// reescribe el director de historia, por eso están todos aquí como campos.
+    /// Guion del capítulo 1 (tarea 60): llegada en la puerta (T_Puerta), mercado_fin, puente (T_Puente), revelacion antes de
+    /// union_tanque si el grupo no pasó por el granero, y teniente_cae al caer Varkas, antes de que la cámara vaya a la tarima.
+    /// Granero (tarea 124): si el grupo pasó por él, los aldeanos trancan la puerta de los brutos y el patio abre el puente sin
+    /// esperarlos; quien se acerca a la puerta se queda a ayudar (salen los brutos y, al caer, aldeanos_despedida).
     /// Con LevelFlow.useEncounters, el director le dice qué spawner está activo y le pide la victoria.
     /// Los aldeanos y el tanque nunca son enemigos: los soldados del ejército del rey son los únicos Team.Demons.
     /// </summary>
@@ -52,6 +58,16 @@ namespace TheLastBeat.Level
         [Tooltip("Pausa entre que el tanque se une y sale el teniente.")]
         [SerializeField, Min(0f)] private float lieutenantDelay = 3f;
 
+        [Header("Granero (tarea 124)")]
+        [Tooltip("Spawner de la arena del patio que trancan los aldeanos si el grupo pasó por el granero (el de los brutos).")]
+        [SerializeField, Min(0)] private int patioHeldSpawner = 1;
+        [Tooltip("Dónde sujetan los aldeanos la puerta de los brutos, mirando hacia ella. Van los primeros de la lista de aldeanos, uno por punto.")]
+        [SerializeField] private Transform[] puestosPuerta = new Transform[0];
+        [Tooltip("Donde el desvío del granero sale a la calle, sobre el NavMesh conectado al patio: de ahí parten hacia la puerta y ahí vuelven tras la despedida.")]
+        [SerializeField] private Transform salidaGranero;
+        [Tooltip("A esta distancia de los aldeanos de la puerta, con el puente ya abierto, el grupo se queda a ayudarlos.")]
+        [SerializeField, Min(1f)] private float ayudarRadius = 4f;
+
         [Header("Textos provisionales (los reescribe Kevin)")]
         [SerializeField] private string mercadoClearedText = "¡Horda superada! Sigue la calle";
         [SerializeField] private string refugioText1 = "Hay gente escondida en el granero...";
@@ -63,14 +79,21 @@ namespace TheLastBeat.Level
         [SerializeField] private string finaleText = "¡El pueblo vuelve a sonar!";
         [SerializeField] private string debtText = "Le debo la vida a mi pueblo… y a ustedes. Desde hoy, peleo a su lado.";
         [SerializeField] private string tankFellText = "El demonio tanque cayó";
+        [SerializeField] private string aldeanosHoldText = "Los aldeanos de Retumbar entretienen a parte del ejército";
+        [SerializeField] private string bridgeFreeText = "Puente libre. Puedes cruzar o ayudar a los aldeanos";
         [SerializeField, Min(0.5f)] private float messageGap = 3.5f;
         [Header("Diálogos (docs/DIALOGOS.md, tarea 59)")]
         [Tooltip("Llegada, descubrimiento, unión del tanque, teniente y cierre se cuentan con el sistema de diálogos. " +
                  "Si una escena no existe, sale el texto provisional de arriba.")]
         [SerializeField] private bool dialogos = true;
 
+        private const float IntroSeconds = 4f; // lo que tarda en irse el letrero de entrada de LevelFlow
+
         private bool finaleStarted;
         private bool refugioSeen;
+        private bool llegadaSeen, puenteSeen;
+        private bool graneroHolding;   // los aldeanos trancan la puerta de los brutos (tarea 124)
+        private bool varkasDefeated, tenienteCaeSonando;
 
         /// <summary>Empieza el final: el punto 4 (Volume de URP, saturación, luz) se conecta aquí.</summary>
         public event Action FinaleStarted;
@@ -109,6 +132,8 @@ namespace TheLastBeat.Level
             Hook(arenaTeniente, true);
             if (arenaMercado != null) arenaMercado.Cleared += OnMercadoCleared;
             if (arenaPatio != null) arenaPatio.InnerGateOpened += OnPatioGate;
+            if (arenaPatio != null) arenaPatio.Cleared += OnPatioCleared;
+            Varkas.AnyDefeated += OnVarkasDefeated;
             if (arenaRescate != null) arenaRescate.Cleared += OnRescateCleared;
             if (arenaTeniente != null) arenaTeniente.Cleared += OnTenienteCleared;
             IRescuedCompanion companion = Companion;
@@ -123,6 +148,8 @@ namespace TheLastBeat.Level
             Hook(arenaTeniente, false);
             if (arenaMercado != null) arenaMercado.Cleared -= OnMercadoCleared;
             if (arenaPatio != null) arenaPatio.InnerGateOpened -= OnPatioGate;
+            if (arenaPatio != null) arenaPatio.Cleared -= OnPatioCleared;
+            Varkas.AnyDefeated -= OnVarkasDefeated;
             if (arenaRescate != null) arenaRescate.Cleared -= OnRescateCleared;
             if (arenaTeniente != null) arenaTeniente.Cleared -= OnTenienteCleared;
             IRescuedCompanion companion = Companion;
@@ -157,6 +184,22 @@ namespace TheLastBeat.Level
 
         // ---------------------------------------------------------------- Triggers (ZoneTrigger → UnityEvent)
 
+        /// <summary>Paso 1. Llegada a la puerta del pueblo (T_Puerta), bajo los estandartes del rey.</summary>
+        public void OnPuertaEntered()
+        {
+            if (llegadaSeen) return;
+            llegadaSeen = true;
+            StartCoroutine(Llegada());
+        }
+
+        /// <summary>Paso 4. Al llegar al puente (T_Puente), ya abierto: se oyen los golpes de Gromm al otro lado.</summary>
+        public void OnPuenteEntered()
+        {
+            if (puenteSeen || (arenaPatio != null && !arenaPatio.IsCleared)) return;
+            puenteSeen = true;
+            StartCoroutine(Dialogo("puente"));
+        }
+
         /// <summary>Paso 2. La canción empieza y sale la primera horda.</summary>
         public void OnMercadoEntered()
         {
@@ -176,7 +219,9 @@ namespace TheLastBeat.Level
         public void OnPatioEntered()
         {
             if (arenaMercado != null && !arenaMercado.IsCleared) return;
-            if (arenaPatio != null) arenaPatio.Begin();
+            if (arenaPatio == null || arenaPatio.IsStarted) return;
+            if (refugioSeen) StartCoroutine(SendVillagersToGate());
+            arenaPatio.Begin();
         }
 
         /// <summary>Paso 5. Solo si el patio terminó. Se rescata al tanque.</summary>
@@ -189,16 +234,25 @@ namespace TheLastBeat.Level
 
         // ---------------------------------------------------------------- Pasos
 
-        private void OnMercadoCleared() => Say(mercadoClearedText);
+        private void OnMercadoCleared() => StartCoroutine(MercadoFin());
 
-        // Paso 1: diálogo de llegada, cuando ya se fue el letrero de entrada de LevelFlow ("El pueblo está en silencio...").
-        private IEnumerator Start()
+        private IEnumerator MercadoFin()
+        {
+            yield return Dialogo("mercado_fin");
+            Say(mercadoClearedText); // y el letrero dice adónde seguir
+        }
+
+        private void Start()
         {
             // Antes del rescate Gromm defiende su punto (no baja de 1 de vida) en lugar de seguir al caballero.
             // (Gromm nace como parte del grupo para las pruebas, así que se le ordena defender sin mirar si ya está unido.)
             if (gromm != null) gromm.StartDefending();
+        }
 
-            yield return new WaitForSeconds(4f);
+        // Paso 1: diálogo de llegada, cuando ya se fue el letrero de entrada de LevelFlow («Capítulo 1 · El silencio de Retumbar»).
+        private IEnumerator Llegada()
+        {
+            while (Time.timeSinceLevelLoad < IntroSeconds) yield return null;
             yield return Dialogo("llegada");
         }
 
@@ -224,6 +278,113 @@ namespace TheLastBeat.Level
 
         private void OnPatioGate(int index) => Say(brutosText);
 
+        // ---------------------------------------------------------------- Granero (tarea 124)
+
+        // El grupo pasó por el granero: los aldeanos salen y trancan la puerta de los brutos, y el patio abre el puente sin
+        // esperar a los brutos, que se quedan detrás de la puerta.
+        private IEnumerator SendVillagersToGate()
+        {
+            int count = Mathf.Min(puestosPuerta.Length, aldeanos.Length);
+            if (count == 0 || arenaPatio == null) yield break;
+            arenaPatio.Hold(patioHeldSpawner);
+            graneroHolding = arenaPatio.IsHeld(patioHeldSpawner);
+            if (!graneroHolding) yield break;
+
+            var walking = new List<VillagerPlaceholder>(count);
+            for (int i = 0; i < count; i++)
+            {
+                VillagerPlaceholder villager = aldeanos[i];
+                Transform spot = puestosPuerta[i];
+                if (villager == null || spot == null) continue;
+                villager.LookTarget = spot.position + spot.forward * 2f;
+                villager.WarpAndGo(salidaGranero != null ? salidaGranero.position : spot.position, spot.position);
+                walking.Add(villager);
+                yield return new WaitForSeconds(villagerStagger);
+            }
+
+            // Cada uno empieza a empujar al llegar a su puesto.
+            while (graneroHolding && walking.Count > 0)
+            {
+                for (int i = walking.Count - 1; i >= 0; i--)
+                {
+                    if (!walking[i].Arrived) continue;
+                    walking[i].SetPushing(true);
+                    walking.RemoveAt(i);
+                }
+
+                yield return null;
+            }
+        }
+
+        private void OnPatioCleared()
+        {
+            if (graneroHolding) StartCoroutine(GraneroChoice());
+        }
+
+        // Puente abierto con los brutos trancados: los dos letreros del granero y, después, el grupo elige. Cruzar es seguir
+        // (OnPuenteEntered) y los brutos se quedan detrás de la puerta; acercarse a los aldeanos es quedarse a ayudarlos.
+        private IEnumerator GraneroChoice()
+        {
+            yield return new WaitForSeconds(1.5f);
+            Say(aldeanosHoldText);
+            yield return new WaitForSeconds(messageGap);
+            Say(bridgeFreeText);
+
+            Vector3 gate = GateCenter();
+            while (graneroHolding && (arenaRescate == null || !arenaRescate.IsStarted))
+            {
+                if (knight != null && FlatDistance(knight.transform.position, gate) <= ayudarRadius)
+                {
+                    yield return HelpVillagers();
+                    yield break;
+                }
+
+                yield return null;
+            }
+        }
+
+        // Los aldeanos sueltan la puerta y se apartan, salen los brutos y, cuando caen todos, se despiden y vuelven al granero.
+        private IEnumerator HelpVillagers()
+        {
+            graneroHolding = false;
+            int count = Mathf.Min(puestosPuerta.Length, aldeanos.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (aldeanos[i] == null || puestosPuerta[i] == null) continue;
+                aldeanos[i].SetPushing(false);
+                aldeanos[i].GoTo(puestosPuerta[i].position - puestosPuerta[i].forward * 4f);
+            }
+
+            arenaPatio.Release(patioHeldSpawner); // InnerGateOpened: «Rompen la puerta del patio lateral»
+            WaveSpawner brutes = patioHeldSpawner < arenaPatio.Spawners.Count ? arenaPatio.Spawners[patioHeldSpawner] : null;
+            while (brutes != null && !brutes.IsFinished) yield return null;
+            if (arenaRescate != null && arenaRescate.IsStarted) yield break; // ya se fueron a la plaza
+
+            yield return Dialogo("aldeanos_despedida");
+            for (int i = 0; i < count; i++)
+                if (aldeanos[i] != null && salidaGranero != null) aldeanos[i].GoTo(salidaGranero.position);
+        }
+
+        private Vector3 GateCenter()
+        {
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            foreach (Transform spot in puestosPuerta)
+            {
+                if (spot == null) continue;
+                sum += spot.position;
+                n++;
+            }
+
+            return n > 0 ? sum / n : transform.position;
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = b.y;
+            return Vector3.Distance(a, b);
+        }
+
         private void OnRescateCleared()
         {
             IRescuedCompanion companion = Companion;
@@ -233,6 +394,8 @@ namespace TheLastBeat.Level
 
         private IEnumerator TankJoinsThenLieutenant()
         {
+            // Quien no pasó por el granero no sabe todavía quién es el demonio de la plaza.
+            if (!refugioSeen) yield return Dialogo("revelacion");
             if (HayDialogo("union_tanque")) yield return Dialogo("union_tanque");
             else Say(tankJoinsText);
             yield return StartLieutenant();
@@ -252,6 +415,21 @@ namespace TheLastBeat.Level
             if (!finaleStarted) StartCoroutine(Finale());
         }
 
+        // Paso 6: al caer Varkas, aunque queden soldados (el diálogo pausa el juego). El final espera a que termine.
+        private void OnVarkasDefeated(Varkas varkas)
+        {
+            if (varkasDefeated) return;
+            varkasDefeated = true;
+            tenienteCaeSonando = true;
+            StartCoroutine(TenienteCae());
+        }
+
+        private IEnumerator TenienteCae()
+        {
+            yield return Dialogo("teniente_cae");
+            tenienteCaeSonando = false;
+        }
+
         private void OnTankFell()
         {
             Say(tankFellText); // el nivel sigue, sin derrota
@@ -262,6 +440,11 @@ namespace TheLastBeat.Level
         private IEnumerator Finale()
         {
             finaleStarted = true;
+            // La arena y Varkas avisan de la misma muerte en orden incierto: un frame para que llegue Defeated, y teniente_cae
+            // va antes de que la cámara vaya a la tarima.
+            yield return null;
+            while (tenienteCaeSonando) yield return null;
+            graneroHolding = false;
             FinaleStarted?.Invoke();
 
             PlayerInputReader input = knight != null ? knight.GetComponent<PlayerInputReader>() : null;
@@ -291,6 +474,7 @@ namespace TheLastBeat.Level
             for (int i = 0; i < aldeanos.Length && i < publico.Length; i++)
             {
                 if (aldeanos[i] == null || publico[i] == null) continue;
+                aldeanos[i].SetPushing(false); // los que sujetaban la puerta de los brutos
                 aldeanos[i].LookTarget = lookAt;
                 Transform entrance = entradasAldeanos.Length > 0 ? entradasAldeanos[i % entradasAldeanos.Length] : null;
                 aldeanos[i].WarpAndGo(entrance != null ? entrance.position : publico[i].position, publico[i].position);

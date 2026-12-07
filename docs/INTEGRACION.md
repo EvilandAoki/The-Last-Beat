@@ -514,5 +514,30 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **Menú *Diálogos > Letreros del guion en Nivel1_v2*** (`Editor/GuionSetup.cs`): importa las escenas y pone cada letrero donde dice su fila: `LevelFlow.campo`,
   `Nivel1Director.campo` o `Ola_X`, horda N (el nombre de la horda, que sale al empezar). Solo cambia textos y es repetible.
 - **Después de *Nivel v2 > 1. Construir*** (que vuelve a poner los nombres provisionales de las hordas) hay que correrlo otra vez.
-- **Escenas que todavía no suenan en el nivel:** `mercado_fin`, `puente`, `revelacion` y `teniente_cae` las engancha #60; `aldeanos_despedida`, #124. El letrero
+- **Escenas del nivel:** `mercado_fin`, `puente`, `revelacion` y `teniente_cae` las engancha #60 y `aldeanos_despedida`, #124 (sección 21). El letrero
   del cambio de fase de Varkas es `phase2Text` en `Teniente.prefab` y ya coincide con el guion.
+
+## 21. El guion en el nivel y el granero opcional (tareas #60 y #124, línea B)
+
+- **Disparadores nuevos** (menú *Nivel v2 > Guion: puerta, puente y granero (sin regenerar)*, `Editor/Nivel1V2Guion.cs`; *1. Construir*
+  también los crea): `T_Puerta`, de la cara de la muralla hacia el camino, hace sonar `llegada` (espera a que se vaya el letrero de entrada);
+  `T_Puente`, entre `Barricada_Patio_N` y la rampa, hace sonar `puente` solo con el patio ya terminado (por eso no es de un solo uso).
+- **Director:** `mercado_fin` al limpiar el mercado (y después el letrero `mercadoClearedText`); `revelacion` antes de `union_tanque` si el
+  grupo no pasó por el granero; `teniente_cae` al caer Varkas (`Varkas.AnyDefeated`; el diálogo pausa el juego aunque queden adds) y el final
+  espera a que termine antes de mover la cámara.
+- **Granero (#124): los aldeanos trancan la puerta de los brutos.** Si el grupo pasó por `T_Refugio`, al empezar el patio las 4 primeras
+  aldeanas de `Nivel1Director.aldeanos` aparecen en `Salida_Granero` y empujan `Barricada_Brutos` desde `Aldeanos_Puerta_1..4` (animación
+  `Push` de Kevin). `ArenaEncounter.Hold(1)` deja salir a los brutos detrás de esa puerta, que no se abre, y la arena termina con los
+  soldados: se abre el puente y salen los letreros `aldeanosHoldText` y `bridgeFreeText`. Cruzar el puente es seguir (los brutos se quedan
+  trancados). Acercarse a menos de `ayudarRadius` (4 m) de las aldeanas es quedarse a ayudar: sueltan la puerta (`ArenaEncounter.Release`),
+  salen los brutos y, al caer, suena `aldeanos_despedida` y vuelven a la salida. Sin granero el patio es el de siempre.
+- **`Salida_Granero` está en la calle, no en el granero:** `Escombros_3` (collider de 0,8 m en la capa Ground) tapa la boca del desvío y lo
+  deja aislado en el NavMesh. El caballero llega rodeándolo por el pasto, pero los agentes (aldeanas, compañeros) no. El validador comprueba
+  que las aldeanas puedan caminar de la salida a sus puestos.
+- **Barricadas del puente (aviso de Sebastián):** el menú *Muros invisibles en los bordes* suma 4 tramos a los lados de `Barricada_Patio_N`
+  (z 16) y `Barricada_Puente` (z 29), hasta la muralla, con `NavMeshObstacle` para que tampoco las rodeen los enemigos ni los compañeros.
+- **Pruebas:** `GuionProbe` (con pantalla, `-executeMethod TheLastBeat.DebugTools.GuionProbe.Run`, variable `GUION_CAMINO` = `directo`,
+  `cruzar` o `ayudar`) juega el nivel entero con los diálogos encendidos y comprueba qué escenas suenan y en qué orden, los letreros del
+  granero, los brutos trancados y las aldeanas en la puerta (`Logs/guion_probe_{camino}.txt`). Usa `DialogueRunner.SceneStarted` y
+  `DialogueRunner.AutoAdvance` (solo pruebas: pasa las líneas sin teclado). `Editor/BatchmodeMute.cs` deja sin sonido cualquier prueba en
+  batchmode (`AudioListener.volume = 0` al entrar en Play; no cambia nada al abrir Unity normal).

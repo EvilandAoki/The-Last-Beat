@@ -13,6 +13,8 @@ namespace TheLastBeat.Level
     /// apagado) que se lanzan uno detrás de otro, o a la vez con Parallel. Begin cierra las barricadas de la arena;
     /// al caer todos los spawners abre las que corresponden.
     /// Las puertas internas abren una barricada justo antes de que empiece el spawner de su misma posición (los brutos).
+    /// Hold (tarea 124): un spawner sale detrás de su puerta interna, que no se abre, y la arena se da por superada sin esperarlo
+    /// (los aldeanos del granero trancan la puerta de los brutos); Release abre esa puerta. Solo en arenas sin Parallel.
     /// </summary>
     public class ArenaEncounter : MonoBehaviour
     {
@@ -34,6 +36,7 @@ namespace TheLastBeat.Level
         [SerializeField, Min(0f)] private float gatherTimeout = 3.5f;
 
         private bool started;
+        private readonly HashSet<int> held = new HashSet<int>();
 
         public bool IsStarted => started;
         public bool IsCleared { get; private set; }
@@ -45,6 +48,24 @@ namespace TheLastBeat.Level
         public event Action<WaveSpawner> SpawnerChanged;
         /// <summary>Se abrió una puerta interna (índice del spawner que va a salir).</summary>
         public event Action<int> InnerGateOpened;
+
+        /// <summary>
+        /// El spawner index sale detrás de su puerta interna, que se queda cerrada, y la arena termina sin esperarlo. Hay que pedirlo
+        /// antes de que le toque salir. No hace nada en una arena Parallel.
+        /// </summary>
+        public void Hold(int index)
+        {
+            if (parallel || index < 0 || index >= spawners.Count) return;
+            held.Add(index);
+        }
+
+        /// <summary>Abre la puerta interna del spawner trancado (InnerGateOpened avisa como siempre).</summary>
+        public void Release(int index)
+        {
+            if (held.Remove(index)) OpenInnerGate(index);
+        }
+
+        public bool IsHeld(int index) => held.Contains(index);
 
         public void Begin()
         {
@@ -132,9 +153,11 @@ namespace TheLastBeat.Level
                 {
                     WaveSpawner s = spawners[i];
                     if (s == null) continue;
-                    OpenInnerGate(i);
+                    bool isHeld = held.Contains(i);
+                    if (!isHeld) OpenInnerGate(i);
                     SetActive(s);
                     s.StartWaves();
+                    if (isHeld) continue; // sale detrás de su puerta cerrada: la arena no lo espera
                     while (!s.IsFinished) yield return null;
                 }
             }

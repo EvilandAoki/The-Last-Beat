@@ -237,8 +237,7 @@ Cuándo: epílogo (escena Epilogo), al pulsar Continuar en la pantalla de victor
 ## Letreros del nivel
 
 Lo que pasa en mitad de una pelea va como letrero (no pausa el juego). Van en el orden en que salen en el nivel. Los pone
-el menú *Letreros del guion en Nivel1_v2*; los letreros del granero («Los aldeanos de Retumbar entretienen a parte del
-ejército» y «Puente libre. Puedes cruzar o ayudar a los aldeanos») los pone #124.
+el menú *Letreros del guion en Nivel1_v2*. Los dos del granero solo salen si el grupo pasó por él (#124).
 
 | Dónde está | Texto |
 |---|---|
@@ -251,6 +250,8 @@ ejército» y «Puente libre. Puedes cruzar o ayudar a los aldeanos») los pone 
 | `Ola_Patio_Soldados` | ¡Emboscada en el patio del pozo! |
 | `Nivel1Director.brutosText` | ¡Rompen la puerta del patio lateral! |
 | `Ola_Patio_Brutos` | ¡Brutos! Que no lleguen a Lira |
+| `Nivel1Director.aldeanosHoldText` | Los aldeanos de Retumbar entretienen a parte del ejército |
+| `Nivel1Director.bridgeFreeText` | Puente libre. Puedes cruzar o ayudar a los aldeanos |
 | `Nivel1Director.rescateText` | ¡Un demonio pelea solo contra el ejército! |
 | `Ola_Rescate_Tanque` | ¡Defiendan al demonio de la plaza! |
 | `Ola_Rescate_Refuerzos` | ¡Más soldados por los callejones! |
@@ -263,5 +264,5 @@ ejército» y «Puente libre. Puedes cruzar o ayudar a los aldeanos») los pone 
 | `LevelFlow.bardDownMessage` | Lira cayó: la música se apagó |
 
 `Ola_Rescate_Tanque` no nombra a Gromm: quien no pasó por el granero todavía no sabe cómo se llama. Los textos de respaldo
-del director (`refugioText`, `tankJoinsText`, `lieutenantText` y `debtText`) solo salen si falta la escena
+del director (`refugioText1`, `refugioText2`, `tankJoinsText`, `lieutenantText` y `debtText`) solo salen si falta la escena
 de diálogo.
