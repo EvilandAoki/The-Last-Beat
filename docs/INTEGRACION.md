@@ -481,3 +481,9 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **Animator:** `Attack` (Barrido), `Silence`, `Leap`, `LungeRecover` y `PhaseChange` se interrumpen hacia `Walk` (y de ahí a `Run`) con `Speed > 0,1` justo después
   del golpe de cada clip. Antes solo salían por tiempo, cerca del final de un clip largo (el Barrido dura 2,2 s y el ataque acaba a los 1,4 s), y Varkas se movía sin
   animar los pies. Menú *Arte > Varkas: arreglar que al atacar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.
+
+## Ajustes del soldado
+- **`Speed` del Animator contra la velocidad base:** `EnemySoldier` (y Varkas) calculan `Speed` como velocidad ÷ `EnemySoldier.BaseSpeed`, no ÷ `agent.speed`. Con una ralentización
+  (hielo...) `agent.speed` baja, y dividiendo por ella marcaba siempre 1: el enemigo corría con las piernas a ritmo normal avanzando a la mitad. Ahora pasa a caminar. Vale para el
+  soldado y para el bruto, el arquero y el teniente, que heredan de él. El soldado ya salía bien al atacar: su `Attack` va en una capa de torso con máscara y el tajo cae a los
+  0,6 s del `windupTime`, igual que el clip.

@@ -207,7 +207,7 @@ namespace TheLastBeat.Enemies.Boss
         private void Update()
         {
             if (anim.IsValid && agent.enabled && agent.isOnNavMesh)
-                anim.SetFloat(SpeedHash, agent.speed > 0f ? agent.velocity.magnitude / agent.speed : 0f, 0.1f, Time.deltaTime);
+                anim.SetFloat(SpeedHash, soldier.BaseSpeed > 0f ? agent.velocity.magnitude / soldier.BaseSpeed : 0f, 0.1f, Time.deltaTime); // contra la velocidad base: ralentizado, camina
 
             if (soldier.IsDead) return;
 
