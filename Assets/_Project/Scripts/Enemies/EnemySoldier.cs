@@ -130,6 +130,9 @@ namespace TheLastBeat.Enemies
         public bool SuppressOwnAttacks { get; set; }
 
         /// <summary>true mientras alguien lo retiene (un ataque del jefe en curso): el soldado no se mueve ni elige objetivo.</summary>
+        /// <summary>Velocidad del agente sin ralentizaciones (la que tenía al nacer).</summary>
+        public float BaseSpeed => baseSpeed;
+
         public bool IsHeld => holds > 0;
         public void AddHold() => holds++;
         public void RemoveHold() => holds = Mathf.Max(0, holds - 1);
@@ -287,7 +290,9 @@ namespace TheLastBeat.Enemies
 
             if (animator != null)
             {
-                float speed = agent.speed > 0f ? agent.velocity.magnitude / agent.speed : 0f;
+                // Contra la velocidad base, no la actual: con la ralentización (hielo...) agent.speed baja, y dividiendo por ella marcaría
+                // siempre 1: correría con las piernas a ritmo normal avanzando a la mitad. Así pasa a caminar.
+                float speed = baseSpeed > 0f ? agent.velocity.magnitude / baseSpeed : 0f;
                 animator.SetFloat(SpeedHash, speed, 0.1f, dt);
             }
         }

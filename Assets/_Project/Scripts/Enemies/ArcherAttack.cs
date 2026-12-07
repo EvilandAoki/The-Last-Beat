@@ -5,6 +5,7 @@ using TheLastBeat.Combat;
 using TheLastBeat.Companions;
 using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Core;
+using TheLastBeat.Feedback;
 using TheLastBeat.VFX;
 using UnityEngine;
 using UnityEngine.AI;
@@ -80,6 +81,10 @@ namespace TheLastBeat.Enemies
         private KnockbackReceiver knockback;
         private EnemySounds sounds;
         private AnimatorParams anim;
+        // Efectos del modelo de Kevin (opcionales). Se buscan en Awake, antes de que se suelten a la raíz de la escena.
+        private ArcherBowVisual bowVisual;
+        private ArcherAimedShotVfx aimedVfx;
+        private ArcherArrowRainVfx rainVfx;
         private int heroesMask, obstacleMask;
 
         private Coroutine routine;
@@ -110,6 +115,9 @@ namespace TheLastBeat.Enemies
             knockback = GetComponent<KnockbackReceiver>();
             sounds = GetComponent<EnemySounds>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
+            bowVisual = GetComponentInChildren<ArcherBowVisual>(true);
+            aimedVfx = GetComponentInChildren<ArcherAimedShotVfx>(true);
+            rainVfx = GetComponentInChildren<ArcherArrowRainVfx>(true);
             heroesMask = GameLayers.HeroesMask;
             obstacleMask = GameLayers.ObstacleMask;
             soldier.SuppressOwnAttacks = true;
@@ -263,7 +271,16 @@ namespace TheLastBeat.Enemies
             telegraph = null;
 
             Play(sounds != null ? sounds.swing : null);
-            EnemyArrow.Fire(eye + direction * 0.6f, direction, arrowSpeed, range, aimWidth * 0.5f, arrowDamage, gameObject, health.Team, impact);
+            Vector3 origin = eye + direction * 0.6f;
+            // Con el modelo de Kevin la flecha que se ve es la suya (estela y chispas); la de aquí solo hace el daño.
+            EnemyArrow.Fire(origin, direction, arrowSpeed, range, aimWidth * 0.5f, arrowDamage, gameObject, health.Team, impact, aimedVfx == null);
+            if (aimedVfx != null)
+            {
+                Transform spawn = bowVisual != null ? bowVisual.ArrowSpawn : null;
+                Vector3 end = EnemyArrow.Preview(origin, direction, range, aimWidth * 0.5f, health.Team);
+                aimedVfx.Fire(spawn != null ? spawn.position : origin, end, arrowSpeed);
+            }
+
             shotReadyAt = Time.time + shotCooldown;
             ActionLanded?.Invoke(ArcherAction.Aim);
             yield return new WaitForSeconds(0.25f);
@@ -278,10 +295,11 @@ namespace TheLastBeat.Enemies
             anim.SetTrigger(RainHash);
             Play(sounds != null ? sounds.windup : null);
             telegraph = Telegraph.Circle(center, rainRadius, rainDelay);
+            if (rainVfx != null) rainVfx.Play(center, rainRadius, rainDelay); // sin aro: el aviso del suelo es el de Telegraph
             yield return Wait(rainDelay - RainFallTime);
 
-            // Las flechas se ven caer en el último momento; el daño llega cuando se llena el aviso.
-            for (int i = 0; i < rainArrows; i++)
+            // Las flechas se ven caer en el último momento; el daño llega cuando se llena el aviso. Con el modelo de Kevin las dibuja su efecto.
+            for (int i = 0; rainVfx == null && i < rainArrows; i++)
             {
                 Vector2 offset = UnityEngine.Random.insideUnitCircle * (rainRadius * 0.85f);
                 var landing = new Vector3(center.x + offset.x, center.y + 0.3f, center.z + offset.y);
@@ -305,7 +323,7 @@ namespace TheLastBeat.Enemies
             }
 
             Array.Clear(struck, 0, struckCount);
-            Vfx.Play(VfxKind.ArrowRain, center);
+            if (rainVfx == null) Vfx.Play(VfxKind.ArrowRain, center);
             Play(impact);
             rainReadyAt = Time.time + rainCooldown;
             shotReadyAt = Mathf.Max(shotReadyAt, Time.time + 0.8f);
@@ -379,6 +397,7 @@ namespace TheLastBeat.Enemies
         {
             if (routine != null) StopCoroutine(routine);
             routine = null;
+            if (Current == ArcherAction.Rain && rainVfx != null) rainVfx.Cancel(); // la lluvia que no llegó a caer tampoco se ve
             if (telegraph != null) telegraph.Cancel();
             telegraph = null;
             anim.SetBool(RetreatHash, false);

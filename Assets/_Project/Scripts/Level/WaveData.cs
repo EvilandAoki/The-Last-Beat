@@ -17,6 +17,10 @@ namespace TheLastBeat.Level
         [Min(1)] public int maxAlive = 8;
         [Tooltip("Pausa antes de que empiece esta horda.")]
         [Min(0f)] public float delayBefore = 2f;
+        [Tooltip("Enemigos del segundo pool del spawner (arqueros) que se mezclan en esta horda, repartidos entre los demás. Se suman a Count y cuentan para Max Alive. Sin segundo pool no salen.")]
+        [Min(0)] public int extraCount = 0;
+        [Tooltip("Enemigos del pool pesado del spawner (brutos) que se mezclan en esta horda, repartidos entre los demás. Se suman a Count y cuentan para Max Alive. Sin pool pesado no salen.")]
+        [Min(0)] public int heavyCount = 0;
     }
 
     /// <summary>

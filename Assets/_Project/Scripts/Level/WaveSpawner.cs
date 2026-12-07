@@ -19,6 +19,10 @@ namespace TheLastBeat.Level
     {
         [SerializeField] private WaveData data;
         [SerializeField] private EnemyPool pool;
+        [Tooltip("Pool de los enemigos extra de cada horda (los arqueros). Vacío: las hordas salen solo con el pool principal.")]
+        [SerializeField] private EnemyPool extraPool;
+        [Tooltip("Pool de los enemigos pesados de cada horda (los brutos). Vacío: las hordas salen sin ellos.")]
+        [SerializeField] private EnemyPool heavyPool;
         [Tooltip("Objeto cuyos hijos son los puntos de aparición (Spawns en Pueblo).")]
         [SerializeField] private Transform spawnPointsRoot;
 
@@ -98,15 +102,20 @@ namespace TheLastBeat.Level
                 if (wave.delayBefore > 0f) yield return new WaitForSeconds(wave.delayBefore);
 
                 CurrentWave = i;
-                if (logToConsole) Debug.Log($"[Hordas] Empieza {wave.name}: {wave.count} enemigos.", this);
+                int extras = extraPool != null ? wave.extraCount : 0;
+                int heavy = heavyPool != null ? wave.heavyCount : 0;
+                int total = wave.count + extras + heavy;
+                EnemyPool[] plan = PlanWave(total, extras, heavy);
+                if (logToConsole)
+                    Debug.Log($"[Hordas] Empieza {wave.name}: {wave.count} enemigos" + (extras > 0 ? $", {extras} extra" : "") + (heavy > 0 ? $", {heavy} pesados" : "") + ".", this);
                 OnWaveStarted?.Invoke(i, wave);
 
                 int spawned = 0;
-                while (spawned < wave.count)
+                while (spawned < total)
                 {
                     while (AliveCount >= wave.maxAlive) yield return null;
 
-                    if (SpawnOne())
+                    if (SpawnOne(plan[spawned]))
                     {
                         spawned++;
                         if (wave.spawnInterval > 0f) yield return new WaitForSeconds(wave.spawnInterval);
@@ -129,7 +138,31 @@ namespace TheLastBeat.Level
             OnAllWavesCleared?.Invoke();
         }
 
-        private bool SpawnOne()
+        /// <summary>
+        /// Qué pool saca cada aparición de la horda. Los pesados y los extras se reparten a intervalos iguales, no todos juntos al
+        /// principio ni al final; si dos caen en el mismo turno, el segundo pasa al siguiente libre.
+        /// </summary>
+        private EnemyPool[] PlanWave(int total, int extras, int heavy)
+        {
+            var plan = new EnemyPool[total];
+            for (int k = 0; k < heavy; k++) Place(plan, Mathf.RoundToInt((k + 1f) * total / (heavy + 1f)), heavyPool);
+            for (int j = 0; j < extras; j++) Place(plan, Mathf.RoundToInt((j + 1f) * total / (extras + 1f)), extraPool);
+            for (int i = 0; i < total; i++) if (plan[i] == null) plan[i] = pool;
+            return plan;
+        }
+
+        private static void Place(EnemyPool[] plan, int index, EnemyPool pool)
+        {
+            for (int i = 0; i < plan.Length; i++)
+            {
+                int at = (index + i) % plan.Length;
+                if (plan[at] != null) continue;
+                plan[at] = pool;
+                return;
+            }
+        }
+
+        private bool SpawnOne(EnemyPool from)
         {
             // Un soldado fuera del NavMesh no se podría mover y la horda nunca terminaría: si el punto no tiene NavMesh
             // cerca, no sale y se prueba otro punto en el siguiente frame.
@@ -152,7 +185,7 @@ namespace TheLastBeat.Level
                 if (direction.sqrMagnitude > 0.01f) rotation = Quaternion.LookRotation(direction);
             }
 
-            EnemySoldier soldier = pool.Spawn(position, rotation);
+            EnemySoldier soldier = from.Spawn(position, rotation);
             if (soldier == null) return false;
 
             AliveCount++;

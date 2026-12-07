@@ -155,6 +155,10 @@ Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las 
   - Gromm provisional (`TankPlaceholder`): `Speed` (float), `Kneel` (bool), `Hit` y `Die` (triggers).
   - Aldeano (`VillagerPlaceholder`): `Speed` (float), `Cower` y `Push` (bool) y `Celebrate` (trigger).
 - Con modelo animado, el aldeano y Gromm ya no se achatan para agacharse: lo hace su clip.
+- **Aldeanas en `Nivel1_v2` (#45):** *The Last Beat > Nivel v2 > Integrar aldeanas (sin regenerar)* cambia la cápsula de los 8 aldeanos por
+  `Aldeano.prefab` (repetible, no toca la escena más allá del hijo `Modelo`). El color y la celebración de cada una salen de su puesto entre
+  hermanos (`Aldeano_1`...`Aldeano_8`), así que no hay que reordenarlos. En el final, `Nivel1Director` dispara `Celebrate` en todas sobre el
+  siguiente tiempo de la música. `SetPushing` (parámetro `Push`) sigue sin quien lo llame: el desvío del granero no está hecho.
 
 ### Avisos de ataque en el suelo (#116)
 Los avisos usan cuatro materiales de `Resources/Avisos`: `Aviso_Area`, `Aviso_Relleno`, `Aviso_Borde` y `Aviso_Destello` (el relleno en
@@ -420,9 +424,9 @@ animación. Cuando el efecto de Kevin existe, el provisional correspondiente dej
 | Gromm | `GrommSlamVfx` (Golpe de compás y Temblor), `GrommRockWallVfx`, `GrommTauntMarkVfx` (`Mark` por cada provocado) | onda del compás, anillo y grietas del Temblor, rocas del Muro (el collider y el `NavMeshObstacle` siguen) |
 | Bruto | `BruteSmashVfx`, `BruteChargeVfx` (con `PlayCrash`) | impacto, polvo y choque provisionales; el aviso del suelo sigue siendo el de A1 (`drawWarning` apagado) |
 | Varkas | `VarkasSweepVfx`, `VarkasLungeVfx`, `VarkasLeapVfx` (aviso apagado: lo dibuja A1) y los que salen solos (silencio, cambio de fase, estela) | — |
-| Arquero | **sin conectar**: conserva la flecha, el aviso y la lluvia de Alejandro; los efectos `ArcherAimedShotVfx` y `ArcherArrowRainVfx` quedan quietos (`playWithAnimation` apagado) | — |
+| Arquero | `ArcherAimedShotVfx` (la flecha con estela y chispas) y `ArcherArrowRainVfx` (la flecha que sube y la lluvia), llamados desde `ArcherAttack` | la flecha de cubos de `EnemyArrow` y las flechas y el polvo de la lluvia provisionales; el aviso del suelo sigue siendo el de A1 (`Telegraph`) |
 
-Pendiente de la línea C: el modelo del aldeano y el evento `OnHit` en el tajo del soldado.
+Pendiente de la línea C: el evento `OnHit` en el tajo del soldado.
 
 ## 19. Ajustes tras probar el nivel (pista curativa, íconos, alcance de los aliados)
 
@@ -445,3 +449,41 @@ Pendiente de la línea C: el modelo del aldeano y el evento `OnHit` en el tajo d
 
 **Pendiente (línea B):** en los videos el caballero rodea la barricada de la plaza por el pasto. Con la reunión previa los aliados ya no dependen de eso, pero conviene
 revisar los colliders alrededor de la barricada de `Nivel1_v2`.
+
+## Arqueros en Nivel1_v2 (#55, #44)
+
+- **Dónde salen:** mezclados con los soldados, **a partir de la 2.ª etapa de cada arena** (las hordas de antes no cambian, los arqueros se suman):
+  +2 en mercado «¡Vienen más!», +2 con los brutos del patio, +2 en los refuerzos del rescate y +2 en la 2.ª horda de los adds del teniente. La 1.ª etapa
+  de cada arena queda igual. Mecanismo: `Wave.extraCount` (cuántos extra) y `WaveSpawner.extraPool` (de qué pool), repartidos a intervalos iguales dentro de
+  la horda; cuentan para `maxAlive`. Con `Pool_Arquero` compartido (máximo 2 a la vez por horda: la tarea 58 limita la horda a 3 flechas). Se ponen con
+  *The Last Beat > Nivel v2 > Integrar arqueros (sin regenerar)* (repetible; `ArchersPerWave` en el builder) y "1. Construir" ya los incluye. Para cambiar la
+  cantidad se edita `Extra Count` en el WaveData de cada horda.
+- **Efectos de Kevin conectados:** `ArcherAttack` busca `ArcherAimedShotVfx` y `ArcherArrowRainVfx` en Awake (antes de que se suelten a la raíz).
+  Flecha apuntada: al soltar, `EnemyArrow.Fire(..., showModel: false)` solo daña y `ArcherAimedShotVfx.Fire` dibuja el vuelo hasta donde
+  `EnemyArrow.Preview` dice que acabaría (héroe, pared o Muro de roca). Lluvia: `ArcherArrowRainVfx.Play(centro, radio, aviso)` al marcar el círculo;
+  un aturdimiento la corta con `Cancel()`. La flecha que sube al cielo sale sola con el evento `OnHit` del clip. Sin los efectos en el prefab,
+  todo vuelve a lo provisional.
+- **Pendiente de ver en pantalla:** que la flecha de Kevin salga de la mano del arco y que la lluvia caiga sobre el aviso, sin aro doble.
+- **Animator del arquero:** `Attack` y `SkyShot` se interrumpen hacia `Run` o `Retreat` con `Speed > 0,1` desde 0,1 s después de soltar la flecha. Antes solo salían
+  por tiempo (al 1,18 s de 1,30) y pasaban por `Idle`, así que el arquero ya se movía pero resbalaba sin animar los pies. Menú *Arte > Arquero: arreglar que al
+  disparar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.
+- **Brutos extra:** además, +1 bruto (`Wave.heavyCount` y `WaveSpawner.heavyPool`, con `Pool_Bruto`) en los refuerzos del rescate (F1) y en la 2.ª horda de los
+  adds del teniente (F2). Se reparte junto a los arqueros en la misma horda (cuenta para `maxAlive`). *Nivel v2 > Integrar brutos extra (sin regenerar)*
+  (repetible; `BrutesPerWave` en el builder); "1. Construir" ya lo incluye.
+- **Arremetida del bruto:** el estado `Charge` del Animator va a x3,02 (13 m/s sobre un clip de 4,3 m/s). Estaba ajustado a 7 m/s y los pies patinaban casi al
+  doble en el juego.
+
+## Ajustes del teniente (Varkas)
+
+- **Rugido del cambio de fase:** al pasar a la fase 2 Varkas se queda quieto `phaseChangePause` (1,2 s; el golpe de la contera cae a los 0,73 s del clip) y corta el
+  ataque que estuviera haciendo. Antes seguía andando (y podía seguir un ataque) mientras el clip rugía. Es un campo de `Varkas` en `Teniente.prefab`: con 0 vuelve a
+  como estaba. Es una ventana en la que se le puede pegar; si la pelea queda corta, se baja.
+- **Animator:** `Attack` (Barrido), `Silence`, `Leap`, `LungeRecover` y `PhaseChange` se interrumpen hacia `Walk` (y de ahí a `Run`) con `Speed > 0,1` justo después
+  del golpe de cada clip. Antes solo salían por tiempo, cerca del final de un clip largo (el Barrido dura 2,2 s y el ataque acaba a los 1,4 s), y Varkas se movía sin
+  animar los pies. Menú *Arte > Varkas: arreglar que al atacar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.
+
+## Ajustes del soldado
+- **`Speed` del Animator contra la velocidad base:** `EnemySoldier` (y Varkas) calculan `Speed` como velocidad ÷ `EnemySoldier.BaseSpeed`, no ÷ `agent.speed`. Con una ralentización
+  (hielo...) `agent.speed` baja, y dividiendo por ella marcaba siempre 1: el enemigo corría con las piernas a ritmo normal avanzando a la mitad. Ahora pasa a caminar. Vale para el
+  soldado y para el bruto, el arquero y el teniente, que heredan de él. El soldado ya salía bien al atacar: su `Attack` va en una capa de torso con máscara y el tajo cae a los
+  0,6 s del `windupTime`, igual que el clip.

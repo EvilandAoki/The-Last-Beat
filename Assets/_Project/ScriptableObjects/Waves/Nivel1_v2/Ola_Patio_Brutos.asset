@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Ola_Patio_Brutos
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveData
   waves:
-  - name: Brutos del ejército
+  - name: "Brutos del ej\xE9rcito"
     count: 2
     spawnInterval: 1
-    maxAlive: 2
+    maxAlive: 4
     delayBefore: 0.5
+    extraCount: 2

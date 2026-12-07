@@ -131,6 +131,16 @@ namespace TheLastBeat.Feedback
             Restart(dust, currentWarning);
         }
 
+        /// <summary>Corta la lluvia en marcha (el arquero aturdido o muerto antes de soltarla): apaga el aro y borra las flechas.</summary>
+        public void Cancel()
+        {
+            if (!running) return;
+            running = false;
+            if (ring != null) ring.gameObject.SetActive(false);
+            if (arrows != null) arrows.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (dust != null) dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
         private void Restart(ParticleSystem system, float delay)
         {
             if (system == null) return;

@@ -18,8 +18,12 @@ MonoBehaviour:
     spawnInterval: 0.8
     maxAlive: 4
     delayBefore: 6
+    extraCount: 0
+    heavyCount: 0
   - name: 
     count: 4
     spawnInterval: 0.8
     maxAlive: 4
     delayBefore: 6
+    extraCount: 2
+    heavyCount: 1
