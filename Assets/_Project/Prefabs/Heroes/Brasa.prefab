@@ -55,6 +55,7 @@ GameObject:
   - component: {fileID: 1773762399855014526}
   - component: {fileID: 7404037043989318477}
   - component: {fileID: 7198295597670935349}
+  - component: {fileID: 8243021733947899475}
   m_Layer: 7
   m_Name: Brasa
   m_TagString: Untagged
@@ -317,6 +318,69 @@ MonoBehaviour:
   enemiesToCurtain: 3
   curtainDistance: 4
   noCastDistance: 4
+--- !u!114 &8243021733947899475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3584392671963891159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 065bf552fd394439f9fcb727d3446366, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Audio.CompanionSounds
+  abilities:
+  - ability: FireballAbility
+    windup:
+      clips:
+      - {fileID: 8300000, guid: 16887156418f144ab8f838855b57c146, type: 3}
+      - {fileID: 8300000, guid: 859d3f9c847c84389926274a6f9a9522, type: 3}
+      volume: 0.8
+      pitchVariation: 0.06
+      minInterval: 0.2
+    release:
+      clips:
+      - {fileID: 8300000, guid: 2d81fe68a305844eeb7592c7a6b3c180, type: 3}
+      - {fileID: 8300000, guid: 130a0e1cb77744493bd69c7acb2f6259, type: 3}
+      volume: 0.9
+      pitchVariation: 0.06
+      minInterval: 0.1
+  - ability: SparkAbility
+    windup:
+      clips: []
+      volume: 1
+      pitchVariation: 0.05
+      minInterval: 0.05
+    release:
+      clips:
+      - {fileID: 8300000, guid: 2d81fe68a305844eeb7592c7a6b3c180, type: 3}
+      - {fileID: 8300000, guid: 130a0e1cb77744493bd69c7acb2f6259, type: 3}
+      volume: 0.35
+      pitchVariation: 0.06
+      minInterval: 0.15
+  - ability: FlameCurtainAbility
+    windup:
+      clips:
+      - {fileID: 8300000, guid: 16887156418f144ab8f838855b57c146, type: 3}
+      - {fileID: 8300000, guid: 859d3f9c847c84389926274a6f9a9522, type: 3}
+      volume: 0.8
+      pitchVariation: 0.06
+      minInterval: 0.2
+    release:
+      clips:
+      - {fileID: 8300000, guid: 5881a90a8432a446d8bf03ebb76c45cc, type: 3}
+      - {fileID: 8300000, guid: 4fb1d7d51033440e4af03710dd0b782c, type: 3}
+      volume: 0.9
+      pitchVariation: 0.06
+      minInterval: 0.1
+  fireballImpact:
+    clips:
+    - {fileID: 8300000, guid: 5881a90a8432a446d8bf03ebb76c45cc, type: 3}
+    - {fileID: 8300000, guid: 4fb1d7d51033440e4af03710dd0b782c, type: 3}
+    volume: 1
+    pitchVariation: 0.06
+    minInterval: 0.08
 --- !u!1 &5602474956010934276
 GameObject:
   m_ObjectHideFlags: 0
