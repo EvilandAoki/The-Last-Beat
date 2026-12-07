@@ -995,10 +995,10 @@ namespace TheLastBeat.DebugTools
             varkas.transform.position = knight.transform.position + new Vector3(2.5f, 0f, 0f);
             varkas.DebugForceAttack(VarkasAttack.Sweep, knight.GetComponent<Health>());
             yield return new WaitForSeconds(0.4f);
-            Check(ActiveTelegraphs() >= 1 && varkas.CurrentAttack == VarkasAttack.Sweep, "el Barrido muestra su aviso en el suelo");
+            Check((ActiveTelegraphs() >= 1 || GroundWarnings.Any()) && varkas.CurrentAttack == VarkasAttack.Sweep, "el Barrido muestra su aviso en el suelo");
             yield return new WaitForSeconds(1.2f);
             Check(knight.GetComponent<Health>().CurrentHealth <= kHp - 15f, $"el Barrido le hace daño al caballero ({kHp:0} a {knight.GetComponent<Health>().CurrentHealth:0})");
-            Check(ActiveTelegraphs() == 0 && !varkas.IsAttacking, "el aviso se apaga al terminar");
+            Check(ActiveTelegraphs() == 0 && !GroundWarnings.Any() && !varkas.IsAttacking, "el aviso se apaga al terminar");
             yield return new WaitForSeconds(0.8f);
 
             // --- Lanzada: línea hacia Lira, y queda clavado.
@@ -1037,7 +1037,7 @@ namespace TheLastBeat.DebugTools
             Check(song.IsSinging, "Lira canta antes de la orden");
             varkas.DebugForceAttack(VarkasAttack.Silence);
             yield return new WaitForSeconds(0.8f);
-            Check(ActiveTelegraphs() >= 1, "la Orden de silencio muestra el anillo que crece");
+            Check(ActiveTelegraphs() >= 1 || GroundWarnings.Any(), "la Orden de silencio muestra el anillo que crece");
             yield return new WaitForSeconds(1.3f);
             Check(song.IsSilenced && !song.IsSinging, "la Orden de silencio corta la canción de Lira");
             if (mage != null) Check(!mage.GetComponent<CompanionAbilityCaster>().IsCasting, "y corta el casteo de los hechizos");
@@ -1065,7 +1065,7 @@ namespace TheLastBeat.DebugTools
             float jHp = jumpTarget.CurrentHealth;
             varkas.DebugForceAttack(VarkasAttack.Leap, jumpTarget); // el blanco lo elige la prueba: si no, salta sobre el más cercano (Lira o el Aprendiz)
             yield return new WaitForSeconds(0.5f);
-            Check(ActiveTelegraphs() >= 1, "el Salto marca el círculo donde va a caer");
+            Check(ActiveTelegraphs() >= 1 || GroundWarnings.Any(), "el Salto marca el círculo donde va a caer");
             yield return new WaitForSeconds(1.8f);
             Check(jumpTarget.CurrentHealth <= jHp - 18f, $"el Salto le hace daño a quien estaba marcado ({jHp:0} a {jumpTarget.CurrentHealth:0})");
             Check(Flat(varkas.transform.position, markedPoint) < 2.5f, $"y Varkas cae sobre el punto marcado ({Flat(varkas.transform.position, markedPoint):0.0} m del punto; el blanco quedó a {Flat(jumpTransform.position, markedPoint):0.0} m)");
@@ -1078,8 +1078,8 @@ namespace TheLastBeat.DebugTools
             varkas.DebugForceAttack(VarkasAttack.Sweep, knight.GetComponent<Health>());
             yield return new WaitForSeconds(0.3f);
             varkas.GetComponent<StatusEffects>().Stun(1.5f);
-            yield return new WaitForSeconds(0.3f);
-            Check(!varkas.IsAttacking && ActiveTelegraphs() == 0, "aturdir a Varkas cancela el ataque y su aviso");
+            yield return new WaitForSeconds(0.7f); // la animación sale del ataque con una reacción al golpe y el aviso de Kevin se desvanece
+            Check(!varkas.IsAttacking && ActiveTelegraphs() == 0 && !GroundWarnings.Any(), "aturdir a Varkas cancela el ataque y su aviso");
             yield return new WaitForSeconds(1.5f);
             Check(knight.GetComponent<Health>().CurrentHealth >= kHp - 0.1f, "el ataque cancelado no hace daño");
 

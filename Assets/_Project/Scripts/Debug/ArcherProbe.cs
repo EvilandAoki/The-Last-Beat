@@ -80,10 +80,10 @@ namespace TheLastBeat.DebugTools
             float hp = lira.CurrentHealth;
             archer.DebugForce(ArcherAction.Aim, lira);
             yield return new WaitForSeconds(0.3f);
-            Check(archer.Current == ArcherAction.Aim && Telegraph.ActiveCount >= 1, "apunta con una línea roja en el suelo");
+            Check(archer.Current == ArcherAction.Aim && (Telegraph.ActiveCount >= 1 || GroundWarnings.Any()), "apunta con una línea en el suelo (la de Kevin, o la genérica sin modelo)");
             yield return new WaitForSeconds(1.1f);
             Check(lira.CurrentHealth <= hp - 11.9f, $"la flecha le da a Lira ({hp:0} a {lira.CurrentHealth:0})");
-            Check(Telegraph.ActiveCount == 0 && EnemyArrow.ActiveCount == 0 && !archer.IsBusy, "el aviso y la flecha se apagan");
+            Check(Telegraph.ActiveCount == 0 && !GroundWarnings.Any() && EnemyArrow.ActiveCount == 0 && !archer.IsBusy, "el aviso y la flecha se apagan");
 
             // --- Salir de la línea la esquiva.
             Heal();
@@ -119,7 +119,7 @@ namespace TheLastBeat.DebugTools
             float khp = k.CurrentHealth;
             archer.DebugForce(ArcherAction.Rain, k);
             yield return new WaitForSeconds(0.3f);
-            Check(archer.Current == ArcherAction.Rain && Telegraph.ActiveCount >= 1, "la lluvia marca un círculo bajo su blanco");
+            Check(archer.Current == ArcherAction.Rain && (Telegraph.ActiveCount >= 1 || GroundWarnings.Any()), "la lluvia marca un círculo bajo su blanco (el aro de Kevin, o el genérico sin modelo)");
             yield return new WaitForSeconds(1.2f);
             Check(k.CurrentHealth < khp - 1f, $"la lluvia daña a quien se queda dentro ({khp:0} a {k.CurrentHealth:0})");
             Heal();
@@ -137,8 +137,8 @@ namespace TheLastBeat.DebugTools
             archer.DebugForce(ArcherAction.Aim, lira);
             yield return new WaitForSeconds(0.3f);
             archer.GetComponent<EnemySoldier>().Stun(1f);
-            yield return null;
-            Check(Telegraph.ActiveCount == 0 && !archer.IsBusy, "aturdirlo apaga el aviso");
+            yield return new WaitForSeconds(0.4f); // la animación sale del disparo con una reacción al golpe, y el aviso de Kevin se apaga
+            Check(Telegraph.ActiveCount == 0 && !GroundWarnings.Any() && !archer.IsBusy, "aturdirlo apaga el aviso");
             yield return new WaitForSeconds(1.5f);
             Check(Mathf.Approximately(lira.CurrentHealth, hp), "y no dispara");
 

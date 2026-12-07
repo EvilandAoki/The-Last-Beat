@@ -91,6 +91,9 @@ namespace TheLastBeat.Feedback
         private Vector3 warningCentre;
         private float warningEdge;
         private float warningInside;
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => warningShown > 0f;
+
         private float warningShown;
 
         private Vector3 hitCentre;

@@ -92,11 +92,14 @@ namespace TheLastBeat.Enemies.Boss
         private static readonly int SilenceHash = Animator.StringToHash("Silence");
         private static readonly int LeapHash = Animator.StringToHash("Leap");
         private static readonly int PhaseChangeHash = Animator.StringToHash("PhaseChange");
+        private static readonly int HitHash = Animator.StringToHash("Hit");
 
         private EnemySoldier soldier;
         private Feedback.VarkasSweepVfx sweepVfx; // los efectos del modelo de Kevin (opcionales; salen con la animación)
         private Feedback.VarkasLungeVfx lungeVfx;
         private Feedback.VarkasLeapVfx leapVfx;
+        private Feedback.VarkasSilenceVfx silenceVfx;
+        private bool bardSilenced;
         private NavMeshAgent agent;
         private Health health;
         private EnemySounds sounds;
@@ -160,6 +163,8 @@ namespace TheLastBeat.Enemies.Boss
             sweepVfx = GetComponentInChildren<Feedback.VarkasSweepVfx>(true); // antes de que los efectos se suelten a la raíz
             lungeVfx = GetComponentInChildren<Feedback.VarkasLungeVfx>(true);
             leapVfx = GetComponentInChildren<Feedback.VarkasLeapVfx>(true);
+            silenceVfx = GetComponentInChildren<Feedback.VarkasSilenceVfx>(true);
+            if (silenceVfx != null) silenceVfx.MaxRadius = silenceRadius;
             if (sweepVfx != null) sweepVfx.Radius = sweepRadius;
             if (leapVfx != null) leapVfx.Radius = leapRadius;
             heroesMask = GameLayers.HeroesMask;
@@ -332,7 +337,7 @@ namespace TheLastBeat.Enemies.Boss
             if (sweepVfx != null) sweepVfx.Aim(transform.forward);
             anim.SetTrigger(SweepHash);
             Windup();
-            telegraph = Telegraph.Cone(transform.position, transform.forward, sweepRadius, sweepAngle, sweepWindup);
+            if (sweepVfx == null) telegraph = Telegraph.Cone(transform.position, transform.forward, sweepRadius, sweepAngle, sweepWindup); // con el modelo, el aviso es el de Kevin
             yield return WaitWhileNotInterrupted(sweepWindup);
             telegraph = null;
 
@@ -361,7 +366,7 @@ namespace TheLastBeat.Enemies.Boss
             anim.SetBool(LungingHash, true);
             anim.SetTrigger(LanceHash);
             Windup();
-            telegraph = Telegraph.Line(transform.position, direction, lanceLength, lanceWidth, lanceWindup);
+            if (lungeVfx == null) telegraph = Telegraph.Line(transform.position, direction, lanceLength, lanceWidth, lanceWindup); // con el modelo, el aviso es el de Kevin
             yield return WaitWhileNotInterrupted(lanceWindup);
             telegraph = null;
 
@@ -414,27 +419,34 @@ namespace TheLastBeat.Enemies.Boss
         {
             anim.SetTrigger(SilenceHash);
             Shout();
-            telegraph = Telegraph.Ring(transform.position, silenceRadius, silenceExpand);
-            yield return WaitWhileNotInterrupted(silenceExpand);
-            telegraph = null;
+            bardSilenced = false;
 
-            // El anillo llega a todos los que están dentro y no tienen un muro de por medio.
-            Vector3 eye = transform.position + Vector3.up;
-            Health bard = HeroTargets.Bard;
-            if (HeroTargets.IsAlive(bard) && Flat(bard.transform.position - transform.position).magnitude <= silenceRadius && !Blocked(bard.transform.position))
+            if (silenceVfx != null && anim.Has(SilenceHash))
             {
-                SongBuff song = bard.GetComponent<SongBuff>();
-                if (song != null) song.Silence(silenceSeconds);
+                // Con el modelo de Kevin el aviso y el efecto son su anillo: lo da el clip a los 0,53 s (evento OnSilence) y crece hasta el
+                // radio en silenceExpand segundos. El silencio le llega a cada uno cuando el anillo lo alcanza, no antes.
+                for (float waited = 0f; silenceVfx.Radius <= 0f && waited < 1.2f; waited += Time.deltaTime)
+                {
+                    if (Interrupted()) { AbortAttack(); yield break; }
+                    yield return null;
+                }
+
+                Vector3 ringCentre = silenceVfx.Radius > 0f ? silenceVfx.Centre : transform.position;
+                for (float t = 0f; t < silenceExpand; t += Time.deltaTime)
+                {
+                    if (Interrupted()) { AbortAttack(); yield break; }
+                    SilenceWithin(ringCentre, silenceRadius * Mathf.Clamp01(t / silenceExpand));
+                    yield return null;
+                }
+
+                SilenceWithin(ringCentre, silenceRadius);
             }
-
-            var all = CompanionBrain.All;
-            for (int i = 0; i < all.Count; i++)
+            else
             {
-                CompanionBrain brain = all[i];
-                if (brain == null || brain.IsDown) continue;
-                if (Flat(brain.transform.position - transform.position).magnitude > silenceRadius || Blocked(brain.transform.position)) continue;
-                var caster = brain.GetComponent<CompanionAbilityCaster>();
-                if (caster != null) caster.Cancel();
+                telegraph = Telegraph.Ring(transform.position, silenceRadius, silenceExpand);
+                yield return WaitWhileNotInterrupted(silenceExpand);
+                telegraph = null;
+                SilenceWithin(transform.position, silenceRadius);
             }
 
             AttackLanded?.Invoke(VarkasAttack.Silence);
@@ -442,6 +454,30 @@ namespace TheLastBeat.Enemies.Boss
             yield return new WaitForSeconds(0.5f);
             FinishAttack();
         }
+
+        /// <summary>El anillo llega a todos los que están dentro de este radio y no tienen un muro de roca de por medio.</summary>
+        private void SilenceWithin(Vector3 centre, float radius)
+        {
+            Health bard = HeroTargets.Bard;
+            if (!bardSilenced && HeroTargets.IsAlive(bard) && Flat(bard.transform.position - centre).magnitude <= radius && !Blocked(bard.transform.position))
+            {
+                SongBuff song = bard.GetComponent<SongBuff>();
+                if (song != null) song.Silence(silenceSeconds);
+                bardSilenced = true;
+            }
+
+            var all = CompanionBrain.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                CompanionBrain brain = all[i];
+                if (brain == null || brain.IsDown) continue;
+                if (Flat(brain.transform.position - centre).magnitude > radius || Blocked(brain.transform.position)) continue;
+                var caster = brain.GetComponent<CompanionAbilityCaster>();
+                if (caster != null) caster.Cancel();
+            }
+        }
+
+        private bool Interrupted() => soldier.IsDead || soldier.State == EnemySoldier.SoldierState.Stunned;
 
         private IEnumerator LeapRoutine(Health target)
         {
@@ -451,7 +487,7 @@ namespace TheLastBeat.Enemies.Boss
             if (leapVfx != null) leapVfx.Aim(landing);
             anim.SetTrigger(LeapHash);
             Windup();
-            telegraph = Telegraph.Circle(landing, leapRadius, leapWindup);
+            if (leapVfx == null) telegraph = Telegraph.Circle(landing, leapRadius, leapWindup); // con el modelo, el aviso es el de Kevin
 
             // Con el modelo de Kevin la altura va en el clip: se agacha, despega y cae justo cuando se llena el aviso (leapWindup);
             // el código solo lo desplaza por el suelo durante el vuelo. Sin modelo animado, espera el aviso y salta en arco.
@@ -516,8 +552,13 @@ namespace TheLastBeat.Enemies.Boss
             Release();
         }
 
-        private void AbortAttack()
+        /// <param name="flinch">
+        /// Si cancelan un ataque en curso (aturdimiento...), la animación no se entera sola y seguiría con su aviso del suelo: se corta con la
+        /// reacción al golpe. El cambio de fase no lo hace: su rugido ya interrumpe la animación.
+        /// </param>
+        private void AbortAttack(bool flinch = true)
         {
+            if (flinch && CurrentAttack != VarkasAttack.None && isActiveAndEnabled && !soldier.IsDead) anim.SetTrigger(HitHash);
             if (routine != null) StopCoroutine(routine);
             routine = null;
             if (telegraph != null) telegraph.Cancel();
@@ -565,7 +606,7 @@ namespace TheLastBeat.Enemies.Boss
             Shout();
             if (phaseChangePause > 0f)
             {
-                AbortAttack(); // el clip del rugido ya interrumpió su animación: que el ataque no siga por su cuenta
+                AbortAttack(false); // el clip del rugido ya interrumpió su animación: que el ataque no siga por su cuenta
                 EndPhasePause();
                 phaseRoutine = StartCoroutine(PhasePause());
             }

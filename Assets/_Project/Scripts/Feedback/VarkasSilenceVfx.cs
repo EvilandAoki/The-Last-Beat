@@ -45,6 +45,9 @@ namespace TheLastBeat.Feedback
 
         private Vector3 centre;
         private float startTime;
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => playing;
+
         private bool playing;
         private bool started;
         private float glowShown;
