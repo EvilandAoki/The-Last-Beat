@@ -255,11 +255,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2603036093055714099, guid: c8e836446c48d6b44b5bc69bd5df49f2, type: 3}
       propertyPath: drawWarning
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5518753410058467141, guid: c8e836446c48d6b44b5bc69bd5df49f2, type: 3}
       propertyPath: drawWarning
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6025805774777027814, guid: c8e836446c48d6b44b5bc69bd5df49f2, type: 3}
       propertyPath: m_Name

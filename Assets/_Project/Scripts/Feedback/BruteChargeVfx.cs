@@ -106,6 +106,9 @@ namespace TheLastBeat.Feedback
         private bool hasAimPoint;
         private bool wasCharging;
 
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => lane != null && lane.enabled;
+
         private bool laneActive;
         private Vector3 laneOrigin;
         private Vector3 laneDirection = Vector3.forward;

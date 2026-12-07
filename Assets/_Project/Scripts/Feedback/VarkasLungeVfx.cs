@@ -57,6 +57,9 @@ namespace TheLastBeat.Feedback
         private bool hasAim;
         private bool wasActive;
         private bool planted;
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => lane != null && lane.enabled;
+
         private float shown;
         private float grown;
         private float plantTime;

@@ -65,6 +65,9 @@ namespace TheLastBeat.Feedback
         private float currentRadius;
         private float currentWarning;
         private float startTime;
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => running && drawRing && ring != null && ring.gameObject.activeSelf;
+
         private bool running;
 
         public float Radius

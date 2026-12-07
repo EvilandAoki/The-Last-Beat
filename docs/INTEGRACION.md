@@ -422,9 +422,9 @@ animación. Cuando el efecto de Kevin existe, el provisional correspondiente dej
 |---|---|---|
 | Brasa | `BrasaSparkVfx`, `BrasaFireballVfx` (círculo de runas, bola y explosión), `BrasaFireCurtainVfx` | esfera y estela de la Chispa; marca del suelo, bola y explosión; muro de llamas |
 | Gromm | `GrommSlamVfx` (Golpe de compás y Temblor), `GrommRockWallVfx`, `GrommTauntMarkVfx` (`Mark` por cada provocado) | onda del compás, anillo y grietas del Temblor, rocas del Muro (el collider y el `NavMeshObstacle` siguen) |
-| Bruto | `BruteSmashVfx`, `BruteChargeVfx` (con `PlayCrash`) | impacto, polvo y choque provisionales; el aviso del suelo sigue siendo el de A1 (`drawWarning` apagado) |
-| Varkas | `VarkasSweepVfx`, `VarkasLungeVfx`, `VarkasLeapVfx` (aviso apagado: lo dibuja A1) y los que salen solos (silencio, cambio de fase, estela) | — |
-| Arquero | `ArcherAimedShotVfx` (la flecha con estela y chispas) y `ArcherArrowRainVfx` (la flecha que sube y la lluvia), llamados desde `ArcherAttack` | la flecha de cubos de `EnemyArrow` y las flechas y el polvo de la lluvia provisionales; el aviso del suelo sigue siendo el de A1 (`Telegraph`) |
+| Bruto | `BruteSmashVfx`, `BruteChargeVfx` (con `PlayCrash`) | impacto, polvo y choque provisionales, y el aviso genérico de A1 (el aviso del suelo es el de Kevin, `drawWarning` encendido) |
+| Varkas | `VarkasSweepVfx`, `VarkasLungeVfx`, `VarkasLeapVfx` (con su aviso del suelo), `VarkasSilenceVfx` (su anillo es el aviso y el efecto) y los que salen solos (cambio de fase, estela) | los avisos genéricos de A1 en esos ataques |
+| Arquero | `ArcherAimedShotVfx` (la flecha con estela y chispas) y `ArcherArrowRainVfx` (la flecha que sube y la lluvia), llamados desde `ArcherAttack` | la flecha de cubos de `EnemyArrow` y las flechas y el polvo de la lluvia provisionales; su línea y su aro los sustituyen al aviso genérico de A1 (`Telegraph`), que solo sale sin modelo |
 
 Pendiente de la línea C: el evento `OnHit` en el tajo del soldado.
 
@@ -464,7 +464,7 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
   `EnemyArrow.Preview` dice que acabaría (héroe, pared o Muro de roca). Lluvia: `ArcherArrowRainVfx.Play(centro, radio, aviso)` al marcar el círculo;
   un aturdimiento la corta con `Cancel()`. La flecha que sube al cielo sale sola con el evento `OnHit` del clip. Sin los efectos en el prefab,
   todo vuelve a lo provisional.
-- **Pendiente de ver en pantalla:** que la flecha de Kevin salga de la mano del arco y que la lluvia caiga sobre el aviso, sin aro doble.
+- **Pendiente de ver en pantalla:** que la flecha de Kevin salga de la mano del arco y que la lluvia caiga sobre su aro.
 - **Animator del arquero:** `Attack` y `SkyShot` se interrumpen hacia `Run` o `Retreat` con `Speed > 0,1` desde 0,1 s después de soltar la flecha. Antes solo salían
   por tiempo (al 1,18 s de 1,30) y pasaban por `Idle`, así que el arquero ya se movía pero resbalaba sin animar los pies. Menú *Arte > Arquero: arreglar que al
   disparar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.
@@ -488,6 +488,25 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
   (hielo...) `agent.speed` baja, y dividiendo por ella marcaba siempre 1: el enemigo corría con las piernas a ritmo normal avanzando a la mitad. Ahora pasa a caminar. Vale para el
   soldado y para el bruto, el arquero y el teniente, que heredan de él. El soldado ya salía bien al atacar: su `Attack` va en una capa de torso con máscara y el tajo cae a los
   0,6 s del `windupTime`, igual que el clip.
+
+## Los efectos del nivel son los de Test_47_Personajes
+- **Regla:** el nivel muestra los efectos tal como se ven en `Test_47_Personajes`, **avisos del suelo incluidos**. Test_47 no toca ninguna bandera; en el juego solo se apaga lo que el código
+  ya dispara por su cuenta (`Fase2ModelIntegration.ConfigureEffects`): la flecha apuntada y la lluvia del arquero (`playWithAnimation`, las llama `ArcherAttack` al salir la flecha de verdad)
+  y la marca de provocados de Gromm. Los avisos de Kevin (`drawWarning` del bruto y de Varkas, `drawRing` del arquero) están encendidos. Menú *Fase 2 > 14. Efectos de Kevin en los prefabs de
+  juego* (repetible, sin remontar los modelos); *12. Montar los modelos* ya lo aplica.
+- **El aviso genérico (`Telegraph`) solo sale sin modelo de Kevin:** `ArcherAttack`, `BruteAttack` y `Varkas` no lo crean si tienen su efecto. Con modelo, la línea de apuntado del arquero
+  se enciende con `ArcherAimedShotVfx.Aim`, y la lluvia, el Mazazo, la Arremetida, el Barrido, la Lanzada y el Salto muestran su aviso con el progreso de la animación (`Windup01`).
+- **Si cancelan un ataque** (aturdimiento...), la animación no se entera sola y seguiría con su aviso: el arquero y Varkas la cortan con la reacción al golpe (`Hit`); el bruto ya sale del
+  Mazazo con `Stunned`. Cada efecto dice si su aviso se ve con `IsWarning` (lo usan las pruebas, `GroundWarnings`).
+- **Orden de silencio de Varkas:** el aviso y el efecto son el anillo de Kevin, que lo da el clip a los 0,53 s (`OnSilence`) y crece hasta 9 m en 1,5 s. El silencio llega a cada héroe cuando el
+  anillo lo alcanza (antes silenciaba a todos a los 1,5 s, con el anillo a poco más de la mitad, y además se dibujaba encima el anillo genérico).
+- **`AnimationTimingProbe`** (con pantalla, `-executeMethod TheLastBeat.DebugTools.AnimationTimingProbe.Run`) escribe `Logs/anim_timing.txt` con los tiempos reales entre el código y las animaciones del
+  arquero, el bruto y el silencio de Varkas. No comprueba nada: sirve para mirar.
+
+## Huida del arquero
+- Al huir **se da la vuelta y corre** (`Run`). `ArcherAttack` lo mueve con `agent.Move`, que no cambia `agent.velocity`, así que él mismo escribe `Speed` con lo que de verdad se movió; sin eso el
+  valor quedaba en 0 y se deslizaba en reposo (el «no camina después de disparar»). El `Retreat` de `Arquero.controller` (caminar de espaldas, clip a 1 m/s) ya no se usa: huye a unos 4 m/s y
+  patinaba. Si más adelante se quiere que retroceda mirando al héroe, hay que bajar la huida a unos 1,5 m/s. La prueba del arquero (`ArcherProbe`) comprueba que huye corriendo.
 
 ## 20. Guion del capítulo 1 y letreros (tarea #122, línea B)
 
