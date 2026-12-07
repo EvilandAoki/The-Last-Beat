@@ -65,11 +65,11 @@ namespace TheLastBeat.EditorTools
 
         // Arremetida: aviso de 1 s (lo que dura ChargeWindup) y carrera. "Charge" avanza 2,29 m por ciclo de 0,53 s,
         // o sea 4,30 m/s: se ajusta la velocidad del estado para que los pies no patinen a la velocidad a la que la
-        // IA mueve al bruto. Si la tarea 56 usa otra, se cambia aquí.
+        // IA mueve al bruto: BruteAttack.chargeSpeed de Bruto.prefab, 13 m/s (con 7 los pies patinaban casi al doble). Si cambia, se cambia aquí.
         private const float ChargeWindupLength = 30f / 30f;
         private const float ChargeWarning = 1f;
         private const float ChargeClipSpeed = 4.3f;
-        internal const float ChargeMoveSpeed = 7f;
+        internal const float ChargeMoveSpeed = 13f;
 
         // Crash dura 0,60 s (18 cuadros): a los 0,10 s golpea el muro. Ahí va el evento OnCrash.
         private const float CrashLength = 18f / 30f;
@@ -128,6 +128,34 @@ namespace TheLastBeat.EditorTools
                     "El modelo del bruto quedó en " + PrefabPath + ".\n\n¿Abrir la escena de prueba para ver sus animaciones?",
                     "Abrir", "Ahora no"))
                 OpenTestScene();
+        }
+
+        /// <summary>
+        /// Ajusta la velocidad del estado Charge del Bruto.controller que ya existe (sin reimportar clips ni rehacer el prefab) a la
+        /// velocidad real de la Arremetida. Comando: -executeMethod TheLastBeat.EditorTools.BruteModelSetup.PatchChargeSpeed
+        /// </summary>
+        [MenuItem(MenuRoot + "Bruto: ajustar los pies de la Arremetida a su velocidad")]
+        public static void PatchChargeSpeed()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {ControllerPath}.");
+                return;
+            }
+
+            float speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 3.2f);
+            foreach (ChildAnimatorState child in controller.layers[0].stateMachine.states)
+            {
+                if (child.state.name != "Charge") continue;
+                child.state.speed = speed;
+                EditorUtility.SetDirty(controller);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[{Tag}] {ControllerPath}: el estado Charge va a x{speed:0.00} ({ChargeMoveSpeed:0} m/s sobre un clip de {ChargeClipSpeed:0.0} m/s).");
+                return;
+            }
+
+            Debug.LogError($"[{Tag}] {ControllerPath} no tiene el estado Charge.");
         }
 
         [MenuItem(MenuRoot + "Bruto: verlo en la escena de prueba Test_47_Personajes")]
@@ -322,7 +350,7 @@ namespace TheLastBeat.EditorTools
 
             AnimatorState chargeState = machine.AddState("Charge", new Vector3(560f, -180f, 0f));
             chargeState.motion = charge;
-            chargeState.speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 2.5f);
+            chargeState.speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 3.2f);
             chargeState.tag = BruteAttackVisual.ChargeTag;
 
             AnimatorStateTransition windupToCharge = windupState.AddTransition(chargeState);

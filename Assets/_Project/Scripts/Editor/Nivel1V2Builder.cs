@@ -190,6 +190,9 @@ namespace TheLastBeat.EditorTools
         /// </summary>
         public const int ArchersPerWave = 2;
 
+        /// <summary>Brutos que además se suman a los refuerzos del rescate y a la 2.ª horda de los adds del teniente.</summary>
+        public const int BrutesPerWave = 1;
+
         // Puntos clave.
         private static readonly Vector3 InicioCaballero = new Vector3(-1f, 0f, -78f);
         private static readonly Vector3 InicioBardo = new Vector3(1f, 0f, -79f);
@@ -1141,7 +1144,7 @@ namespace TheLastBeat.EditorTools
                 new[]
                 {
                     Spawner(g, "F1_Tanque", waves[3], soldiers, SpawnsF1Tanque, PlazaCenter, 0f),
-                    Spawner(g, "F1_Callejones", waves[4], soldiers, SpawnsF1Callejones, PlazaCenter, 8f, archers),
+                    Spawner(g, "F1_Callejones", waves[4], soldiers, SpawnsF1Callejones, PlazaCenter, 8f, archers, brutes),
                 });
 
             // F2 · Teniente corrupto y sus adds, en paralelo.
@@ -1149,7 +1152,7 @@ namespace TheLastBeat.EditorTools
                 new[]
                 {
                     Spawner(g, "F2_Teniente", waves[5], lieutenants, SpawnsF2Teniente, PlazaCenter, 0f),
-                    Spawner(g, "F2_Adds", waves[6], soldiers, SpawnsF2Adds, PlazaCenter, 8f, archers),
+                    Spawner(g, "F2_Adds", waves[6], soldiers, SpawnsF2Adds, PlazaCenter, 8f, archers, brutes),
                 });
 
             return new[] { b, d, f1, f2 };
@@ -1171,7 +1174,7 @@ namespace TheLastBeat.EditorTools
         }
 
         private static WaveSpawner Spawner(Transform parent, string name, WaveData data, EnemyPool pool, (string name, float x, float z)[] points,
-            Vector2 lookAt, float minDistanceFromHeroes, EnemyPool extraPool = null)
+            Vector2 lookAt, float minDistanceFromHeroes, EnemyPool extraPool = null, EnemyPool heavyPool = null)
         {
             var go = new GameObject("Spawner_" + name);
             go.transform.SetParent(parent, false);
@@ -1189,6 +1192,7 @@ namespace TheLastBeat.EditorTools
             SetupUtils.Set(spawner, "data", data);
             SetupUtils.Set(spawner, "pool", pool);
             if (extraPool != null) SetupUtils.Set(spawner, "extraPool", extraPool);   // arqueros mezclados en las hordas con extraCount
+            if (heavyPool != null) SetupUtils.Set(spawner, "heavyPool", heavyPool);   // brutos mezclados en las hordas con heavyCount
             SetupUtils.Set(spawner, "spawnPointsRoot", spawns);
             SetupUtils.SetBool(spawner, "autoStart", false);
             SetupUtils.SetFloat(spawner, "startDelay", 0.5f);
@@ -1230,10 +1234,10 @@ namespace TheLastBeat.EditorTools
                 Waves("Ola_Patio_Soldados", new Wave { name = "Segunda horda", count = 8, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 0.5f }),
                 Waves("Ola_Patio_Brutos", new Wave { name = "Brutos del ejército", count = 2, spawnInterval = 1f, maxAlive = 2 + ArchersPerWave, delayBefore = 0.5f, extraCount = ArchersPerWave }),
                 Waves("Ola_Rescate_Tanque", new Wave { name = "¡Defiendan al demonio de la plaza!", count = 6, spawnInterval = 0.3f, maxAlive = 6, delayBefore = 0.5f }),
-                Waves("Ola_Rescate_Refuerzos", new Wave { name = "Refuerzos del ejército", count = 6, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 2f, extraCount = ArchersPerWave }),
+                Waves("Ola_Rescate_Refuerzos", new Wave { name = "Refuerzos del ejército", count = 6, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 2f, extraCount = ArchersPerWave, heavyCount = BrutesPerWave }),
                 Waves("Ola_Teniente", new Wave { name = "", count = 1, spawnInterval = 0f, maxAlive = 1, delayBefore = 0f }),
                 Waves("Ola_Teniente_Adds", new Wave { name = "", count = 4, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 6f },
-                    new Wave { name = "", count = 4, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 6f, extraCount = ArchersPerWave }),
+                    new Wave { name = "", count = 4, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 6f, extraCount = ArchersPerWave, heavyCount = BrutesPerWave }),
             };
         }
 

@@ -467,3 +467,8 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **Animator del arquero:** `Attack` y `SkyShot` se interrumpen hacia `Run` o `Retreat` con `Speed > 0,1` desde 0,1 s después de soltar la flecha. Antes solo salían
   por tiempo (al 1,18 s de 1,30) y pasaban por `Idle`, así que el arquero ya se movía pero resbalaba sin animar los pies. Menú *Arte > Arquero: arreglar que al
   disparar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.
+- **Brutos extra:** además, +1 bruto (`Wave.heavyCount` y `WaveSpawner.heavyPool`, con `Pool_Bruto`) en los refuerzos del rescate (F1) y en la 2.ª horda de los
+  adds del teniente (F2). Se reparte junto a los arqueros en la misma horda (cuenta para `maxAlive`). *Nivel v2 > Integrar brutos extra (sin regenerar)*
+  (repetible; `BrutesPerWave` en el builder); "1. Construir" ya lo incluye.
+- **Arremetida del bruto:** el estado `Charge` del Animator va a x3,02 (13 m/s sobre un clip de 4,3 m/s). Estaba ajustado a 7 m/s y los pies patinaban casi al
+  doble en el juego.

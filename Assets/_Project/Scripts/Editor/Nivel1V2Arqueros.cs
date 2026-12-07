@@ -97,6 +97,56 @@ namespace TheLastBeat.EditorTools
                       "Siguiente: The Last Beat > Nivel v2 > 3. Validar nivel.");
         }
 
+        // Spawner, índice de la horda: reciben además BrutesPerWave brutos (heavyCount + heavyPool).
+        private static readonly (string spawner, int wave)[] BruteMix = { ("F1_Callejones", 0), ("F2_Adds", 1) };
+
+        [MenuItem("The Last Beat/Nivel v2/Integrar brutos extra (sin regenerar)")]
+        public static void IntegrateExtraBrutes()
+        {
+            if (!SetupUtils.NotPlaying(Tag)) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            var spawners = new Dictionary<string, WaveSpawner>();
+            foreach (WaveSpawner s in SetupUtils.FindAllInScene<WaveSpawner>()) spawners[s.name] = s;
+            EnemyPool brutes = null;
+            foreach (EnemyPool candidate in SetupUtils.FindAllInScene<EnemyPool>())
+                if (candidate.name == "Pool_Bruto") brutes = candidate;
+            if (brutes == null)
+            {
+                Debug.LogError($"[{Tag}] No encuentro Pool_Bruto. Corre antes 1. Construir escena.");
+                return;
+            }
+
+            int mixed = 0;
+            foreach ((string spawner, int wave) in BruteMix)
+            {
+                if (!spawners.TryGetValue("Spawner_" + spawner, out WaveSpawner target))
+                {
+                    Debug.LogError($"[{Tag}] Falta Spawner_{spawner}. Corre antes 1. Construir escena.");
+                    return;
+                }
+
+                SetupUtils.Set(target, "heavyPool", brutes);
+                var data = new SerializedObject(target).FindProperty("data").objectReferenceValue as WaveData;
+                if (data == null || wave >= data.waves.Length)
+                {
+                    Debug.LogError($"[{Tag}] {target.name} no tiene la horda {wave}.");
+                    return;
+                }
+
+                data.waves[wave].heavyCount = BrutesPerWave;
+                EditorUtility.SetDirty(data);
+                mixed++;
+            }
+
+            // El pool de brutos del patio (2 + margen) ahora también sirve a F1 y F2: no a la vez que el patio, pero sí a 2 brutos juntos.
+            AssetDatabase.SaveAssets();
+            SetupUtils.SaveScene();
+            Debug.Log($"[{Tag}] Brutos: {BrutesPerWave} más en {mixed} hordas (refuerzos del rescate y 2.ª horda de los adds del teniente). " +
+                      "Siguiente: The Last Beat > Nivel v2 > 3. Validar nivel.");
+        }
+
         private static int RemoveSpawners(ArenaEncounter arena, string[] names)
         {
             var keep = new List<Object>();

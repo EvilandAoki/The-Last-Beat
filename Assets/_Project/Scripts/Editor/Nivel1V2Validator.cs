@@ -144,6 +144,20 @@ namespace TheLastBeat.EditorTools
                 mixOk &= !hasExtras || hasExtraPool;
             }
 
+            int heavyMixed = 0;
+            bool heavyOk = true;
+            foreach (WaveSpawner s in SetupUtils.FindAllInScene<WaveSpawner>())
+            {
+                var so = new SerializedObject(s);
+                var data = so.FindProperty("data").objectReferenceValue as WaveData;
+                bool hasHeavyPool = so.FindProperty("heavyPool").objectReferenceValue != null;
+                bool hasHeavy = false;
+                if (data != null) foreach (Wave w in data.waves) hasHeavy |= w.heavyCount > 0;
+                if (hasHeavy) heavyMixed++;
+                heavyOk &= !hasHeavy || hasHeavyPool;
+            }
+
+            Check(heavyOk && heavyMixed == 2, $"Un bruto más en los refuerzos del rescate y en los adds del teniente, con el pool de brutos en su spawner (hay {heavyMixed})");
             Check(mixOk && mixed == 4, $"Los arqueros van mezclados en 4 hordas (2.ª etapa de cada arena) y sus spawners tienen el pool de arqueros (hay {mixed})");
         }
 
