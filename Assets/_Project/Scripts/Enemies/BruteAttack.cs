@@ -188,7 +188,7 @@ namespace TheLastBeat.Enemies
             Play(sounds != null ? sounds.windup : null);
             Vector3 center = transform.position + transform.forward * smashForward;
             if (smashVfx != null) { smashVfx.Radius = smashRadius; smashVfx.Aim(center); } // el golpe sale con el evento OnHit del clip
-            telegraph = Telegraph.Circle(center, smashRadius, smashWindup);
+            if (smashVfx == null) telegraph = Telegraph.Circle(center, smashRadius, smashWindup); // con el modelo, el aviso es el de Kevin
             yield return Wait(smashWindup);
             telegraph = null;
 
@@ -232,7 +232,7 @@ namespace TheLastBeat.Enemies
             anim.SetTrigger(ChargeHash);
             Play(sounds != null ? sounds.windup : null);
             if (chargeVfx != null) { chargeVfx.Distance = chargeLength; chargeVfx.Aim(transform.position + direction * chargeLength); }
-            telegraph = Telegraph.Line(transform.position, direction, chargeLength, chargeWidth, chargeWindup);
+            if (chargeVfx == null) telegraph = Telegraph.Line(transform.position, direction, chargeLength, chargeWidth, chargeWindup); // con el modelo, el aviso es el de Kevin
             GrommAI.BroadcastThreat(transform.position, target); // Gromm puede ponerle un muro delante
             yield return Wait(chargeWindup);
             telegraph = null;

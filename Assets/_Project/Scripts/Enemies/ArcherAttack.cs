@@ -28,7 +28,7 @@ namespace TheLastBeat.Enemies
     /// siempre con línea de tiro limpia. Un aturdimiento cancela el ataque en curso y su aviso. Como cualquier golpe corta la
     /// canción, las hordas no sacan más de 3 a la vez (tarea 58). Valores en docs/DISENO_COMBATE.md.
     /// Sonidos: EnemySounds del prefab (windup = Flecha_Aviso, swing = Flecha_Disparo) e impact (Flecha_Impacto).
-    /// Animator (opcional, los de Arquero.controller): Speed, Attack (apuntar y soltar, a los 0,8 s), SkyShot (Lluvia) y Retreat (bool). Efectos de la línea C: ArrowTrail, ArrowImpact y ArrowRain.
+    /// Animator (opcional, los de Arquero.controller): Speed, Attack (apuntar y soltar, a los 0,8 s) y SkyShot (Lluvia). Al huir se da la vuelta y corre (Speed); el Retreat del controller (caminar de espaldas a 1 m/s) no se usa: patinaba. Efectos de la línea C: ArrowTrail, ArrowImpact y ArrowRain.
     /// </summary>
     [RequireComponent(typeof(EnemySoldier), typeof(NavMeshAgent), typeof(Health))]
     public class ArcherAttack : MonoBehaviour
@@ -69,7 +69,8 @@ namespace TheLastBeat.Enemies
 
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int RainHash = Animator.StringToHash("SkyShot");
-        private static readonly int RetreatHash = Animator.StringToHash("Retreat");
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int HitHash = Animator.StringToHash("Hit");
 
         private readonly Collider[] hits = new Collider[12];
         private readonly IDamageable[] struck = new IDamageable[12];
@@ -265,7 +266,9 @@ namespace TheLastBeat.Enemies
             float length = range;
             Vector3 eye = transform.position + Vector3.up * ArrowHeight;
             if (Physics.Raycast(eye, direction, out RaycastHit wall, range, obstacleMask, QueryTriggerInteraction.Ignore)) length = wall.distance;
-            telegraph = Telegraph.Line(transform.position + direction * 0.4f, direction, Mathf.Max(0.5f, length - 0.4f), aimWidth, aimTime);
+            // Con el modelo de Kevin el aviso es su línea de apuntado (se afina y se enciende hasta soltar); sin él, la línea genérica.
+            if (aimedVfx != null) aimedVfx.Aim(target.transform.position);
+            else telegraph = Telegraph.Line(transform.position + direction * 0.4f, direction, Mathf.Max(0.5f, length - 0.4f), aimWidth, aimTime);
             GrommAI.BroadcastThreat(transform.position, target); // Gromm puede levantar el muro mientras apunta
             yield return Wait(aimTime);
             telegraph = null;
@@ -294,8 +297,9 @@ namespace TheLastBeat.Enemies
             Face(center - transform.position);
             anim.SetTrigger(RainHash);
             Play(sounds != null ? sounds.windup : null);
-            telegraph = Telegraph.Circle(center, rainRadius, rainDelay);
-            if (rainVfx != null) rainVfx.Play(center, rainRadius, rainDelay); // sin aro: el aviso del suelo es el de Telegraph
+            // Con el modelo de Kevin el aviso es su aro, que crece y se queda encendido hasta que caen las flechas.
+            if (rainVfx != null) rainVfx.Play(center, rainRadius, rainDelay);
+            else telegraph = Telegraph.Circle(center, rainRadius, rainDelay);
             yield return Wait(rainDelay - RainFallTime);
 
             // Las flechas se ven caer en el último momento; el daño llega cuando se llena el aviso. Con el modelo de Kevin las dibuja su efecto.
@@ -333,7 +337,6 @@ namespace TheLastBeat.Enemies
 
         private IEnumerator RetreatRoutine(Health threat)
         {
-            anim.SetBool(RetreatHash, true);
             float until = Time.time + fleeTime;
             float safe = fleeRadius + 2.5f;
             while (Time.time < until && HeroTargets.IsAlive(threat))
@@ -345,8 +348,13 @@ namespace TheLastBeat.Enemies
                 bool pushed = knockback != null && knockback.IsBeingPushed;
                 if (!pushed && agent.enabled && agent.isOnNavMesh)
                 {
+                    Vector3 before = transform.position;
                     agent.Move(direction * (agent.speed * fleeSpeedMultiplier * Time.deltaTime));
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 720f * Time.deltaTime);
+                    // Huye dándose la vuelta y corriendo. agent.Move no cambia agent.velocity, así que el Speed que escribe EnemySoldier se
+                    // queda en 0 y se deslizaría en reposo: aquí se pone lo que de verdad se movió (la corrutina corre después de su Update).
+                    if (Time.deltaTime > 0f && soldier.BaseSpeed > 0f)
+                        anim.SetFloat(SpeedHash, Flat(transform.position - before).magnitude / (Time.deltaTime * soldier.BaseSpeed));
                 }
 
                 yield return null;
@@ -388,19 +396,21 @@ namespace TheLastBeat.Enemies
         {
             Current = ArcherAction.None;
             routine = null;
-            anim.SetBool(RetreatHash, false);
             nextActionAt = Time.time + pause;
             Release();
         }
 
         private void Abort()
         {
+            // Si cancelan un disparo (aturdimiento...), la animación no se entera sola y seguiría apuntando con su línea de aviso:
+            // se corta con la reacción al golpe.
+            bool shooting = Current == ArcherAction.Aim || Current == ArcherAction.Rain;
+            if (shooting && isActiveAndEnabled && !soldier.IsDead) anim.SetTrigger(HitHash);
             if (routine != null) StopCoroutine(routine);
             routine = null;
             if (Current == ArcherAction.Rain && rainVfx != null) rainVfx.Cancel(); // la lluvia que no llegó a caer tampoco se ve
             if (telegraph != null) telegraph.Cancel();
             telegraph = null;
-            anim.SetBool(RetreatHash, false);
             if (Current != ArcherAction.None) nextActionAt = Time.time + 0.6f;
             Current = ArcherAction.None;
             Release();

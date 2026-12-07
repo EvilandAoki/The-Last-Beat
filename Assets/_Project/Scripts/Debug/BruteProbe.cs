@@ -83,7 +83,7 @@ namespace TheLastBeat.DebugTools
             float hp = k.CurrentHealth;
             brute.DebugForce(BruteAction.Smash, k);
             yield return new WaitForSeconds(0.5f);
-            Check(brute.Current == BruteAction.Smash && Telegraph.ActiveCount >= 1, "el Mazazo marca un círculo delante de él");
+            Check(brute.Current == BruteAction.Smash && (Telegraph.ActiveCount >= 1 || GroundWarnings.Any()), "el Mazazo marca un círculo delante de él (el de Kevin, o el genérico sin modelo)");
             Check(Mathf.Approximately(k.CurrentHealth, hp), "durante el aviso todavía no hay daño");
             // Un golpe pesado del caballero no lo tambalea: el Mazazo sigue.
             brute.GetComponent<Health>().TakeDamage(DamageInfo.Create(5f, knight.gameObject, Team.Heroes, brute.transform.position, Vector3.right, 0f, true, true));
@@ -117,8 +117,8 @@ namespace TheLastBeat.DebugTools
             brute.DebugForce(BruteAction.Smash, k);
             yield return new WaitForSeconds(0.4f);
             soldier.Stun(1.5f);
-            yield return null;
-            Check(!brute.IsBusy && Telegraph.ActiveCount == 0, "aturdirlo apaga el aviso del Mazazo");
+            yield return new WaitForSeconds(0.4f); // el aviso de Kevin se desvanece en 0,2 s
+            Check(!brute.IsBusy && Telegraph.ActiveCount == 0 && !GroundWarnings.Any(), "aturdirlo apaga el aviso del Mazazo");
             yield return new WaitForSeconds(1.6f);
             Check(Mathf.Approximately(k.CurrentHealth, hp), "y no golpea");
 
@@ -136,7 +136,7 @@ namespace TheLastBeat.DebugTools
             yield return null;
             brute.DebugForce(BruteAction.Charge, k);
             yield return new WaitForSeconds(0.5f);
-            Check(brute.Current == BruteAction.Charge && Telegraph.ActiveCount >= 1, "la Arremetida marca su línea");
+            Check(brute.Current == BruteAction.Charge && (Telegraph.ActiveCount >= 1 || GroundWarnings.Any()), "la Arremetida marca su línea (la de Kevin, o la genérica sin modelo)");
             yield return new WaitForSeconds(1.5f);
             Check(k.CurrentHealth <= hp - 19.9f, $"la carrera arrolla al caballero ({hp:0} a {k.CurrentHealth:0})");
             Check(Flat(brute.transform.position - (kp + new Vector3(0f, 0f, 8f))) > 7f, "y recorre la línea");

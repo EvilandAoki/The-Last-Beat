@@ -213,6 +213,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Enemies.Boss.Varkas
   phase2At: 0.5
   phase2Text: "Varkas: \xA1Basta de ruido!"
+  phaseChangePause: 1.2
   attackInterval: 2
   bardPriorityRadius: 6
   sweepRadius: 4.5
@@ -325,15 +326,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3421593955494197533, guid: 601ac3c39d410e944be2f6992b73993f, type: 3}
       propertyPath: drawWarning
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3641708080111294931, guid: 601ac3c39d410e944be2f6992b73993f, type: 3}
       propertyPath: drawWarning
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7667882747246492836, guid: 601ac3c39d410e944be2f6992b73993f, type: 3}
       propertyPath: drawWarning
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

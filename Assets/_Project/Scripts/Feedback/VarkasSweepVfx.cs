@@ -62,6 +62,9 @@ namespace TheLastBeat.Feedback
         private bool hasAim;
         private bool wasSweeping;
         private bool hit;
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => shown > 0f;
+
         private float shown;
         private float filled;
         private float drawn;

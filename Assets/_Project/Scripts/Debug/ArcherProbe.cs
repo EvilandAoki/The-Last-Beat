@@ -80,10 +80,10 @@ namespace TheLastBeat.DebugTools
             float hp = lira.CurrentHealth;
             archer.DebugForce(ArcherAction.Aim, lira);
             yield return new WaitForSeconds(0.3f);
-            Check(archer.Current == ArcherAction.Aim && Telegraph.ActiveCount >= 1, "apunta con una línea roja en el suelo");
+            Check(archer.Current == ArcherAction.Aim && (Telegraph.ActiveCount >= 1 || GroundWarnings.Any()), "apunta con una línea en el suelo (la de Kevin, o la genérica sin modelo)");
             yield return new WaitForSeconds(1.1f);
             Check(lira.CurrentHealth <= hp - 11.9f, $"la flecha le da a Lira ({hp:0} a {lira.CurrentHealth:0})");
-            Check(Telegraph.ActiveCount == 0 && EnemyArrow.ActiveCount == 0 && !archer.IsBusy, "el aviso y la flecha se apagan");
+            Check(Telegraph.ActiveCount == 0 && !GroundWarnings.Any() && EnemyArrow.ActiveCount == 0 && !archer.IsBusy, "el aviso y la flecha se apagan");
 
             // --- Salir de la línea la esquiva.
             Heal();
@@ -119,7 +119,7 @@ namespace TheLastBeat.DebugTools
             float khp = k.CurrentHealth;
             archer.DebugForce(ArcherAction.Rain, k);
             yield return new WaitForSeconds(0.3f);
-            Check(archer.Current == ArcherAction.Rain && Telegraph.ActiveCount >= 1, "la lluvia marca un círculo bajo su blanco");
+            Check(archer.Current == ArcherAction.Rain && (Telegraph.ActiveCount >= 1 || GroundWarnings.Any()), "la lluvia marca un círculo bajo su blanco (el aro de Kevin, o el genérico sin modelo)");
             yield return new WaitForSeconds(1.2f);
             Check(k.CurrentHealth < khp - 1f, $"la lluvia daña a quien se queda dentro ({khp:0} a {k.CurrentHealth:0})");
             Heal();
@@ -137,8 +137,8 @@ namespace TheLastBeat.DebugTools
             archer.DebugForce(ArcherAction.Aim, lira);
             yield return new WaitForSeconds(0.3f);
             archer.GetComponent<EnemySoldier>().Stun(1f);
-            yield return null;
-            Check(Telegraph.ActiveCount == 0 && !archer.IsBusy, "aturdirlo apaga el aviso");
+            yield return new WaitForSeconds(0.4f); // la animación sale del disparo con una reacción al golpe, y el aviso de Kevin se apaga
+            Check(Telegraph.ActiveCount == 0 && !GroundWarnings.Any() && !archer.IsBusy, "aturdirlo apaga el aviso");
             yield return new WaitForSeconds(1.5f);
             Check(Mathf.Approximately(lira.CurrentHealth, hp), "y no dispara");
 
@@ -155,7 +155,14 @@ namespace TheLastBeat.DebugTools
             yield return null;
             float before = Flat(archer.transform.position - knight.transform.position);
             archer.AutoAttack = true;
-            yield return new WaitForSeconds(1.3f);
+            yield return new WaitForSeconds(0.6f);
+            // Mientras huye tiene que correr: se mueve con agent.Move, que no cambia agent.velocity.
+            Animator legs = archer.GetComponentInChildren<Animator>();
+            Vector3 away = Flat3(archer.transform.position - knight.transform.position);
+            Check(archer.Current == ArcherAction.Retreat && legs.GetFloat("Speed") > 0.5f && legs.GetCurrentAnimatorStateInfo(0).IsName("Run"),
+                $"huye corriendo y no deslizándose (Speed {legs.GetFloat("Speed"):0.00}, en Run: {legs.GetCurrentAnimatorStateInfo(0).IsName("Run")})");
+            Check(Vector3.Dot(archer.transform.forward, away.normalized) > 0.5f, "huye de frente, mirando hacia donde corre");
+            yield return new WaitForSeconds(0.7f);
             float after = Flat(archer.transform.position - knight.transform.position);
             Check(after > archer.FleeRadius, $"se aleja del caballero ({before:0.0} m a {after:0.0} m)");
 
@@ -235,6 +242,12 @@ namespace TheLastBeat.DebugTools
             bard.Health.Heal(bard.Health.MaxHealth);
             Health k = knight.GetComponent<Health>();
             k.Heal(k.MaxHealth);
+        }
+
+        private static Vector3 Flat3(Vector3 v)
+        {
+            v.y = 0f;
+            return v;
         }
 
         private static float Flat(Vector3 v)

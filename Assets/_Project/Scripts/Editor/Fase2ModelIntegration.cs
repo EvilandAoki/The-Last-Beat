@@ -186,26 +186,62 @@ namespace TheLastBeat.EditorTools
         }
 
         /// <summary>
-        /// Los efectos de Kevin vienen listos para verse solos en Test_47_Personajes. En el juego el código les dice dónde apuntar
-        /// (los componentes de cada personaje) y los avisos del suelo los dibuja A1 (Telegraph), así que se apagan los suyos.
+        /// Los efectos de Kevin vienen listos para verse solos en Test_47_Personajes y en el juego tienen que verse igual: también sus avisos
+        /// del suelo (la línea del arquero, su aro, y los del bruto y Varkas), que sustituyen a los genéricos de A1 (Telegraph) en esos
+        /// ataques. Lo único que se apaga es lo que el código ya dispara por su cuenta, para que no salga dos veces:
+        ///  · la flecha apuntada y la lluvia del arquero (ArcherAttack llama a Fire y a Play cuando la flecha de verdad sale) y su línea
+        ///    de apuntado, que se enciende con Aim;
+        ///  · la marca de provocados de Gromm (la pone Mark).
         /// Son cambios del prefab de juego sobre su instancia del modelo: el prefab de Kevin no se toca.
         /// </summary>
         private static void ConfigureEffects(GameObject model)
         {
-            // Avisos del suelo que ya dibuja A1.
-            SetFlag<BruteSmashVfx>(model, "drawWarning", false);
-            SetFlag<BruteChargeVfx>(model, "drawWarning", false);
-            SetFlag<VarkasSweepVfx>(model, "drawWarning", false);
-            SetFlag<VarkasLungeVfx>(model, "drawWarning", false);
-            SetFlag<VarkasLeapVfx>(model, "drawWarning", false);
+            // Avisos del suelo de Kevin, como en Test_47 (el código ya no dibuja los genéricos cuando están).
+            SetFlag<BruteSmashVfx>(model, "drawWarning", true);
+            SetFlag<BruteChargeVfx>(model, "drawWarning", true);
+            SetFlag<VarkasSweepVfx>(model, "drawWarning", true);
+            SetFlag<VarkasLungeVfx>(model, "drawWarning", true);
+            SetFlag<VarkasLeapVfx>(model, "drawWarning", true);
+            SetFlag<ArcherArrowRainVfx>(model, "drawRing", true);
 
             // La marca de provocados la pone el código (Mark), no la animación.
             SetFlag<GrommTauntMarkVfx>(model, "playWithAnimation", false);
 
-            // El arquero conserva la flecha, el aviso y la lluvia de A1/Alejandro: los efectos de Kevin quedan quietos.
+            // El arquero dispara la flecha y la lluvia desde ArcherAttack, en el instante en que salen de verdad.
             SetFlag<ArcherAimedShotVfx>(model, "playWithAnimation", false);
             SetFlag<ArcherArrowRainVfx>(model, "playWithAnimation", false);
-            SetFlag<ArcherArrowRainVfx>(model, "drawRing", false);
+        }
+
+        /// <summary>
+        /// Aplica ConfigureEffects a los prefabs de juego que ya llevan el modelo, sin volver a montarlo: se puede repetir.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.Fase2ModelIntegration.ApplyEffects
+        /// </summary>
+        [MenuItem("The Last Beat/Fase 2/14. Efectos de Kevin en los prefabs de juego (sin remontar los modelos)")]
+        public static void ApplyEffects()
+        {
+            string[] paths =
+            {
+                "Assets/_Project/Prefabs/Enemies/Arquero.prefab", "Assets/_Project/Prefabs/Enemies/Bruto.prefab",
+                "Assets/_Project/Prefabs/Enemies/Teniente.prefab", "Assets/_Project/Prefabs/Heroes/Gromm.prefab",
+            };
+            foreach (string path in paths)
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    Transform model = root.transform.Find(ModelChild);
+                    if (model == null) { Debug.LogWarning($"[{Tag}] {path} no tiene el hijo «{ModelChild}»: no se tocó."); continue; }
+                    ConfigureEffects(model.gameObject);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    Debug.Log($"[{Tag}] Efectos de Kevin configurados en {path}.");
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         private static void SetFlag<T>(GameObject model, string field, bool value) where T : Component

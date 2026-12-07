@@ -619,7 +619,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 673565241066979197, guid: 5dade1af742fcf947b9eccd5d7f22382, type: 3}
       propertyPath: drawRing
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 673565241066979197, guid: 5dade1af742fcf947b9eccd5d7f22382, type: 3}
       propertyPath: playWithAnimation

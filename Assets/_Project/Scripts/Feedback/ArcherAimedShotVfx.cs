@@ -40,6 +40,9 @@ namespace TheLastBeat.Feedback
         [SerializeField, Range(0f, 1f)] private float alphaAtRelease = 1f;
         [SerializeField] private Color lineColor = Color.white;
 
+        /// <summary>Su aviso del suelo se está dibujando ahora (para las pruebas y para quien quiera saber si hay un aviso en pantalla).</summary>
+        public bool IsWarning => aimLine != null && aimLine.enabled;
+
         private Vector3 aimPoint;
         private bool hasAimPoint;
 
