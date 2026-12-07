@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Ola_Patio_Brutos
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveData
   waves:
-  - name: "Brutos del ej\xE9rcito"
+  - name: "\xA1Brutos! Que no lleguen a Lira"
     count: 2
     spawnInterval: 1
     maxAlive: 4
     delayBefore: 0.5
     extraCount: 2
+    heavyCount: 0

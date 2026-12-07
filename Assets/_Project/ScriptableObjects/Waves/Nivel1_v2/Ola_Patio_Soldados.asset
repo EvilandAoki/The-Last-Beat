@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Ola_Patio_Soldados
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveData
   waves:
-  - name: Segunda horda
+  - name: "\xA1Emboscada en el patio del pozo!"
     count: 8
     spawnInterval: 0.7
     maxAlive: 5
     delayBefore: 0.5
+    extraCount: 0
+    heavyCount: 0

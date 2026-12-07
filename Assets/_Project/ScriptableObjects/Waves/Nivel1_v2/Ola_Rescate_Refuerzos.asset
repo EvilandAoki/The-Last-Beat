@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ola_Rescate_Refuerzos
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveData
   waves:
-  - name: "Refuerzos del ej\xE9rcito"
+  - name: "\xA1M\xE1s soldados por los callejones!"
     count: 6
     spawnInterval: 0.7
     maxAlive: 5

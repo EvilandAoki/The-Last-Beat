@@ -487,3 +487,12 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
   (hielo...) `agent.speed` baja, y dividiendo por ella marcaba siempre 1: el enemigo corría con las piernas a ritmo normal avanzando a la mitad. Ahora pasa a caminar. Vale para el
   soldado y para el bruto, el arquero y el teniente, que heredan de él. El soldado ya salía bien al atacar: su `Attack` va en una capa de torso con máscara y el tajo cae a los
   0,6 s del `windupTime`, igual que el clip.
+
+## 20. Guion del capítulo 1 y letreros (tarea #122, línea B)
+
+- **Fuente única:** `docs/DIALOGOS.md` trae las 17 escenas (el prólogo y el epílogo son los de Kevin, #123) y al final la tabla «Letreros del nivel».
+- **Menú *Diálogos > Letreros del guion en Nivel1_v2*** (`Editor/GuionSetup.cs`): importa las escenas y pone cada letrero donde dice su fila: `LevelFlow.campo`,
+  `Nivel1Director.campo` o `Ola_X`, horda N (el nombre de la horda, que sale al empezar). Solo cambia textos y es repetible.
+- **Después de *Nivel v2 > 1. Construir*** (que vuelve a poner los nombres provisionales de las hordas) hay que correrlo otra vez.
+- **Escenas que todavía no suenan en el nivel:** `mercado_fin`, `puente`, `revelacion` y `teniente_cae` las engancha #60; `aldeanos_despedida`, #124. El letrero
+  del cambio de fase de Varkas es `phase2Text` en `Teniente.prefab` y ya coincide con el guion.
