@@ -4900,6 +4900,7 @@ GameObject:
   - component: {fileID: 5866222831237874225}
   - component: {fileID: 8643346621410649896}
   - component: {fileID: 3937823857826795712}
+  - component: {fileID: 1689933699239909480}
   m_Layer: 7
   m_Name: Bardo
   m_TagString: Untagged
@@ -5491,6 +5492,21 @@ MonoBehaviour:
   rimSparklesPerMeter: 0.8
   sparklesPerHeal: 5
   healSparklesHeight: 1.1
+--- !u!114 &1689933699239909480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626591140499315512}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04a3bffb95a072f45a7173291d53fb25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.VFX.SongSilenceVfx
+  song: {fileID: 5016350286375577779}
+  fallbackHeight: 2.2
+  scale: 1
 --- !u!1 &1663493798505292833
 GameObject:
   m_ObjectHideFlags: 0

@@ -298,6 +298,28 @@ Sin IA (`Play With Animation` encendido, como viene) todo sale solo con la anima
 muro sale 2,4 m por delante de Gromm. El muro de los efectos no tiene collider. La sacudida usa `CameraShake`, así que solo se nota en
 las escenas con cámara de Cinemachine.
 
+### Estados: aturdido, ralentizado y silenciada (#63)
+
+Menú **The Last Beat > Arte > Estados: crear los efectos (aturdimiento, ralentización y silencio)**. Crea tres prefabs con
+`PooledEffect` en `VFX/Prefabs` y los registra en `VFX/Resources/VfxLibrary.asset`. Sus texturas y materiales se generan por
+código en `VFX/Estados/`.
+
+| Prefab | `VfxKind` | Qué dibuja | Quién lo pone |
+|---|---|---|---|
+| `VFX_Aturdido` | `StunStars` | Tres estrellas doradas que giran sobre la cabeza | `StatusEffectVfx`, mientras dura `StatusKind.Stun` |
+| `VFX_Ralentizado` | `SlowFrost` | Dos flechas hacia abajo que bajan y se repiten, y escarcha que cae despacio alrededor de la cabeza | `StatusEffectVfx`, mientras dura `StatusKind.Slow` |
+| `VFX_Silenciado` | `Silenced` | Nota tachada que late sobre Lira y notas apagadas que se le caen | `SongSilenceVfx`, mientras `SongBuff.IsSilenced` sea `true` |
+
+- **Son de `Vfx.Follow`**: quedan encendidos hasta `Vfx.Stop` y se apagan solos en menos de 1,2 s. Están pensados para ir en
+  `Anclaje_Cabeza` (o a la altura de reserva de `StatusEffectVfx`), con escala 1.
+- **Pooling**: `maxParticles` acotado (50, 22 y 10 por efecto) y de antemano se crean 8 de aturdido, 8 de ralentizado y 1 de
+  silenciada. Se cambia en las constantes de `StatusVfxSetup`.
+- **Silencio de Lira**: no es un `StatusEffects`, lo lleva su `SongBuff`. Lo dibuja el componente `SongSilenceVfx`, que va en el
+  objeto del `SongBuff`. El menú pregunta antes de añadirlo a `Prefabs/Heroes/Bardo.prefab`.
+- **Para verlos**: el menú **Estados: verlos en la escena de prueba** pone `Estados_Prueba` (`StatusVfxPreview`) en
+  `Test_47_Personajes`: tres postes que encienden y apagan el efecto por turnos. Con enemigos de verdad, en `Test_Fase2` con las
+  teclas F3 (aturde) y F4 (ralentiza) de `Fase2DebugKeys`.
+
 ### Arquero: `Prefabs/Modelos/Arquero.prefab`
 
 Menú **The Last Beat > Arte > Arquero: montar el modelo**. Parámetros de `Art/Models/Arquero/Arquero.controller`:
