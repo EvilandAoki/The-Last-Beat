@@ -472,3 +472,12 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
   (repetible; `BrutesPerWave` en el builder); "1. Construir" ya lo incluye.
 - **Arremetida del bruto:** el estado `Charge` del Animator va a x3,02 (13 m/s sobre un clip de 4,3 m/s). Estaba ajustado a 7 m/s y los pies patinaban casi al
   doble en el juego.
+
+## Ajustes del teniente (Varkas)
+
+- **Rugido del cambio de fase:** al pasar a la fase 2 Varkas se queda quieto `phaseChangePause` (1,2 s; el golpe de la contera cae a los 0,73 s del clip) y corta el
+  ataque que estuviera haciendo. Antes seguía andando (y podía seguir un ataque) mientras el clip rugía. Es un campo de `Varkas` en `Teniente.prefab`: con 0 vuelve a
+  como estaba. Es una ventana en la que se le puede pegar; si la pelea queda corta, se baja.
+- **Animator:** `Attack` (Barrido), `Silence`, `Leap`, `LungeRecover` y `PhaseChange` se interrumpen hacia `Walk` (y de ahí a `Run`) con `Speed > 0,1` justo después
+  del golpe de cada clip. Antes solo salían por tiempo, cerca del final de un clip largo (el Barrido dura 2,2 s y el ataque acaba a los 1,4 s), y Varkas se movía sin
+  animar los pies. Menú *Arte > Varkas: arreglar que al atacar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.

@@ -35,6 +35,8 @@ namespace TheLastBeat.Enemies.Boss
         [Tooltip("Pasa a la fase 2 cuando su vida baja de esta fracción.")]
         [SerializeField, Range(0.1f, 0.9f)] private float phase2At = 0.5f;
         [SerializeField] private string phase2Text = "Varkas: ¡Basta de ruido!";
+        [Tooltip("Segundos quieto y rugiendo al cambiar de fase (el golpe de la contera cae a los 0,73 s del clip). Corta el ataque que estuviera haciendo. 0: sigue como antes, andando mientras ruge.")]
+        [SerializeField, Min(0f)] private float phaseChangePause = 1.2f;
 
         [Header("Ritmo")]
         [Tooltip("Segundos entre el final de un ataque y el siguiente.")]
@@ -105,6 +107,8 @@ namespace TheLastBeat.Enemies.Boss
         private Coroutine routine;
         private TelegraphShape telegraph;
         private bool holding;
+        private bool phasePausing;
+        private Coroutine phaseRoutine;
         private bool stuck;
         private float attackTimer;
         private float lanceReadyAt, silenceReadyAt, leapReadyAt;
@@ -178,6 +182,7 @@ namespace TheLastBeat.Enemies.Boss
             soldier.Died -= OnSoldierDied;
             soldier.Respawned -= OnRespawned;
             AbortAttack();
+            EndPhasePause();
         }
 
         /// <summary>Daño que recibe: mientras está clavado por su propia Lanzada, más.</summary>
@@ -190,6 +195,7 @@ namespace TheLastBeat.Enemies.Boss
         private void OnRespawned()
         {
             AbortAttack();
+            EndPhasePause();
             Phase = 1;
             attackTimer = 1f;
             stuck = false;
@@ -207,7 +213,7 @@ namespace TheLastBeat.Enemies.Boss
 
             // Un aturdimiento (el Temblor de Gromm) o la muerte cortan lo que esté haciendo.
             if (IsAttacking && soldier.State == EnemySoldier.SoldierState.Stunned && !stuck) AbortAttack();
-            if (IsAttacking || soldier.State == EnemySoldier.SoldierState.Stunned) return;
+            if (IsAttacking || phasePausing || soldier.State == EnemySoldier.SoldierState.Stunned) return;
 
             if (!AutoAttack) return;
             attackTimer -= Time.deltaTime;
@@ -557,15 +563,49 @@ namespace TheLastBeat.Enemies.Boss
             Phase = 2;
             anim.SetTrigger(PhaseChangeHash);
             Shout();
+            if (phaseChangePause > 0f)
+            {
+                AbortAttack(); // el clip del rugido ya interrumpió su animación: que el ataque no siga por su cuenta
+                EndPhasePause();
+                phaseRoutine = StartCoroutine(PhasePause());
+            }
+
             LevelFlow flow = FindFirstObjectByType<LevelFlow>();
             if (flow != null) flow.Announce(phase2Text);
             PhaseChanged?.Invoke(2);
             AnyPhaseChanged?.Invoke(this, 2);
         }
 
+        // Quieto mientras ruge: sin andar ni empezar otro ataque hasta que pase la pausa.
+        private IEnumerator PhasePause()
+        {
+            phasePausing = true;
+            Hold();
+            for (float t = 0f; t < phaseChangePause; t += Time.deltaTime)
+            {
+                if (soldier.IsDead) break;
+                yield return null;
+            }
+
+            phaseRoutine = null;
+            phasePausing = false;
+            attackTimer = Mathf.Max(attackTimer, 0.5f);
+            Release();
+        }
+
+        private void EndPhasePause()
+        {
+            if (phaseRoutine != null) StopCoroutine(phaseRoutine);
+            phaseRoutine = null;
+            if (!phasePausing) return;
+            phasePausing = false;
+            Release();
+        }
+
         private void OnSoldierDied(EnemySoldier s)
         {
             AbortAttack();
+            EndPhasePause();
             Defeated?.Invoke(this);
             AnyDefeated?.Invoke(this);
         }

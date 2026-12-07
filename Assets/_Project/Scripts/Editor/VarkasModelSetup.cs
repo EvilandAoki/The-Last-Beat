@@ -356,9 +356,79 @@ namespace TheLastBeat.EditorTools
             Chain(windupState, lungeState, 0.95f, 0.04f);
             ModelSetupUtils.Link(lungeState, idleState, 0.2f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Lunging");
 
+            AddMovementExits(machine);
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        // Estados de ataque que se pueden interrumpir andando, y desde qué parte de su clip (justo después del golpe).
+        // Sin esto el Animator solo los deja por tiempo, cerca del final del clip, y pasa por Idle: el código suelta antes a Varkas
+        // (Barrido: el clip dura 2,2 s y el ataque acaba a los 1,4 s) y se movía sin animar los pies.
+        private static (string state, float exitTime)[] MovementExits => new[]
+        {
+            ("Attack", SweepToTime / SweepLength),
+            ("Silence", SilenceToTime / SilenceLength),
+            ("Leap", (LeapLandTime + 0.15f) / LeapLength),
+            ("LungeRecover", 0.5f),
+            ("PhaseChange", (PhaseSlamTime + 0.3f) / PhaseLength),
+        };
+
+        /// <summary>Estos estados pasan a Walk (y de ahí a Run) en cuanto hay velocidad, desde su exitTime. Va antes de la salida a Idle.</summary>
+        private static int AddMovementExits(AnimatorStateMachine machine)
+        {
+            AnimatorState walk = null;
+            foreach (ChildAnimatorState child in machine.states)
+                if (child.state.name == "Walk") walk = child.state;
+            if (walk == null) return 0;
+
+            int added = 0;
+            foreach ((string name, float exitTime) in MovementExits)
+            {
+                AnimatorState state = null;
+                foreach (ChildAnimatorState child in machine.states)
+                    if (child.state.name == name) state = child.state;
+                if (state == null) continue;
+
+                bool exists = false;
+                foreach (AnimatorStateTransition existing in state.transitions) exists |= existing.destinationState == walk;
+                if (exists) continue; // ya está (se puede repetir)
+
+                AnimatorStateTransition transition = state.AddTransition(walk);
+                transition.AddCondition(AnimatorConditionMode.Greater, 0.1f, "Speed");
+                transition.hasExitTime = true;
+                transition.exitTime = Mathf.Clamp01(exitTime);
+                transition.hasFixedDuration = true;
+                transition.duration = 0.12f;
+
+                // Primero ésta: el Animator toma la primera transición que se cumple.
+                var ordered = new System.Collections.Generic.List<AnimatorStateTransition> { transition };
+                foreach (AnimatorStateTransition other in state.transitions) if (other != transition) ordered.Add(other);
+                state.transitions = ordered.ToArray();
+                added++;
+            }
+
+            return added;
+        }
+
+        /// <summary>
+        /// Arregla el Varkas.controller que ya existe (sin reimportar clips ni rehacer el prefab): sus ataques se interrumpen andando.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.VarkasModelSetup.PatchMovementExits
+        /// </summary>
+        [MenuItem(MenuRoot + "Varkas: arreglar que al atacar se quede sin andar")]
+        public static void PatchMovementExits()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {ControllerPath}.");
+                return;
+            }
+
+            int added = AddMovementExits(controller.layers[0].stateMachine);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] {ControllerPath}: {added} estados de ataque ya se interrumpen andando (Speed > 0,1).");
         }
 
         /// <summary>Paso automático de un estado al siguiente cuando su clip llega a esa parte.</summary>
