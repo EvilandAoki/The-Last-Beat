@@ -424,7 +424,7 @@ animación. Cuando el efecto de Kevin existe, el provisional correspondiente dej
 | Gromm | `GrommSlamVfx` (Golpe de compás y Temblor), `GrommRockWallVfx`, `GrommTauntMarkVfx` (`Mark` por cada provocado) | onda del compás, anillo y grietas del Temblor, rocas del Muro (el collider y el `NavMeshObstacle` siguen) |
 | Bruto | `BruteSmashVfx`, `BruteChargeVfx` (con `PlayCrash`) | impacto, polvo y choque provisionales; el aviso del suelo sigue siendo el de A1 (`drawWarning` apagado) |
 | Varkas | `VarkasSweepVfx`, `VarkasLungeVfx`, `VarkasLeapVfx` (aviso apagado: lo dibuja A1) y los que salen solos (silencio, cambio de fase, estela) | — |
-| Arquero | **sin conectar**: conserva la flecha, el aviso y la lluvia de Alejandro; los efectos `ArcherAimedShotVfx` y `ArcherArrowRainVfx` quedan quietos (`playWithAnimation` apagado) | — |
+| Arquero | `ArcherAimedShotVfx` (la flecha con estela y chispas) y `ArcherArrowRainVfx` (la flecha que sube y la lluvia), llamados desde `ArcherAttack` | la flecha de cubos de `EnemyArrow` y las flechas y el polvo de la lluvia provisionales; el aviso del suelo sigue siendo el de A1 (`Telegraph`) |
 
 Pendiente de la línea C: el evento `OnHit` en el tajo del soldado.
 
@@ -449,3 +449,21 @@ Pendiente de la línea C: el evento `OnHit` en el tajo del soldado.
 
 **Pendiente (línea B):** en los videos el caballero rodea la barricada de la plaza por el pasto. Con la reunión previa los aliados ya no dependen de eso, pero conviene
 revisar los colliders alrededor de la barricada de `Nivel1_v2`.
+
+## Arqueros en Nivel1_v2 (#55, #44)
+
+- **Dónde salen:** mezclados con los soldados, **a partir de la 2.ª etapa de cada arena** (las hordas de antes no cambian, los arqueros se suman):
+  +2 en mercado «¡Vienen más!», +2 con los brutos del patio, +2 en los refuerzos del rescate y +2 en la 2.ª horda de los adds del teniente. La 1.ª etapa
+  de cada arena queda igual. Mecanismo: `Wave.extraCount` (cuántos extra) y `WaveSpawner.extraPool` (de qué pool), repartidos a intervalos iguales dentro de
+  la horda; cuentan para `maxAlive`. Con `Pool_Arquero` compartido (máximo 2 a la vez por horda: la tarea 58 limita la horda a 3 flechas). Se ponen con
+  *The Last Beat > Nivel v2 > Integrar arqueros (sin regenerar)* (repetible; `ArchersPerWave` en el builder) y "1. Construir" ya los incluye. Para cambiar la
+  cantidad se edita `Extra Count` en el WaveData de cada horda.
+- **Efectos de Kevin conectados:** `ArcherAttack` busca `ArcherAimedShotVfx` y `ArcherArrowRainVfx` en Awake (antes de que se suelten a la raíz).
+  Flecha apuntada: al soltar, `EnemyArrow.Fire(..., showModel: false)` solo daña y `ArcherAimedShotVfx.Fire` dibuja el vuelo hasta donde
+  `EnemyArrow.Preview` dice que acabaría (héroe, pared o Muro de roca). Lluvia: `ArcherArrowRainVfx.Play(centro, radio, aviso)` al marcar el círculo;
+  un aturdimiento la corta con `Cancel()`. La flecha que sube al cielo sale sola con el evento `OnHit` del clip. Sin los efectos en el prefab,
+  todo vuelve a lo provisional.
+- **Pendiente de ver en pantalla:** que la flecha de Kevin salga de la mano del arco y que la lluvia caiga sobre el aviso, sin aro doble.
+- **Animator del arquero:** `Attack` y `SkyShot` se interrumpen hacia `Run` o `Retreat` con `Speed > 0,1` desde 0,1 s después de soltar la flecha. Antes solo salían
+  por tiempo (al 1,18 s de 1,30) y pasaban por `Idle`, así que el arquero ya se movía pero resbalaba sin animar los pies. Menú *Arte > Arquero: arreglar que al
+  disparar se quede sin andar* (sobre el controller existente); *montar el modelo* ya lo incluye.

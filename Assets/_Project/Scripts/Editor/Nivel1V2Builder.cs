@@ -184,6 +184,12 @@ namespace TheLastBeat.EditorTools
         private static readonly (string name, float x, float z)[] SpawnsF2Teniente = { ("F2_Ayuntamiento", -6f, 63f) };
         private static readonly (string name, float x, float z)[] SpawnsF2Adds = { ("F2_Callejon_O", -26f, 44f), ("F2_Callejon_E", 26f, 44f) };
 
+        /// <summary>
+        /// Arqueros que se suman (mezclados con los soldados) a la 2.ª etapa de cada arena: mercado «¡Vienen más!», brutos del patio,
+        /// refuerzos del rescate y la 2.ª horda de los adds del teniente. Máximo 3 flechas a la vez (tarea 58).
+        /// </summary>
+        public const int ArchersPerWave = 2;
+
         // Puntos clave.
         private static readonly Vector3 InicioCaballero = new Vector3(-1f, 0f, -78f);
         private static readonly Vector3 InicioBardo = new Vector3(1f, 0f, -79f);
@@ -256,7 +262,8 @@ namespace TheLastBeat.EditorTools
             BuildBrasa(gen);
             EnemyPool brutePool = BuildVariantPool(gen, "Bruto", 2);
             EnemyPool lieutenantPool = BuildVariantPool(gen, "Teniente", 1);
-            ArenaEncounter[] arenas = BuildArenas(gen, soldierPool, brutePool, lieutenantPool, barricades);
+            EnemyPool archerPool = BuildVariantPool(gen, "Arquero", 3);
+            ArenaEncounter[] arenas = BuildArenas(gen, soldierPool, brutePool, lieutenantPool, archerPool, barricades);
 
             // Director, saltos de prueba y triggers.
             GameObject directorObject = new GameObject("Director");
@@ -1110,7 +1117,7 @@ namespace TheLastBeat.EditorTools
             return saved;
         }
 
-        private static ArenaEncounter[] BuildArenas(Transform gen, EnemyPool soldiers, EnemyPool brutes, EnemyPool lieutenants, Barricade[] barricades)
+        private static ArenaEncounter[] BuildArenas(Transform gen, EnemyPool soldiers, EnemyPool brutes, EnemyPool lieutenants, EnemyPool archers, Barricade[] barricades)
         {
             WaveData[] waves = EnsureWaveData();
             Barricade mercadoN = barricades[0], patioN = barricades[1], brutos = barricades[2], puente = barricades[3];
@@ -1118,14 +1125,14 @@ namespace TheLastBeat.EditorTools
 
             // B · Mercado.
             ArenaEncounter b = Arena(g, "Arena_B", false, new[] { mercadoN }, new[] { mercadoN }, null,
-                new[] { Spawner(g, "B_Soldados", waves[0], soldiers, SpawnsB, new Vector2(0f, -33f), 8f) });
+                new[] { Spawner(g, "B_Soldados", waves[0], soldiers, SpawnsB, new Vector2(0f, -33f), 8f, archers) });
 
             // D · Patio del pozo: soldados y, con la puerta interna abierta, los brutos.
             ArenaEncounter d = Arena(g, "Arena_D", false, new[] { patioN }, new[] { patioN }, new Barricade[] { null, brutos },
                 new[]
                 {
                     Spawner(g, "D_Soldados", waves[1], soldiers, SpawnsDSoldados, new Vector2(0f, 5f), 8f),
-                    Spawner(g, "D_Brutos", waves[2], brutes, SpawnsDBrutos, new Vector2(19f, 6f), 8f),
+                    Spawner(g, "D_Brutos", waves[2], brutes, SpawnsDBrutos, new Vector2(19f, 6f), 8f, archers),
                 });
 
             // F1 · Rescate del tanque. El primer spawner usa minDistanceFromHeroes = 0: con el tanque como aliado, si no,
@@ -1134,7 +1141,7 @@ namespace TheLastBeat.EditorTools
                 new[]
                 {
                     Spawner(g, "F1_Tanque", waves[3], soldiers, SpawnsF1Tanque, PlazaCenter, 0f),
-                    Spawner(g, "F1_Callejones", waves[4], soldiers, SpawnsF1Callejones, PlazaCenter, 8f),
+                    Spawner(g, "F1_Callejones", waves[4], soldiers, SpawnsF1Callejones, PlazaCenter, 8f, archers),
                 });
 
             // F2 · Teniente corrupto y sus adds, en paralelo.
@@ -1142,7 +1149,7 @@ namespace TheLastBeat.EditorTools
                 new[]
                 {
                     Spawner(g, "F2_Teniente", waves[5], lieutenants, SpawnsF2Teniente, PlazaCenter, 0f),
-                    Spawner(g, "F2_Adds", waves[6], soldiers, SpawnsF2Adds, PlazaCenter, 8f),
+                    Spawner(g, "F2_Adds", waves[6], soldiers, SpawnsF2Adds, PlazaCenter, 8f, archers),
                 });
 
             return new[] { b, d, f1, f2 };
@@ -1164,7 +1171,7 @@ namespace TheLastBeat.EditorTools
         }
 
         private static WaveSpawner Spawner(Transform parent, string name, WaveData data, EnemyPool pool, (string name, float x, float z)[] points,
-            Vector2 lookAt, float minDistanceFromHeroes)
+            Vector2 lookAt, float minDistanceFromHeroes, EnemyPool extraPool = null)
         {
             var go = new GameObject("Spawner_" + name);
             go.transform.SetParent(parent, false);
@@ -1181,6 +1188,7 @@ namespace TheLastBeat.EditorTools
             var spawner = go.AddComponent<WaveSpawner>();
             SetupUtils.Set(spawner, "data", data);
             SetupUtils.Set(spawner, "pool", pool);
+            if (extraPool != null) SetupUtils.Set(spawner, "extraPool", extraPool);   // arqueros mezclados en las hordas con extraCount
             SetupUtils.Set(spawner, "spawnPointsRoot", spawns);
             SetupUtils.SetBool(spawner, "autoStart", false);
             SetupUtils.SetFloat(spawner, "startDelay", 0.5f);
@@ -1218,14 +1226,14 @@ namespace TheLastBeat.EditorTools
             return new[]
             {
                 Waves("Ola_Mercado", new Wave { name = "Primera horda", count = 6, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 0.5f },
-                    new Wave { name = "¡Vienen más!", count = 8, spawnInterval = 0.8f, maxAlive = 5, delayBefore = 2f }),
+                    new Wave { name = "¡Vienen más!", count = 8, spawnInterval = 0.8f, maxAlive = 5, delayBefore = 2f, extraCount = ArchersPerWave }),
                 Waves("Ola_Patio_Soldados", new Wave { name = "Segunda horda", count = 8, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 0.5f }),
-                Waves("Ola_Patio_Brutos", new Wave { name = "Brutos del ejército", count = 2, spawnInterval = 1f, maxAlive = 2, delayBefore = 0.5f }),
+                Waves("Ola_Patio_Brutos", new Wave { name = "Brutos del ejército", count = 2, spawnInterval = 1f, maxAlive = 2 + ArchersPerWave, delayBefore = 0.5f, extraCount = ArchersPerWave }),
                 Waves("Ola_Rescate_Tanque", new Wave { name = "¡Defiendan al demonio de la plaza!", count = 6, spawnInterval = 0.3f, maxAlive = 6, delayBefore = 0.5f }),
-                Waves("Ola_Rescate_Refuerzos", new Wave { name = "Refuerzos del ejército", count = 6, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 2f }),
+                Waves("Ola_Rescate_Refuerzos", new Wave { name = "Refuerzos del ejército", count = 6, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 2f, extraCount = ArchersPerWave }),
                 Waves("Ola_Teniente", new Wave { name = "", count = 1, spawnInterval = 0f, maxAlive = 1, delayBefore = 0f }),
                 Waves("Ola_Teniente_Adds", new Wave { name = "", count = 4, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 6f },
-                    new Wave { name = "", count = 4, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 6f }),
+                    new Wave { name = "", count = 4, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 6f, extraCount = ArchersPerWave }),
             };
         }
 

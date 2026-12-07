@@ -290,14 +290,89 @@ namespace TheLastBeat.EditorTools
             // Morir no tiene salida: el pool hace Rebind cuando el arquero vuelve a salir.
             ModelSetupUtils.AddTriggeredState(machine, idleState, "Die", death, 1f, null, false, false, new Vector3(560f, 180f, 0f));
             ModelSetupUtils.AddTriggeredState(machine, idleState, "Hit", hit, HitSpeed, null, true, true, new Vector3(560f, 60f, 0f));
-            ModelSetupUtils.AddTriggeredState(machine, idleState, "Attack", shoot, ReleaseTime / AimedShotWindup,
+            AnimatorState attackState = ModelSetupUtils.AddTriggeredState(machine, idleState, "Attack", shoot, ReleaseTime / AimedShotWindup,
                 ArcherBowVisual.ShotTag, false, true, new Vector3(560f, -60f, 0f));
-            ModelSetupUtils.AddTriggeredState(machine, idleState, "SkyShot", skyShot, ReleaseTime / RainShotWindup,
+            AnimatorState skyShotState = ModelSetupUtils.AddTriggeredState(machine, idleState, "SkyShot", skyShot, ReleaseTime / RainShotWindup,
                 ArcherBowVisual.ShotTag, false, true, new Vector3(560f, -180f, 0f));
+            AddMovementExit(attackState, runState, FindState(machine, "Retreat"));
+            AddMovementExit(skyShotState, runState, FindState(machine, "Retreat"));
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        /// <summary>
+        /// Tras soltar la flecha, el disparo se puede interrumpir andando. Sin esto el Animator solo sale del clip por tiempo (a los
+        /// ~1,18 s de 1,30) y pasa por Idle antes de Run, mientras el agente ya se mueve (ArcherAttack lo suelta 0,25 s después de
+        /// la flecha): el arquero resbalaba sin animar los pies. Estas transiciones van antes de la salida a Idle, que es la que gana si
+        /// no hay velocidad.
+        /// </summary>
+        private static void AddMovementExit(AnimatorState shot, AnimatorState run, AnimatorState retreat)
+        {
+            if (shot == null || run == null) return;
+            foreach (AnimatorStateTransition existing in shot.transitions)
+                if (existing.destinationState == run) return; // ya está (el menú se puede repetir)
+
+            float exitTime = Mathf.Clamp01((ReleaseTime + 0.1f) / ShotLength); // 0,1 s después de soltar la flecha
+            var added = new List<AnimatorStateTransition>();
+            if (retreat != null)
+            {
+                AnimatorStateTransition toRetreat = shot.AddTransition(retreat);
+                toRetreat.AddCondition(AnimatorConditionMode.Greater, 0.1f, "Speed");
+                toRetreat.AddCondition(AnimatorConditionMode.If, 0f, "Retreat");
+                added.Add(toRetreat);
+            }
+
+            AnimatorStateTransition toRun = shot.AddTransition(run);
+            toRun.AddCondition(AnimatorConditionMode.Greater, 0.1f, "Speed");
+            if (retreat != null) toRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "Retreat");
+            added.Add(toRun);
+
+            foreach (AnimatorStateTransition transition in added)
+            {
+                transition.hasExitTime = true;
+                transition.exitTime = exitTime;
+                transition.hasFixedDuration = true;
+                transition.duration = 0.12f;
+            }
+
+            // Primero las nuevas: el Animator toma la primera transición que se cumple.
+            var ordered = new List<AnimatorStateTransition>(added);
+            foreach (AnimatorStateTransition transition in shot.transitions)
+                if (!added.Contains(transition)) ordered.Add(transition);
+            shot.transitions = ordered.ToArray();
+        }
+
+        private static AnimatorState FindState(AnimatorStateMachine machine, string name)
+        {
+            foreach (ChildAnimatorState child in machine.states)
+                if (child.state.name == name) return child.state;
+            return null;
+        }
+
+        /// <summary>
+        /// Arregla el Arquero.controller que ya existe (sin reimportar clips ni rehacer el prefab): el disparo se interrumpe andando.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.ArcherModelSetup.PatchMovementExit
+        /// </summary>
+        [MenuItem(MenuRoot + "Arquero: arreglar que al disparar se quede sin andar")]
+        public static void PatchMovementExit()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null)
+            {
+                Debug.LogError($"[{Tag}] No existe {ControllerPath}.");
+                return;
+            }
+
+            AnimatorStateMachine machine = controller.layers[0].stateMachine;
+            AnimatorState run = FindState(machine, "Run");
+            AnimatorState retreat = FindState(machine, "Retreat");
+            AddMovementExit(FindState(machine, "Attack"), run, retreat);
+            AddMovementExit(FindState(machine, "SkyShot"), run, retreat);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] {ControllerPath}: Attack y SkyShot ya se interrumpen andando (Speed > 0,1) 0,1 s después de soltar la flecha.");
         }
 
         // ---------------------------------------------------------------- 3. Prefab de modelo

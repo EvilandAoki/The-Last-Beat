@@ -26,8 +26,9 @@ namespace TheLastBeat.Enemies
         private GameObject source;
         private Team team;
         private SfxCue impact;
-        private bool dropping, active;
+        private bool dropping, active, showModel = true;
         private PooledEffect trail;
+        private MeshRenderer[] parts;
 
         /// <summary>Flechas en vuelo ahora (para pruebas).</summary>
         public static int ActiveCount => live;
@@ -53,10 +54,12 @@ namespace TheLastBeat.Enemies
         }
 
         /// <summary>Lanza una flecha que daña al primer héroe en su camino (radius es el grosor del disparo).</summary>
+        /// <param name="showModel">Falso si otro componente dibuja la flecha (la del modelo de Kevin): esta solo daña, sin malla ni estela.</param>
         public static EnemyArrow Fire(Vector3 origin, Vector3 direction, float speed, float maxDistance, float radius, float damage,
-                                      GameObject source, Team team, SfxCue impact)
+                                      GameObject source, Team team, SfxCue impact, bool showModel = true)
         {
             EnemyArrow arrow = Take();
+            arrow.showModel = showModel;
             direction.y = 0f;
             arrow.direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
             arrow.speed = Mathf.Max(1f, speed);
@@ -77,6 +80,7 @@ namespace TheLastBeat.Enemies
         public static void Drop(Vector3 from, Vector3 to, float seconds)
         {
             EnemyArrow arrow = Take();
+            arrow.showModel = true;
             arrow.dropping = true;
             arrow.dropFrom = from;
             arrow.dropTo = to;
@@ -88,13 +92,29 @@ namespace TheLastBeat.Enemies
 
         private static EnemyArrow Take()
         {
-            if (heroesMask < 0)
-            {
-                heroesMask = GameLayers.HeroesMask;
-                obstacleMask = GameLayers.ObstacleMask;
-            }
-
+            EnsureMasks();
             return PoolUtil.PopLive(pool) ?? Create();
+        }
+
+        private static void EnsureMasks()
+        {
+            if (heroesMask >= 0) return;
+            heroesMask = GameLayers.HeroesMask;
+            obstacleMask = GameLayers.ObstacleMask;
+        }
+
+        /// <summary>
+        /// Dónde acabaría un disparo recto lanzado ahora: el primer héroe enemigo del bando contrario, la pared o el Muro de roca que
+        /// encuentre, o el final del alcance. Sirve para que una flecha que solo dibuja otro componente termine donde terminaría esta.
+        /// </summary>
+        public static Vector3 Preview(Vector3 origin, Vector3 direction, float maxDistance, float radius, Team team)
+        {
+            EnsureMasks();
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
+            int best = FindHit(origin, direction, maxDistance, Mathf.Max(0.05f, radius), team, out IDamageable _);
+            if (best < 0) return origin + direction * maxDistance;
+            return hits[best].distance > 0f ? hits[best].point : origin;
         }
 
         private void Activate()
@@ -102,7 +122,9 @@ namespace TheLastBeat.Enemies
             active = true;
             live++;
             gameObject.SetActive(true);
-            if (!dropping) trail = Vfx.Follow(VfxKind.ArrowTrail, transform, Vector3.zero);
+            if (parts != null)
+                foreach (MeshRenderer part in parts) part.enabled = showModel;
+            if (!dropping && showModel) trail = Vfx.Follow(VfxKind.ArrowTrail, transform, Vector3.zero);
         }
 
         private void Update()
@@ -132,10 +154,25 @@ namespace TheLastBeat.Enemies
         // Lo primero que toca en este tramo: un héroe (lo daña) o una pared o el Muro de roca (se clava). Devuelve true si chocó.
         private bool TryHit(float step)
         {
-            int count = Physics.SphereCastNonAlloc(transform.position, radius, direction, hits, step, heroesMask | obstacleMask,
+            int best = FindHit(transform.position, direction, step, radius, team, out IDamageable bestHero);
+            if (best < 0) return false;
+            // Un choque desde dentro (distancia 0) no trae punto: se usa la posición de la flecha.
+            Vector3 point = hits[best].distance > 0f ? hits[best].point : transform.position;
+            if (bestHero != null)
+                bestHero.TakeDamage(DamageInfo.Create(damage, source, team, point, direction, 0.5f));
+            Vfx.Play(VfxKind.ArrowImpact, point);
+            if (impact != null && !impact.IsEmpty) SfxPlayer.Play(impact);
+            Despawn();
+            return true;
+        }
+
+        // El primer choque de un tramo: un héroe del otro bando o una pared / el Muro de roca. Devuelve su índice en hits (-1 si no hay).
+        private static int FindHit(Vector3 origin, Vector3 direction, float distance, float radius, Team team, out IDamageable bestHero)
+        {
+            int count = Physics.SphereCastNonAlloc(origin, radius, direction, hits, distance, heroesMask | obstacleMask,
                 QueryTriggerInteraction.Ignore);
             int best = -1;
-            IDamageable bestHero = null;
+            bestHero = null;
             float bestDistance = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
@@ -153,15 +190,7 @@ namespace TheLastBeat.Enemies
                 bestDistance = hit.distance;
             }
 
-            if (best < 0) return false;
-            // Un choque desde dentro (distancia 0) no trae punto: se usa la posición de la flecha.
-            Vector3 point = bestDistance > 0f ? hits[best].point : transform.position;
-            if (bestHero != null)
-                bestHero.TakeDamage(DamageInfo.Create(damage, source, team, point, direction, 0.5f));
-            Vfx.Play(VfxKind.ArrowImpact, point);
-            if (impact != null && !impact.IsEmpty) SfxPlayer.Play(impact);
-            Despawn();
-            return true;
+            return best;
         }
 
         private void Despawn()
@@ -199,7 +228,9 @@ namespace TheLastBeat.Enemies
             Part(go.transform, "Asta", new Vector3(0f, 0f, 0f), new Vector3(0.07f, 0.07f, 1f), shaftMaterial);
             Part(go.transform, "Punta", new Vector3(0f, 0f, 0.55f), new Vector3(0.12f, 0.12f, 0.16f), tipMaterial);
             Part(go.transform, "Plumas", new Vector3(0f, 0f, -0.42f), new Vector3(0.2f, 0.03f, 0.2f), featherMaterial);
-            return go.AddComponent<EnemyArrow>();
+            var arrow = go.AddComponent<EnemyArrow>();
+            arrow.parts = go.GetComponentsInChildren<MeshRenderer>(true);
+            return arrow;
         }
 
         private static void Part(Transform parent, string name, Vector3 position, Vector3 scale, Material material)

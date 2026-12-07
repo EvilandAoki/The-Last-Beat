@@ -19,6 +19,8 @@ namespace TheLastBeat.Level
     {
         [SerializeField] private WaveData data;
         [SerializeField] private EnemyPool pool;
+        [Tooltip("Pool de los enemigos extra de cada horda (los arqueros). Vacío: las hordas salen solo con el pool principal.")]
+        [SerializeField] private EnemyPool extraPool;
         [Tooltip("Objeto cuyos hijos son los puntos de aparición (Spawns en Pueblo).")]
         [SerializeField] private Transform spawnPointsRoot;
 
@@ -98,15 +100,17 @@ namespace TheLastBeat.Level
                 if (wave.delayBefore > 0f) yield return new WaitForSeconds(wave.delayBefore);
 
                 CurrentWave = i;
-                if (logToConsole) Debug.Log($"[Hordas] Empieza {wave.name}: {wave.count} enemigos.", this);
+                int extras = extraPool != null ? wave.extraCount : 0;
+                int total = wave.count + extras;
+                if (logToConsole) Debug.Log($"[Hordas] Empieza {wave.name}: {wave.count} enemigos" + (extras > 0 ? $" y {extras} extra." : "."), this);
                 OnWaveStarted?.Invoke(i, wave);
 
                 int spawned = 0;
-                while (spawned < wave.count)
+                while (spawned < total)
                 {
                     while (AliveCount >= wave.maxAlive) yield return null;
 
-                    if (SpawnOne())
+                    if (SpawnOne(IsExtraSlot(spawned, total, extras) ? extraPool : pool))
                     {
                         spawned++;
                         if (wave.spawnInterval > 0f) yield return new WaitForSeconds(wave.spawnInterval);
@@ -129,7 +133,15 @@ namespace TheLastBeat.Level
             OnAllWavesCleared?.Invoke();
         }
 
-        private bool SpawnOne()
+        /// <summary>Los extras se reparten a intervalos iguales dentro de la horda, no todos juntos al final ni al principio.</summary>
+        private static bool IsExtraSlot(int index, int total, int extras)
+        {
+            for (int j = 0; j < extras; j++)
+                if (Mathf.RoundToInt((j + 1f) * total / (extras + 1f)) == index) return true;
+            return false;
+        }
+
+        private bool SpawnOne(EnemyPool from)
         {
             // Un soldado fuera del NavMesh no se podría mover y la horda nunca terminaría: si el punto no tiene NavMesh
             // cerca, no sale y se prueba otro punto en el siguiente frame.
@@ -152,7 +164,7 @@ namespace TheLastBeat.Level
                 if (direction.sqrMagnitude > 0.01f) rotation = Quaternion.LookRotation(direction);
             }
 
-            EnemySoldier soldier = pool.Spawn(position, rotation);
+            EnemySoldier soldier = from.Spawn(position, rotation);
             if (soldier == null) return false;
 
             AliveCount++;

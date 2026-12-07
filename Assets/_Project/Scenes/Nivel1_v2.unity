@@ -7183,6 +7183,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: 1d0f7a6786d408c17aa2b485017436e7, type: 2}
   pool: {fileID: 110465641}
+  extraPool: {fileID: 2136510551}
   spawnPointsRoot: {fileID: 1796102975}
   autoStart: 0
   startDelay: 0.5
@@ -16609,6 +16610,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: adfbe4b57ec31cb9d9d5248a151e433c, type: 2}
   pool: {fileID: 110465641}
+  extraPool: {fileID: 2136510551}
   spawnPointsRoot: {fileID: 277854430}
   autoStart: 0
   startDelay: 0.5
@@ -19141,6 +19143,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: cf30a325a7d429f8fb4db59bec617427, type: 2}
   pool: {fileID: 1688482226}
+  extraPool: {fileID: 0}
   spawnPointsRoot: {fileID: 1343427210}
   autoStart: 0
   startDelay: 0.5
@@ -26505,6 +26508,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: 203043facb7db7866b5da20e9322c412, type: 2}
   pool: {fileID: 110465641}
+  extraPool: {fileID: 0}
   spawnPointsRoot: {fileID: 1446680939}
   autoStart: 0
   startDelay: 0.5
@@ -48577,6 +48581,7 @@ Transform:
   m_Children:
   - {fileID: 2145853538}
   - {fileID: 1688482225}
+  - {fileID: 2136510552}
   m_Father: {fileID: 538082935}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1418683278
@@ -70059,6 +70064,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: 635f68ba4f527843d90f2d9632395c0b, type: 2}
   pool: {fileID: 110465641}
+  extraPool: {fileID: 0}
   spawnPointsRoot: {fileID: 607020331}
   autoStart: 0
   startDelay: 0.5
@@ -73207,6 +73213,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: 20f136e9578562f58ad0b9734eb9feac, type: 2}
   pool: {fileID: 110465641}
+  extraPool: {fileID: 2136510551}
   spawnPointsRoot: {fileID: 31644666}
   autoStart: 0
   startDelay: 0.5
@@ -76156,6 +76163,53 @@ Transform:
   - {fileID: 59261517}
   m_Father: {fileID: 59147428}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2136510550
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2136510552}
+  - component: {fileID: 2136510551}
+  m_Layer: 0
+  m_Name: Pool_Arquero
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2136510551
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2136510550}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f2e5356151e874db04adfe0bd052fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Enemies.EnemyPool
+  prefab: {fileID: 4849831889395071367, guid: 1e2c139bca5894313b870d810c729ed1, type: 3}
+  prewarm: 2
+  maxSize: 4
+--- !u!4 &2136510552
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2136510550}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1417936366}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2140208467
 GameObject:
   m_ObjectHideFlags: 0
@@ -76325,6 +76379,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: 6ea2c7becb0fe992b9314588117d0c08, type: 2}
   pool: {fileID: 2145853537}
+  extraPool: {fileID: 2136510551}
   spawnPointsRoot: {fileID: 1839966111}
   autoStart: 0
   startDelay: 0.5
