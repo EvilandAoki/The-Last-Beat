@@ -65,11 +65,11 @@ namespace TheLastBeat.EditorTools
 
         // Arremetida: aviso de 1 s (lo que dura ChargeWindup) y carrera. "Charge" avanza 2,29 m por ciclo de 0,53 s,
         // o sea 4,30 m/s: se ajusta la velocidad del estado para que los pies no patinen a la velocidad a la que la
-        // IA mueve al bruto: BruteAttack.chargeSpeed de Bruto.prefab, 13 m/s (con 7 los pies patinaban casi al doble). Si cambia, se cambia aquí.
+        // IA mueve al bruto: BruteAttack.chargeSpeed de Bruto.prefab, 7 m/s, como en Test_47_Personajes. Si cambia, se cambian las dos.
         private const float ChargeWindupLength = 30f / 30f;
         private const float ChargeWarning = 1f;
         private const float ChargeClipSpeed = 4.3f;
-        internal const float ChargeMoveSpeed = 13f;
+        internal const float ChargeMoveSpeed = 7f;
 
         // Crash dura 0,60 s (18 cuadros): a los 0,10 s golpea el muro. Ahí va el evento OnCrash.
         private const float CrashLength = 18f / 30f;
@@ -131,12 +131,33 @@ namespace TheLastBeat.EditorTools
         }
 
         /// <summary>
-        /// Ajusta la velocidad del estado Charge del Bruto.controller que ya existe (sin reimportar clips ni rehacer el prefab) a la
-        /// velocidad real de la Arremetida. Comando: -executeMethod TheLastBeat.EditorTools.BruteModelSetup.PatchChargeSpeed
+        /// Deja al bruto del juego como el de Test_47 sin reimportar clips ni rehacer el prefab: en Enemies/Bruto.prefab la Arremetida a
+        /// ChargeMoveSpeed y el Mazazo con el radio de su efecto, y el estado Charge del controller a esa velocidad. Repetible.
+        /// Comando: -executeMethod TheLastBeat.EditorTools.BruteModelSetup.PatchCombatValues
         /// </summary>
-        [MenuItem(MenuRoot + "Bruto: ajustar los pies de la Arremetida a su velocidad")]
-        public static void PatchChargeSpeed()
+        [MenuItem(MenuRoot + "Bruto: carga y Mazazo como en Test_47")]
+        public static void PatchCombatValues()
         {
+            const string gamePrefab = "Assets/_Project/Prefabs/Enemies/Bruto.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(gamePrefab);
+            try
+            {
+                var attack = root.GetComponent<TheLastBeat.Enemies.BruteAttack>();
+                if (attack == null)
+                {
+                    Debug.LogError($"[{Tag}] {gamePrefab} no tiene BruteAttack.");
+                    return;
+                }
+
+                SetupUtils.SetFloat(attack, "chargeSpeed", ChargeMoveSpeed);
+                SetupUtils.SetFloat(attack, "smashRadius", BruteVfxSetup.SmashRadius);
+                PrefabUtility.SaveAsPrefabAsset(root, gamePrefab);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             if (controller == null)
             {
@@ -144,18 +165,12 @@ namespace TheLastBeat.EditorTools
                 return;
             }
 
-            float speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 3.2f);
+            float speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 2.5f);
             foreach (ChildAnimatorState child in controller.layers[0].stateMachine.states)
-            {
-                if (child.state.name != "Charge") continue;
-                child.state.speed = speed;
-                EditorUtility.SetDirty(controller);
-                AssetDatabase.SaveAssets();
-                Debug.Log($"[{Tag}] {ControllerPath}: el estado Charge va a x{speed:0.00} ({ChargeMoveSpeed:0} m/s sobre un clip de {ChargeClipSpeed:0.0} m/s).");
-                return;
-            }
-
-            Debug.LogError($"[{Tag}] {ControllerPath} no tiene el estado Charge.");
+                if (child.state.name == "Charge") child.state.speed = speed;
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[{Tag}] Bruto: Arremetida a {ChargeMoveSpeed:0} m/s (estado Charge x{speed:0.00}) y Mazazo de {BruteVfxSetup.SmashRadius:0.0} m.");
         }
 
         [MenuItem(MenuRoot + "Bruto: verlo en la escena de prueba Test_47_Personajes")]
@@ -350,7 +365,7 @@ namespace TheLastBeat.EditorTools
 
             AnimatorState chargeState = machine.AddState("Charge", new Vector3(560f, -180f, 0f));
             chargeState.motion = charge;
-            chargeState.speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 3.2f);
+            chargeState.speed = Mathf.Clamp(ChargeMoveSpeed / ChargeClipSpeed, 0.5f, 2.5f);
             chargeState.tag = BruteAttackVisual.ChargeTag;
 
             AnimatorStateTransition windupToCharge = windupState.AddTransition(chargeState);

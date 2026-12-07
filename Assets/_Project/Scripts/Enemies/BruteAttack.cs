@@ -30,7 +30,7 @@ namespace TheLastBeat.Enemies
     public class BruteAttack : MonoBehaviour
     {
         [Header("Mazazo")]
-        [SerializeField, Min(0.5f)] private float smashRadius = 2.2f;
+        [SerializeField, Min(0.5f)] private float smashRadius = 3.5f; // el del efecto de Kevin en Test_47: aviso y daño miden lo mismo
         [Tooltip("Distancia hacia delante del centro del círculo.")]
         [SerializeField, Min(0f)] private float smashForward = 1.4f;
         [Tooltip("Empieza el Mazazo si su blanco está a menos de esto.")]
@@ -48,7 +48,7 @@ namespace TheLastBeat.Enemies
         [Tooltip("La usa si su blanco está entre esta distancia y el largo de la carrera.")]
         [SerializeField, Min(0f)] private float chargeMinDistance = 4.5f;
         [SerializeField, Min(0.1f)] private float chargeWindup = 1f;
-        [SerializeField, Min(1f)] private float chargeSpeed = 13f;
+        [SerializeField, Min(1f)] private float chargeSpeed = 7f; // la de la animación de Kevin (Test_47): si cambia, también BruteModelSetup.ChargeMoveSpeed
         [SerializeField, Min(0f)] private float chargeDamage = 20f;
         [SerializeField, Min(0f)] private float chargeKnockback = 7f;
         [Tooltip("Segundos aturdido si choca con una pared o con el Muro de roca.")]

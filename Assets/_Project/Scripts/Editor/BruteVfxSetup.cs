@@ -40,7 +40,7 @@ namespace TheLastBeat.EditorTools
         private static readonly Color StarCore = new Color(1.00f, 0.98f, 0.80f, 1f);
 
         // Mazazo. La tabla de #42 no fija el radio: es el del círculo del video de referencia.
-        private const float SmashRadius = 3.5f;
+        internal const float SmashRadius = 3.5f;
         private const float SmashReach = 1.03f;          // metros por delante del bruto donde cae la maza (medido en el clip)
         private const float RingTextureRadius = 0.86f;   // parte del quad que ocupa el círculo en su textura
         private const int SmashDust = 40;

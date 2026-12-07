@@ -383,7 +383,7 @@ Menú **The Last Beat > Arte > Bruto: montar el modelo**. Parámetros de `Art/Mo
   (0 al empezar el aviso y 1 al golpear o al salir corriendo), `PhaseStarted` y `MaceHead` (el centro de la cabeza de la maza).
 - **Si cambian los tiempos o las velocidades**: son las constantes de `BruteModelSetup`. `SmashWindup` (1,2 s) fija la velocidad del
   estado del Mazazo; como el clip es mitad aviso y mitad recuperación, las dos cambian a la vez. `MoveSpeed` (2,24 m/s, la del
-  `Bruto.prefab` de hoy) y `ChargeMoveSpeed` (13 m/s, la `chargeSpeed` de `BruteAttack`; con 7 los pies patinaban casi al doble) ajustan el trote y la carrera para que los pies no patinen. Para ajustar solo la carrera sobre el controller existente: *Arte > Bruto: ajustar los pies de la Arremetida a su velocidad*. Después hay que
+  `Bruto.prefab` de hoy) y `ChargeMoveSpeed` (7 m/s, la `chargeSpeed` de `BruteAttack`) ajustan el trote y la carrera para que los pies no patinen. Para aplicar la carga y el Mazazo al prefab de juego y al controller sin rehacerlos: *Arte > Bruto: carga y Mazazo como en Test_47*. Después hay que
   volver a ejecutar el menú.
 - **Puntos de anclaje**: `MazaSocket` (mano derecha) con `CabezaMaza`.
 - **Maza**: `Art/Models/Bruto/Maza.fbx` (962 triángulos), con la empuñadura en el origen y la cabeza hacia +Y.

@@ -207,6 +207,9 @@ namespace TheLastBeat.EditorTools
             // La marca de provocados la pone el código (Mark), no la animación.
             SetFlag<GrommTauntMarkVfx>(model, "playWithAnimation", false);
 
+            // El choque del bruto lo dispara BruteAttack en el punto real del muro: sin esto salía dos veces (también con el evento del clip).
+            SetFlag<BruteChargeVfx>(model, "playWithAnimation", false);
+
             // El arquero dispara la flecha y la lluvia desde ArcherAttack, en el instante en que salen de verdad.
             SetFlag<ArcherAimedShotVfx>(model, "playWithAnimation", false);
             SetFlag<ArcherArrowRainVfx>(model, "playWithAnimation", false);

@@ -395,7 +395,7 @@ con los golpes pesados (`heavyHitStun` 0): solo el aturdimiento le corta un ataq
 
 | Ataque | Qué hace |
 |---|---|
-| **Mazazo** | Círculo de 2,2 m delante de él, 1,2 s de aviso; 25 de daño, empuja y corta la canción de Lira y el casteo de Brasa (golpe que interrumpe). Después queda 1,2 s recuperándose (`IsRecovering`) |
+| **Mazazo** | Círculo de 3,5 m delante de él, 1,2 s de aviso; 25 de daño, empuja y corta la canción de Lira y el casteo de Brasa (golpe que interrumpe). Después queda 1,2 s recuperándose (`IsRecovering`) |
 | **Arremetida** | Línea de 10 × 1,6 m con 1 s de aviso; corre en línea recta y arrolla (20 de daño, aparta a un lado). Si choca con una pared o con el Muro de roca queda aturdido 2 s (`Crashed`) |
 
 - Blanco: el que lo provocó (`TauntTarget`) y si no el que persigue el soldado. La Arremetida avisa a Gromm con `GrommAI.BroadcastThreat`.
@@ -470,8 +470,11 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **Brutos extra:** además, +1 bruto (`Wave.heavyCount` y `WaveSpawner.heavyPool`, con `Pool_Bruto`) en los refuerzos del rescate (F1) y en la 2.ª horda de los
   adds del teniente (F2). Se reparte junto a los arqueros en la misma horda (cuenta para `maxAlive`). *Nivel v2 > Integrar brutos extra (sin regenerar)*
   (repetible; `BrutesPerWave` en el builder); "1. Construir" ya lo incluye.
-- **Arremetida del bruto:** el estado `Charge` del Animator va a x3,02 (13 m/s sobre un clip de 4,3 m/s). Estaba ajustado a 7 m/s y los pies patinaban casi al
-  doble en el juego.
+- **Bruto como en Test_47:** la Arremetida va a 7 m/s (`BruteAttack.chargeSpeed`) con el estado `Charge` a x1,63, y el Mazazo mide 3,5 m (`smashRadius`), el tamaño de su efecto: aviso y daño
+  coinciden. Antes la carga iba a 13 m/s (con las piernas patinando o, tras un ajuste mal hecho, a x3,02 también en `Test_47`) y el Mazazo a 2,2 m, más pequeño que en la referencia. El choque
+  contra un muro ya no sale dos veces (`playWithAnimation` apagado en `BruteChargeVfx`: lo dispara `BruteAttack`). Menú *Arte > Bruto: carga y Mazazo como en Test_47*.
+- **Efecto en la dificultad:** los 10 m de la carga tardan 1,4 s en vez de 0,8 (algo más fácil de esquivar) y el Mazazo abarca bastante más (más peligroso). Mirarlo en las pruebas con personas (#67).
+- **Ver al bruto:** `BruteShotsProbe` (juego) y `BruteReferenceShots` (`Test_47`) guardan fotos y tiempos en `Logs/bruto_fotos/`.
 
 ## Ajustes del teniente (Varkas)
 
