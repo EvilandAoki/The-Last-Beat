@@ -6,6 +6,7 @@ using TheLastBeat.Companions.Brasa;
 using TheLastBeat.Companions.Gromm;
 using TheLastBeat.Enemies.Boss;
 using TheLastBeat.Core;
+using TheLastBeat.Enemies;
 using TheLastBeat.Level;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -158,7 +159,76 @@ namespace TheLastBeat.EditorTools
             }
 
             Check(heavyOk && heavyMixed == 2, $"Un bruto más en los refuerzos del rescate y en los adds del teniente, con el pool de brutos en su spawner (hay {heavyMixed})");
-            Check(mixOk && mixed == 4, $"Los arqueros van mezclados en 4 hordas (2.ª etapa de cada arena) y sus spawners tienen el pool de arqueros (hay {mixed})");
+            Check(mixOk && mixed == 4, $"Los arqueros van en 4 hordas (solos en el mercado, mezclados después) y sus spawners tienen el pool de arqueros (hay {mixed})");
+            CheckEnemyIntroductions();
+        }
+
+        /// <summary>
+        /// Tarea 58: recorre las arenas en orden (B, D, F1, F2) y sus hordas. Cada tipo de enemigo tiene que salir la primera vez en
+        /// una horda solo de su tipo, y nunca puede haber más de 3 arqueros vivos (en una arena en paralelo se suman sus spawners).
+        /// </summary>
+        private static void CheckEnemyIntroductions()
+        {
+            var arenas = new List<ArenaEncounter>(SetupUtils.FindAllInScene<ArenaEncounter>());
+            arenas.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            var seen = new HashSet<string>();
+            var mixedFirst = new List<string>();
+            var archersPerArena = new List<string>();
+            bool archersOk = true;
+            foreach (ArenaEncounter arena in arenas)
+            {
+                bool parallel = new SerializedObject(arena).FindProperty("parallel").boolValue;
+                int arenaArchers = 0;
+                foreach (WaveSpawner spawner in arena.Spawners)
+                {
+                    if (spawner == null) continue;
+                    var so = new SerializedObject(spawner);
+                    var data = so.FindProperty("data").objectReferenceValue as WaveData;
+                    if (data == null || data.waves == null) continue;
+                    string main = KindOf(so.FindProperty("pool").objectReferenceValue as EnemyPool);
+                    string extra = KindOf(so.FindProperty("extraPool").objectReferenceValue as EnemyPool);
+                    string heavy = KindOf(so.FindProperty("heavyPool").objectReferenceValue as EnemyPool);
+                    int spawnerArchers = 0;
+                    for (int i = 0; i < data.waves.Length; i++)
+                    {
+                        Wave w = data.waves[i];
+                        var amounts = new Dictionary<string, int>();
+                        Add(amounts, main, w.count);
+                        Add(amounts, extra, w.extraCount);
+                        Add(amounts, heavy, w.heavyCount);
+                        foreach (string kind in amounts.Keys)
+                            if (!seen.Contains(kind) && amounts.Count > 1) mixedFirst.Add($"{kind} en {data.name} horda {i + 1}");
+                        seen.UnionWith(amounts.Keys);
+                        int archers = amounts.TryGetValue("Arquero", out int n) ? Mathf.Min(n, w.maxAlive) : 0;
+                        spawnerArchers = Mathf.Max(spawnerArchers, archers);
+                    }
+
+                    arenaArchers = parallel ? arenaArchers + spawnerArchers : Mathf.Max(arenaArchers, spawnerArchers);
+                }
+
+                archersOk &= arenaArchers <= 3;
+                archersPerArena.Add($"{arena.name.Replace("Arena_", "")} {arenaArchers}");
+            }
+
+            Check(seen.Contains("Arquero") && seen.Contains("Bruto") && mixedFirst.Count == 0,
+                "Cada tipo de enemigo se presenta solo antes de mezclarlo" + (mixedFirst.Count > 0 ? $" (sale mezclado: {string.Join(", ", mixedFirst)})" : ""));
+            Check(archersOk, $"Nunca hay más de 3 arqueros vivos a la vez (máximo por arena: {string.Join(", ", archersPerArena)})");
+        }
+
+        private static void Add(Dictionary<string, int> amounts, string kind, int count)
+        {
+            if (kind == null || count <= 0) return;
+            amounts[kind] = (amounts.TryGetValue(kind, out int n) ? n : 0) + count;
+        }
+
+        private static string KindOf(EnemyPool pool)
+        {
+            if (pool == null || pool.Prefab == null) return null;
+            GameObject prefab = pool.Prefab.gameObject;
+            if (prefab.GetComponent<ArcherAttack>() != null) return "Arquero";
+            if (prefab.GetComponent<BruteAttack>() != null) return "Bruto";
+            if (prefab.GetComponent<Varkas>() != null) return "Teniente";
+            return "Soldado";
         }
 
         private static Vector3 P(string name)

@@ -245,7 +245,8 @@ ejército» y «Puente libre. Puedes cruzar o ayudar a los aldeanos») los pone 
 | `LevelFlow.introMessage` | Capítulo 1 · El silencio de Retumbar |
 | `LevelFlow.combatMessage` | ¡Defiende la canción de Lira! |
 | `Ola_Mercado`, horda 1 | ¡Soldados del rey en el mercado! |
-| `Ola_Mercado`, horda 2 | Soldado: ¡Es la cantante! ¡Que no cante! |
+| `Ola_Mercado`, horda 2 | ¡Arqueros! Ve por ellos antes de que apunten a Lira |
+| `Ola_Mercado`, horda 3 | Soldado: ¡Es la cantante! ¡Que no cante! |
 | `Nivel1Director.mercadoClearedText` | Sigue la calle hacia la plaza |
 | `Ola_Patio_Soldados` | ¡Emboscada en el patio del pozo! |
 | `Nivel1Director.brutosText` | ¡Rompen la puerta del patio lateral! |

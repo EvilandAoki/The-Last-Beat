@@ -452,9 +452,10 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 
 ## Arqueros en Nivel1_v2 (#55, #44)
 
-- **Dónde salen:** mezclados con los soldados, **a partir de la 2.ª etapa de cada arena** (las hordas de antes no cambian, los arqueros se suman):
-  +2 en mercado «¡Vienen más!», +2 con los brutos del patio, +2 en los refuerzos del rescate y +2 en la 2.ª horda de los adds del teniente. La 1.ª etapa
-  de cada arena queda igual. Mecanismo: `Wave.extraCount` (cuántos extra) y `WaveSpawner.extraPool` (de qué pool), repartidos a intervalos iguales dentro de
+- **Dónde salen** (tarea 58: cada tipo se presenta solo antes de mezclarlo): **2 solos en el mercado**, en una horda corta con `Count` 0 entre «Primera
+  horda» y «¡Vienen más!»; después mezclados: +2 con los soldados del patio (los brutos que entran por la puerta lateral llegan solos), +2 en los refuerzos
+  del rescate y +2 en la 2.ª horda de los adds del teniente. Mismo total de enemigos que antes: los 2 del mercado salieron de «¡Vienen más!» y los del
+  patio pasaron de la horda de los brutos a la de los soldados. El validador comprueba la presentación y el tope de 3 arqueros vivos. Mecanismo: `Wave.extraCount` (cuántos extra) y `WaveSpawner.extraPool` (de qué pool), repartidos a intervalos iguales dentro de
   la horda; cuentan para `maxAlive`. Con `Pool_Arquero` compartido (máximo 2 a la vez por horda: la tarea 58 limita la horda a 3 flechas). Se ponen con
   *The Last Beat > Nivel v2 > Integrar arqueros (sin regenerar)* (repetible; `ArchersPerWave` en el builder) y "1. Construir" ya los incluye. Para cambiar la
   cantidad se edita `Extra Count` en el WaveData de cada horda.

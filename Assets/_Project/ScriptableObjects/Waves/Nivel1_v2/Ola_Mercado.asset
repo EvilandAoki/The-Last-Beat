@@ -20,10 +20,17 @@ MonoBehaviour:
     delayBefore: 0.5
     extraCount: 0
     heavyCount: 0
+  - name: "\xA1Arqueros! Ve por ellos antes de que apunten a Lira"
+    count: 0
+    spawnInterval: 1.2
+    maxAlive: 2
+    delayBefore: 1.5
+    extraCount: 2
+    heavyCount: 0
   - name: "Soldado: \xA1Es la cantante! \xA1Que no cante!"
     count: 8
     spawnInterval: 0.8
     maxAlive: 5
     delayBefore: 2
-    extraCount: 2
+    extraCount: 0
     heavyCount: 0
