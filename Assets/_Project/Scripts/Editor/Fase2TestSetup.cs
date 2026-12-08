@@ -187,6 +187,7 @@ namespace TheLastBeat.EditorTools
                 if (root.GetComponent<StatusEffects>() == null) { root.AddComponent<StatusEffects>(); dirty = true; }
                 if (root.GetComponent<StatusEffectVfx>() == null) { root.AddComponent<StatusEffectVfx>(); dirty = true; }
                 if (withView && root.GetComponent<StatusEffectDebugView>() == null) { root.AddComponent<StatusEffectDebugView>(); dirty = true; }
+                dirty |= StatusAnchorSetup.Place(root, path); // de ahí cuelgan los efectos de estado
                 if (dirty) PrefabUtility.SaveAsPrefabAsset(root, path);
                 return dirty ? 1 : 0;
             }
@@ -744,9 +745,20 @@ namespace TheLastBeat.EditorTools
             // 2. Biblioteca.
             var library = Resources.Load<VfxLibrary>("VfxLibrary");
             Check(library != null && library.Get(VfxKind.SongBreak) == library.songBreak, "SongBreak sigue siendo la entrada de la canción rota");
-            Check(library.Get(VfxKind.FireballMark) != null && library.Get(VfxKind.FireballMark).prefab == null, "los efectos nuevos tienen entrada vacía");
+            // Se busca un tipo que hoy no tenga prefab, sin darlo por hecho de uno concreto: mañana puede tenerlo.
+            bool allRegistered = true;
+            VfxKind? empty = null;
+            foreach (VfxKind kind in System.Enum.GetValues(typeof(VfxKind)))
+            {
+                VfxLibrary.Entry entry = library.Get(kind);
+                allRegistered &= kind <= VfxKind.SongBreak || entry != null;
+                if (empty == null && kind > VfxKind.SongBreak && entry != null && entry.prefab == null) empty = kind;
+            }
+
+            Check(allRegistered, "todos los efectos de la fase 2 tienen su entrada en la biblioteca");
             Check(library.Get(VfxKind.Impact) != library.Get(VfxKind.FireballMark), "un tipo nuevo ya no cae en la entrada de la canción rota");
-            Check(!Vfx.Has(VfxKind.StunStars), "sin prefab, Vfx.Has es false (se ve la esfera provisional)");
+            if (empty.HasValue) Check(!Vfx.Has(empty.Value), $"sin prefab ({empty.Value}), Vfx.Has es false: no se reproduce nada");
+            else report.AppendLine("OK    todos los efectos tienen ya prefab: no queda ninguno vacío que probar");
 
             // 3. Gancho de modelos: la carpeta existe y el builder la conoce.
             Check(AssetDatabase.IsValidFolder(Nivel1V2Builder.ModelosFolder), "existe Prefabs/Modelos");

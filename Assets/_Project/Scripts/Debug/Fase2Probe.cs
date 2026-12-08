@@ -114,38 +114,27 @@ namespace TheLastBeat.DebugTools
             return s;
         }
 
-        // El efecto definitivo de un estado se engancha solo cuando existe su prefab en la biblioteca.
+        // El efecto de cada estado sale solo, sobre el Anclaje_Cabeza, con los prefabs que trae la biblioteca. No la modifica.
         private IEnumerator StatusVfx()
         {
             var library = Resources.Load<VfxLibrary>("VfxLibrary");
             VfxLibrary.Entry entry = library.Get(VfxKind.StunStars);
-            Check(entry != null && entry.prefab == null, "StunStars sin prefab al empezar");
+            Check(entry != null && entry.prefab != null, "StunStars tiene su prefab en la biblioteca");
 
-            var fake = new GameObject("FakeStunStars");
-            fake.SetActive(false);
-            fake.AddComponent<PooledEffect>(); // trae su ParticleSystem
-            var main = fake.GetComponent<ParticleSystem>().main;
-            main.duration = 0.2f;
-            main.startLifetime = 0.2f;
-            entry.prefab = fake.GetComponent<PooledEffect>();
-            try
-            {
-                EnemySoldier e = Spawn(new Vector3(0f, 0f, 12f));
-                e.Health.SetMaxHealth(100000f, true);
-                yield return null;
-                e.Stun(1f);
-                yield return null;
-                PooledEffect shown = e.GetComponentInChildren<PooledEffect>();
-                Check(shown != null && shown.gameObject.activeSelf, "con prefab en la biblioteca, el aturdido muestra el efecto definitivo");
-                Check(e.transform.Find("Estado_Stun") == null, "y no la esfera provisional");
-                yield return new WaitForSeconds(1.6f);
-                Check(e.GetComponentInChildren<PooledEffect>() == null, "al terminar el estado el efecto vuelve al pool");
-            }
-            finally
-            {
-                entry.prefab = null; // no deja la biblioteca modificada
-                Destroy(fake);
-            }
+            EnemySoldier e = Spawn(new Vector3(0f, 0f, 12f));
+            e.Health.SetMaxHealth(100000f, true);
+            Transform anchor = e.transform.Find(StatusEffectVfx.AnchorName);
+            Check(anchor != null, "el soldado trae su Anclaje_Cabeza");
+            yield return null;
+            e.Stun(1f);
+            yield return null;
+            PooledEffect shown = e.GetComponentInChildren<PooledEffect>();
+            Check(shown != null && shown.gameObject.activeSelf && anchor != null && shown.transform.IsChildOf(anchor),
+                "el aturdido muestra las estrellas sobre el Anclaje_Cabeza");
+            Check(e.transform.Find("Estado_Stun") == null, "y no la esfera provisional");
+            // 1 s de aturdimiento y hasta 1,2 s en apagarse después de Vfx.Stop.
+            yield return new WaitForSeconds(2.8f);
+            Check(e.GetComponentInChildren<PooledEffect>() == null, "al terminar el estado el efecto vuelve al pool");
         }
 
         private static void KillAllEnemies()
@@ -652,17 +641,23 @@ namespace TheLastBeat.DebugTools
                 yield return new WaitForSeconds(2f);
             }
 
-            // --- El aturdimiento se ve con su ícono propio y se apaga al terminar.
-            EnemySoldier stunned = Spawn(knight.transform.position + new Vector3(0f, 0f, 9f));
-            stunned.Health.SetMaxHealth(100000f, true);
+            // --- El ícono dibujado por código sale solo en los estados sin efecto propio (quemado), y se apaga al terminar.
+            EnemySoldier marked = Spawn(knight.transform.position + new Vector3(0f, 0f, 9f));
+            marked.Health.SetMaxHealth(100000f, true);
             yield return null;
-            stunned.Stun(2f);
+            StatusEffects states = marked.GetComponent<StatusEffects>();
+            bool burnHasEffect = TheLastBeat.VFX.StatusEffectVfx.HasEffect(StatusKind.Burn);
+            states.Burn(1f, 2f);
+            marked.Stun(2f);
             yield return new WaitForSeconds(0.3f);
-            Transform icon = stunned.transform.Find("Estado_Stun");
-            Check(icon != null && icon.gameObject.activeSelf, "el enemigo aturdido muestra su ícono de estado");
+            Transform icon = marked.transform.Find("Estado_Burn");
+            if (!burnHasEffect) Check(icon != null && icon.gameObject.activeSelf, "un estado sin efecto propio (quemado) muestra su ícono de estado");
+            Transform stunIcon = marked.transform.Find("Estado_Stun");
+            Check(!TheLastBeat.VFX.StatusEffectVfx.HasEffect(StatusKind.Stun) || stunIcon == null || !stunIcon.gameObject.activeSelf,
+                "el aturdido, que ya tiene sus estrellas, no dibuja además el ícono");
             yield return new WaitForSeconds(2.2f);
-            icon = stunned.transform.Find("Estado_Stun");
-            Check(icon == null || !icon.gameObject.activeSelf, "y el ícono se apaga al terminar el aturdimiento");
+            icon = marked.transform.Find("Estado_Burn");
+            Check(icon == null || !icon.gameObject.activeSelf, "y el ícono se apaga al terminar el estado");
             KillAllEnemies();
             yield return new WaitForSeconds(0.5f);
 

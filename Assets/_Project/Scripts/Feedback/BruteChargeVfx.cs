@@ -1,3 +1,4 @@
+using TheLastBeat.Combat;
 using TheLastBeat.VFX;
 using UnityEngine;
 
@@ -138,7 +139,13 @@ namespace TheLastBeat.Feedback
 
             if (wallCracks != null) wallCracks.gameObject.SetActive(false);
             if (starsRoot != null) starsRoot.gameObject.SetActive(false);
+            // Se mira desde el modelo (brute) y ahora: este efecto se suelta a una raíz aparte y ya no cuelga del enemigo.
+            statusVfx = brute != null ? brute.GetComponentInParent<StatusEffectVfx>(true) : null;
         }
+
+        // En el juego manda el aturdido de la biblioteca (VFX_Aturdido), que se lee igual en todos los enemigos: sin esto el bruto
+        // tenía dos series de estrellas. El modelo suelto de Test_47 no tiene StatusEffects y conserva las suyas.
+        private StatusEffectVfx statusVfx;
 
         private void OnEnable()
         {
@@ -372,7 +379,8 @@ namespace TheLastBeat.Feedback
         {
             if (starsRoot == null) return;
 
-            bool dizzy = head != null && (phase == BrutePhase.Stunned ||
+            bool replaced = statusVfx != null && StatusEffectVfx.HasEffect(StatusKind.Stun);
+            bool dizzy = !replaced && head != null && (phase == BrutePhase.Stunned ||
                                           (phase == BrutePhase.Crash && brute.PhaseTime >= starsFromCrash));
             starWeight = Mathf.MoveTowards(starWeight, dizzy ? 1f : 0f, Time.deltaTime / starFade);
             if (starWeight <= 0f || head == null)

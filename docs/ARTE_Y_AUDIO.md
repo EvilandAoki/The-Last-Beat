@@ -147,7 +147,22 @@ Lanzada 1 s, Salto 1,2 s, Flecha 0,8 s, casteo de la Bola de fuego 1,5 s, de la 
 
 Los puntos de cada modelo son los de la sección 8 (`Cristal`, `PunoIzq`, `ArcoSocket`, `CabezaMaza`, `Hoja`…). En los prefabs de juego
 quedan hijos vacíos con los nombres que busca el código: `Anclaje_PuntaBaculo` (cuelga del `Cristal` de Brasa: de ahí sale la Chispa),
-`Anclaje_PunoIzq` y `Anclaje_PunoDer` (Gromm) y `Anclaje_Cabeza` en todos (ahí se ponen los iconos de estado).
+`Anclaje_PunoIzq` y `Anclaje_PunoDer` (Gromm) y `Anclaje_Cabeza` en todos (ahí se ponen los efectos y los iconos de estado).
+
+`Anclaje_Cabeza` va **una sola vez** por prefab de juego, hijo de la raíz (no de un hueso, para que no tiemble). En soldado, arquero,
+bruto, teniente, caballero y Lira lo pone *The Last Beat > Fase 2 > 15* (`StatusAnchorSetup`, repetible; *Fase 2 > 1* y *> 12* también
+lo aplican); en Brasa y Gromm, `Fase2ModelIntegration.MountCompanion`. La altura es el alto del cuerpo más unos 0,3 m, en constantes
+de `StatusAnchorSetup` para afinarla a ojo:
+
+| Prefab | Cuerpo medido | Ancla |
+|---|---|---|
+| Soldado y arquero | 1,80 m | 2,10 m |
+| Bruto | 2,30 m | 2,60 m |
+| Teniente (Varkas) | 2,45 m | 2,75 m |
+| Caballero | 1,75 m | 2,05 m |
+| Lira | 1,60 m | 1,90 m |
+
+Las variantes del soldado heredan el ancla y solo cambian su altura (la Y local es la altura del mundo dividida por la escala de la raíz).
 
 ### Entradas nuevas de `VfxKind` (#63 y K4)
 
@@ -318,7 +333,10 @@ código en `VFX/Estados/`.
   objeto del `SongBuff`. El menú pregunta antes de añadirlo a `Prefabs/Heroes/Bardo.prefab`.
 - **Para verlos**: el menú **Estados: verlos en la escena de prueba** pone `Estados_Prueba` (`StatusVfxPreview`) en
   `Test_47_Personajes`: tres postes que encienden y apagan el efecto por turnos. Con enemigos de verdad, en `Test_Fase2` con las
-  teclas F3 (aturde) y F4 (ralentiza) de `Fase2DebugKeys`.
+  teclas F3 (aturde) y F4 (ralentiza) de `Fase2DebugKeys`. `StatusShotsProbe` (batchmode) guarda fotos con cámara cenital en
+  `Logs/estados_fotos/`.
+- **Una sola serie de estrellas en el bruto**: `BruteChargeVfx` apaga las suyas cuando su modelo cuelga de un `StatusEffectVfx` y la
+  biblioteca trae `StunStars`; el modelo suelto de `Test_47_Personajes` las conserva.
 
 ### Arquero: `Prefabs/Modelos/Arquero.prefab`
 
