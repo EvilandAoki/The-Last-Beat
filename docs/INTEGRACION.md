@@ -140,8 +140,9 @@ Todo lo de esta sección se probó con `The Last Beat > Fase 2 > ...` y con las 
 2. Haz tu prefab con `PooledEffect` en `VFX/Prefabs` y arrástralo a la entrada de su tipo. Nada más: el código ya llama a
    `Vfx.Play` y `Vfx.Follow` con ese tipo. Mientras la entrada esté vacía no pasa nada (no hay errores).
 3. **Estados** (`StunStars`, `SlowFrost`, `Burning`, `TauntMark`): salen solos sobre quien tiene el estado, en el hijo
-   `Anclaje_Cabeza` del modelo si existe (si no, a 2,4 m del suelo). Cuando pones el prefab, la esfera provisional de color
-   desaparece sola.
+   `Anclaje_Cabeza` del prefab de juego (todos lo traen: ver «Anclajes para los efectos» en `ARTE_Y_AUDIO.md`; sin él, a 2,4 m del
+   suelo). `StunStars`, `SlowFrost` y `Silenced` (Lira) ya tienen prefab (#63); quemado y provocado siguen con el ícono dibujado por
+   código, que desaparece solo cuando se les ponga el suyo.
 4. Los efectos de ataque de Brasa, Gromm, el arquero, el bruto y Varkas se enganchan cuando se programa cada ataque
    (#53, #54, #55, #56 y #57): los tipos ya existen en `VfxKind`.
 

@@ -175,6 +175,7 @@ namespace TheLastBeat.EditorTools
 
                 ConfigureEffects(model);
                 ClearHitFlash(root);
+                StatusAnchorSetup.Place(root, gamePath); // el Anclaje_Cabeza de los efectos de estado, a la altura de este modelo
                 PrefabUtility.SaveAsPrefabAsset(root, gamePath);
                 Debug.Log($"[{Tag}] {modelName}: modelo montado en {gamePath} (escala del modelo {model.transform.localScale}).");
                 return true;

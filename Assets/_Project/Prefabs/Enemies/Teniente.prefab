@@ -160,6 +160,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5158443425290688888, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.1153846
+      objectReference: {fileID: 0}
     - target: {fileID: 5254157159956993578, guid: 52833899b16b1ed4ca9a64b640d05dcf, type: 3}
       propertyPath: m_Name
       value: Teniente
