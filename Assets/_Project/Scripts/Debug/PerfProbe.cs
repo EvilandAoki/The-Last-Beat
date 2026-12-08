@@ -22,6 +22,8 @@ namespace TheLastBeat.DebugTools
     /// Varkas) contra los cuatro héroes. Mide tiempo de frame, asignaciones de memoria por frame (GC), draw calls, triángulos y partículas
     /// con ProfilerRecorder, y escribe Logs/fase2_perf.txt. Comando: -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.RunPerf
     /// (variables PERF_SIN_HUD=1 y PERF_SIN_IA=1 apagan el HUD o la IA para encontrar qué asigna memoria). Solo existe en el editor.
+    /// PERF_NUEVOS=1 añade al escenario lo que entró después: 3 arqueros (el máximo vivo a la vez, #58), con mucha vida para que
+    /// disparen toda la medición, y las 8 aldeanas celebrando a la vista. Sin la variable, el escenario es el de siempre y se compara.
     /// Ojo: en una máquina sin GPU (render por software) el tiempo de frame no representa al PC de la demo; las asignaciones, los draw calls
     /// y los triángulos sí.
     /// </summary>
@@ -34,6 +36,9 @@ namespace TheLastBeat.DebugTools
         private readonly List<long> gcBytes = new List<long>(4096);
         private long maxDraw, maxSetPass, maxTris, maxVerts, sumDraw, sumTris;
         private int maxParticles, maxEnemies, samples;
+        private bool newContent;
+        private int arrowsAimed, arrowRains, maxVillagers;
+        private readonly List<SkinnedMeshRenderer> villagers = new List<SkinnedMeshRenderer>();
         private bool measuring;
 
         private IEnumerator Start()
@@ -85,6 +90,8 @@ namespace TheLastBeat.DebugTools
             Spawn(soldier, knight.transform.position, 30, 11f);
             Spawn(brute, knight.transform.position, 3, 13f);
             Spawn(lieutenant, knight.transform.position, 1, 9f);
+            newContent = System.Environment.GetEnvironmentVariable("PERF_NUEVOS") == "1";
+            if (newContent) SpawnNewContent(knight.transform.position);
 
             yield return new WaitForSeconds(2f); // calentamiento: el primer frame de cada sistema reserva memoria
             // PERF_RAW=1 graba una captura del Profiler (Logs/perf.raw) para analizar qué componente asigna memoria (Fase2TestSetup.AnalyzeProfile).
@@ -148,6 +155,37 @@ namespace TheLastBeat.DebugTools
             }
         }
 
+        private void SpawnNewContent(Vector3 center)
+        {
+            var archer = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Arquero.prefab");
+            for (int i = 0; i < 3; i++)
+            {
+                float angle = (i / 3f + 0.1f) * Mathf.PI * 2f;
+                Vector3 p = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 9f;
+                if (!NavMesh.SamplePosition(p, out NavMeshHit hit, 8f, NavMesh.AllAreas)) continue;
+                GameObject go = Instantiate(archer, hit.position, Quaternion.identity);
+                var s = go.GetComponent<EnemySoldier>();
+                s.ResetForSpawn(hit.position, Quaternion.identity);
+                s.Health.SetMaxHealth(100000f, true);
+                go.GetComponent<ArcherAttack>().ActionLanded += a =>
+                {
+                    if (a == ArcherAction.Aim) arrowsAimed++;
+                    else if (a == ArcherAction.Rain) arrowRains++;
+                };
+            }
+
+            // Las aldeanas no tienen colisión ni IA aquí: solo pesan al dibujarse y animarse, como en el final del nivel.
+            var villager = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Modelos/Aldeano.prefab");
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 at = center + new Vector3(-5.25f + 1.5f * i, 0f, 4.5f);
+                GameObject go = Instantiate(villager, at, Quaternion.LookRotation(Vector3.back));
+                villagers.AddRange(go.GetComponentsInChildren<SkinnedMeshRenderer>());
+                var animator = go.GetComponentInChildren<Animator>();
+                if (animator != null) animator.SetTrigger("Celebrate");
+            }
+        }
+
         private void Update()
         {
             if (!measuring) return;
@@ -169,6 +207,9 @@ namespace TheLastBeat.DebugTools
             int alive = 0;
             foreach (var e in FindObjectsByType<EnemySoldier>(FindObjectsSortMode.None)) if (!e.IsDead) alive++;
             maxEnemies = Mathf.Max(maxEnemies, alive);
+            int seen = 0;
+            foreach (SkinnedMeshRenderer v in villagers) if (v != null && v.isVisible) seen++;
+            maxVillagers = Mathf.Max(maxVillagers, seen);
         }
 
         private void Write(bool noHud, bool noAi)
@@ -210,6 +251,8 @@ namespace TheLastBeat.DebugTools
             sb.AppendLine($"Draw calls: media {(samples > 0 ? sumDraw / (float)samples : 0f):0} · máximo {maxDraw} · SetPass máximo {maxSetPass}");
             sb.AppendLine($"Triángulos: media {(samples > 0 ? sumTris / (float)samples : 0f):0} · máximo {maxTris} · vértices máximo {maxVerts}");
             sb.AppendLine($"Partículas vivas: máximo {maxParticles}");
+            if (newContent)
+                sb.AppendLine($"Con lo nuevo (PERF_NUEVOS=1): flechas apuntadas disparadas {arrowsAimed}, lluvias {arrowRains}, mallas de aldeana a la vista como máximo {maxVillagers} de {villagers.Count}.");
             System.IO.File.WriteAllText(ReportPath, sb.ToString());
         }
     }

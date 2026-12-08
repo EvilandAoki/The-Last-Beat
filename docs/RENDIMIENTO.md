@@ -83,6 +83,29 @@ Misma medición (`RunPerf`, horda completa con los cuatro héroes, Intel Iris Xe
   apagado de enemigos al volver al pool; ninguna es por frame. El resto (`SceneViewDrawMode`, `MaterialEditor`) es del editor.
 - **Error de consola en el menú:** Build Profiles no tenía `Prologo` ni `Epilogo`; el menú *Fase 2 > 13* los registra.
 
+## Con arqueros y aldeanas (8 de diciembre)
+
+`RunPerf` en `main` (`29a2180`), mismo equipo (Intel Iris Xe, 1080p, 25 s). El escenario de siempre se corrió 3 veces y, con `PERF_NUEVOS=1`, 2 veces: 3 arqueros (el máximo vivo a la vez, #58), con mucha
+vida para que disparen toda la medición, y las 8 aldeanas celebrando a la vista.
+
+```bash
+PERF_NUEVOS=1 DISPLAY=:0 Unity -batchmode -projectPath . -executeMethod TheLastBeat.EditorTools.Fase2TestSetup.RunPerf
+```
+
+| | Línea base (6 dic) | Escenario de siempre | Con arqueros y aldeanas |
+|---|---|---|---|
+| Tiempo de frame, media | 9,7 ms | 8,6 a 9,0 ms | **9,5 a 9,6 ms** (unos 105 fps) |
+| Tiempo de frame, p95 / p99 | 9,4 / 13,0 ms | 8,5 a 8,6 / 11,3 a 12,6 ms | 10,0 a 10,1 / 13,3 a 14,0 ms |
+| Draw calls (media / máx.) | 277 / 410 | 233 a 256 / 422 a 432 | 354 a 367 / 554 a 579 |
+| Triángulos en pantalla (media / máx.) | 0,62 M / 0,89 M | 0,52 a 0,56 M / 0,89 M | 0,81 a 0,85 M / 1,15 M |
+| Memoria asignada en 25 s · pico en un frame | 611 KB · 86 KB | 657 a 720 KB · 57 a 60 KB | 748 a 754 KB · 73 a 91 KB |
+
+- **Coste de lo nuevo:** unos 0,7 ms de media y 1,5 ms en el p95. En las corridas con `PERF_NUEVOS=1` los arqueros dispararon de 13 a 20 flechas y 6 o 7 lluvias, y las 8 aldeanas se dibujaron.
+- **Si falta rendimiento en otro equipo:** lo que más sube son los draw calls (un 45 % aprox.) y los triángulos (más de un 50 %). No se midió por separado cuánto pesan los arqueros y cuánto las aldeanas.
+- **Es más duro que el juego:** en el nivel las aldeanas celebran al final, sin la horda encima.
+- **Nivel y modelos** (`MeasureAssets`): sin cambios en el encuadre (media 7.771 triángulos, máximo 16.032). `MeasureAssets` no lista al arquero ni a la aldeana.
+- **Tirones:** en todas las corridas hubo de 12 a 15 frames de más de 33 ms (máximo 730 ms). Se vienen atribuyendo a la carga del editor; en estas corridas no se comprobó.
+
 ## Lo que queda abierto
 
 - **FPS estables en el PC de la demo:** no se puede comprobar desde aquí; con una gráfica integrada se mantienen unos 95 fps con la horda completa. Repetir `RunPerf` en el PC de la demo.
