@@ -278,6 +278,11 @@ namespace TheLastBeat.EditorTools
                 pointsOk &= walk;
             }
 
+            var llegada = so.FindProperty("camaraLlegada").objectReferenceValue as Unity.Cinemachine.CinemachineCamera;
+            var teniente = so.FindProperty("camaraTeniente").objectReferenceValue as Unity.Cinemachine.CinemachineCamera;
+            Check(llegada != null && teniente != null && !llegada.gameObject.activeSelf && !teniente.gameObject.activeSelf,
+                "Tomas de la llegada y de Varkas asignadas y apagadas al empezar (tarea 125)");
+
             Check(pointsOk && so.FindProperty("aldeanos").arraySize >= spots.arraySize,
                 "Granero: los aldeanos caminan de la salida del granero a sus 4 puestos, del lado del patio de la puerta de los brutos");
         }

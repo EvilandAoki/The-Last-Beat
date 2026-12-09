@@ -9,6 +9,7 @@ using TheLastBeat.Player;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
 using TheLastBeat.Dialogue;
 
 namespace TheLastBeat.Level
@@ -23,6 +24,8 @@ namespace TheLastBeat.Level
     /// union_tanque si el grupo no pasó por el granero, y teniente_cae al caer Varkas, antes de que la cámara vaya a la tarima.
     /// Granero (tarea 124): si el grupo pasó por él, los aldeanos trancan la puerta de los brutos y el patio abre el puente sin
     /// esperarlos; quien se acerca a la puerta se queda a ayudar (salen los brutos y, al caer, aldeanos_despedida).
+    /// Cámaras (tarea 125): antes de llegada y de teniente, una toma corta (los estandartes de la puerta, el portón del
+    /// ayuntamiento) que se puede saltar; el diálogo se abre con la cámara ya puesta y al terminar vuelve el control.
     /// Con LevelFlow.useEncounters, el director le dice qué spawner está activo y le pide la victoria.
     /// Los aldeanos y el tanque nunca son enemigos: los soldados del ejército del rey son los únicos Team.Demons.
     /// </summary>
@@ -67,6 +70,14 @@ namespace TheLastBeat.Level
         [SerializeField] private Transform salidaGranero;
         [Tooltip("A esta distancia de los aldeanos de la puerta, con el puente ya abierto, el grupo se queda a ayudarlos.")]
         [SerializeField, Min(1f)] private float ayudarRadius = 4f;
+
+        [Header("Cámaras del guion (tarea 125)")]
+        [Tooltip("Toma alta de la puerta con los estandartes del rey, antes de llegada. Empieza apagada, como CamaraFinal.")]
+        [SerializeField] private CinemachineCamera camaraLlegada;
+        [Tooltip("Toma del portón del ayuntamiento antes del diálogo teniente. Empieza apagada.")]
+        [SerializeField] private CinemachineCamera camaraTeniente;
+        [Tooltip("Segundos de cada toma antes de su diálogo. Espacio, Enter o el botón sur del mando la saltan.")]
+        [SerializeField, Min(0f)] private float tomaSeconds = 3f;
 
         [Header("Textos provisionales (los reescribe Kevin)")]
         [SerializeField] private string mercadoClearedText = "¡Horda superada! Sigue la calle";
@@ -253,7 +264,36 @@ namespace TheLastBeat.Level
         private IEnumerator Llegada()
         {
             while (Time.timeSinceLevelLoad < IntroSeconds) yield return null;
-            yield return Dialogo("llegada");
+            yield return Toma(camaraLlegada, "llegada");
+        }
+
+        // Tarea 125: sin control, la cámara va a su toma y se queda tomaSeconds (o hasta que el jugador la salta); el diálogo se
+        // abre con la cámara ya puesta, porque pausa el juego y con él la cámara. Al terminar vuelven la cámara del jugador y el control.
+        private IEnumerator Toma(CinemachineCamera cam, string dialogo)
+        {
+            if (cam == null)
+            {
+                yield return Dialogo(dialogo);
+                yield break;
+            }
+
+            PlayerInputReader input = knight != null ? knight.GetComponent<PlayerInputReader>() : null;
+            if (input != null) input.SetGameplayEnabled(false);
+            cam.gameObject.SetActive(true);
+            float until = Time.time + tomaSeconds;
+            yield return null; // que una tecla que ya estaba pulsada no salte la toma
+            while (Time.time < until && !SkipPressed()) yield return null;
+            yield return Dialogo(dialogo, false);
+            cam.gameObject.SetActive(false);
+            if (input != null && !finaleStarted) input.SetGameplayEnabled(true);
+        }
+
+        private static bool SkipPressed()
+        {
+            Keyboard k = Keyboard.current;
+            Gamepad g = Gamepad.current;
+            return (k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame))
+                   || (g != null && g.buttonSouth.wasPressedThisFrame);
         }
 
         private bool HayDialogo(string id) => dialogos && DialogueRunner.Has(id);
@@ -404,8 +444,8 @@ namespace TheLastBeat.Level
         private IEnumerator StartLieutenant()
         {
             yield return new WaitForSeconds(lieutenantDelay);
-            if (HayDialogo("teniente")) yield return Dialogo("teniente");
-            else Say(lieutenantText);
+            yield return Toma(camaraTeniente, "teniente");
+            if (!HayDialogo("teniente")) Say(lieutenantText);
             // TODO el teniente camina primero a (-9, 41) antes de atacar: hace falta un destino inicial en EnemySoldier.
             if (arenaTeniente != null) arenaTeniente.Begin();
         }

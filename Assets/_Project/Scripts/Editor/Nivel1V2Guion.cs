@@ -1,4 +1,5 @@
 using TheLastBeat.Level;
+using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
@@ -15,6 +16,8 @@ namespace TheLastBeat.EditorTools
     ///  · Punto Salida_Granero: en la calle mayor, junto a Escombros_3. Esos escombros tapan la boca del desvío del granero y lo
     ///    dejan aislado en el NavMesh (el caballero lo rodea por el pasto, que no es NavMesh), así que los aldeanos aparecen ahí,
     ///    como si acabaran de pasar los escombros, y de ahí caminan al patio.
+    ///  · CamaraLlegada y CamaraTeniente (tarea 125): tomas apagadas, como CamaraFinal, de los estandartes de la puerta y del
+    ///    portón del ayuntamiento; el director las enciende antes de llegada y de teniente.
     /// Menú: The Last Beat > Nivel v2 > Guion: puerta, puente y granero (sin regenerar). Es repetible: borra y vuelve a crear
     /// esos objetos. "1. Construir escena" también los crea.
     /// </summary>
@@ -29,6 +32,13 @@ namespace TheLastBeat.EditorTools
 
         // Puestos de los aldeanos frente a Barricada_Brutos (de z 2 a z 10, en x 12), del lado del patio.
         private static readonly Vector2[] PuestosPuerta = { new Vector2(11f, 3f), new Vector2(11f, 5f), new Vector2(11f, 7f), new Vector2(11f, 9f) };
+        // Tomas (tarea 125): posición y punto al que miran. Los estandartes cuelgan en la cara sur de las torres (x ±4,5, y 4, z -47,6).
+        private static readonly (string name, Vector3 pos, Vector3 look)[] Tomas =
+        {
+            ("CamaraLlegada", new Vector3(0f, 8f, -58f), new Vector3(0f, 4f, -47f)),
+            ("CamaraTeniente", new Vector3(0f, 5f, 53f), new Vector3(0f, 3f, 63f)), // el portón del ayuntamiento, en z 63
+        };
+
         private static readonly Vector3 SalidaGranero = new Vector3(-0.5f, 0f, -10.5f); // calle mayor, al este de Escombros_3
 
         [MenuItem("The Last Beat/Nivel v2/Guion: puerta, puente y granero (sin regenerar)")]
@@ -52,8 +62,8 @@ namespace TheLastBeat.EditorTools
 
             BuildGuion(gen, director);
             SetupUtils.SaveScene();
-            Debug.Log($"[{Tag}] Guion listo: T_Puerta (llegada), T_Puente (puente), {PuestosPuerta.Length} puestos en la puerta de los brutos " +
-                      "y la salida del granero, conectados a Nivel1Director. No hace falta hornear el NavMesh otra vez.");
+            Debug.Log($"[{Tag}] Guion listo: T_Puerta (llegada), T_Puente (puente), {PuestosPuerta.Length} puestos en la puerta de los brutos, " +
+                      "la salida del granero y las tomas de la llegada y de Varkas, conectados a Nivel1Director. No hace falta hornear el NavMesh otra vez.");
         }
 
         /// <summary>Crea (o rehace) los disparadores y los puntos del guion y se los da al director.</summary>
@@ -91,6 +101,18 @@ namespace TheLastBeat.EditorTools
 
             SetRefs(director, "puestosPuerta", spots);
             SetupUtils.Set(director, "salidaGranero", exit);
+
+            foreach ((string name, Vector3 pos, Vector3 look) in Tomas)
+            {
+                Remove(points, name);
+                var camObject = new GameObject(name);
+                camObject.transform.SetParent(points, false);
+                camObject.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
+                var cam = camObject.AddComponent<CinemachineCamera>();
+                cam.Lens.FieldOfView = 45f;
+                camObject.SetActive(false);
+                SetupUtils.Set(director, name == "CamaraLlegada" ? "camaraLlegada" : "camaraTeniente", cam);
+            }
             EditorUtility.SetDirty(director);
         }
 

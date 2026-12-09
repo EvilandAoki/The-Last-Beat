@@ -76,7 +76,30 @@ namespace TheLastBeat.DebugTools
             if (errors.Length < 3000) errors.AppendLine("  " + type + ": " + condition);
         }
 
-        private void OnScene(string id) => scenes.Add($"{id}@{Time.realtimeSinceStartup - started:0}s");
+        private readonly Dictionary<string, bool> cameraOnAtScene = new Dictionary<string, bool>();
+
+        private void OnScene(string id)
+        {
+            scenes.Add($"{id}@{Time.realtimeSinceStartup - started:0}s");
+            if (id == "llegada" || id == "teniente") cameraOnAtScene[id] = CameraOn(id == "llegada" ? "camaraLlegada" : "camaraTeniente");
+        }
+
+        // Tarea 125: la toma del director (campo privado) está encendida.
+        private bool CameraOn(string field)
+        {
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var cam = typeof(Nivel1Director).GetField(field, flags)?.GetValue(director) as Component;
+            return cam != null && cam.gameObject.activeSelf;
+        }
+
+        private bool InputOn()
+        {
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var map = typeof(PlayerInputReader).GetField("map", flags)?.GetValue(knight.GetComponent<PlayerInputReader>()) as UnityEngine.InputSystem.InputActionMap;
+            return map != null && map.enabled;
+        }
+
+        private bool ShotOk(string id, string field) => cameraOnAtScene.TryGetValue(id, out bool on) && on && !CameraOn(field) && InputOn();
         private void OnMessage(string text) => messages.Add(text);
 
         private bool Played(string id) => scenes.Exists(s => s.StartsWith(id + "@", StringComparison.Ordinal));
@@ -113,6 +136,8 @@ namespace TheLastBeat.DebugTools
             yield return GoTo("T_Puerta");
             yield return WaitScene("llegada", 15f);
             Check(Played("llegada"), "llegada suena al pisar T_Puerta, cuando ya se fue el letrero de entrada");
+            yield return WaitDialogues();
+            Check(ShotOk("llegada", "camaraLlegada"), "la toma de los estandartes está puesta al abrir llegada; al terminar vuelven la cámara y el control");
 
             // 2. Mercado.
             yield return GoTo("T_Mercado");
@@ -194,6 +219,7 @@ namespace TheLastBeat.DebugTools
             Check(Played("revelacion") == !granero, granero ? "con granero no suena revelacion" : "sin granero suena revelacion");
             Check(Played("union_tanque") && Played("teniente"), "union_tanque y teniente suenan tras el rescate");
             yield return WaitDialogues();
+            Check(ShotOk("teniente", "camaraTeniente"), "la toma del ayuntamiento está puesta al abrir teniente; al terminar vuelven la cámara y el control");
 
             // Gromm ya está unido: se le pide un Temblor para oír su aviso y su golpe (en una pelea tan corta su IA puede no usarlo).
             CompanionSounds grommSounds = null;
