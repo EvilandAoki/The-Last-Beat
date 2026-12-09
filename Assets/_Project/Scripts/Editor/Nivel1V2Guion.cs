@@ -37,7 +37,8 @@ namespace TheLastBeat.EditorTools
         {
             ("CamaraLlegada", new Vector3(0f, 8f, -58f), new Vector3(0f, 4f, -47f)),
             // Desde la plaza, alta: el portón del ayuntamiento (z 63) y el camino por el que Varkas (sale en x -6) baja hacia el grupo.
-            ("CamaraTeniente", new Vector3(0f, 9f, 44f), new Vector3(-3f, 1.5f, 60f)),
+            // (mira un poco por delante del portón: Varkas camina hacia el grupo y así queda en el centro, por encima del diálogo)
+            ("CamaraTeniente", new Vector3(0f, 10f, 42f), new Vector3(-3.5f, 1f, 56.5f)),
         };
 
         private static readonly Vector3 SalidaGranero = new Vector3(-0.5f, 0f, -10.5f); // calle mayor, al este de Escombros_3
