@@ -19,7 +19,7 @@ namespace TheLastBeat.DebugTools
     /// <summary>
     /// Saca las capturas del README (docs/capturas/*.jpg, 1920 × 1080, con la interfaz) jugando el juego de verdad: el menú, el
     /// prólogo, la llegada con su toma y el diálogo, un combate en el mercado, Varkas y el final con las aldeanas. Renderiza la
-    /// cámara principal en una textura con los Canvas pasados a ScreenSpaceCamera (así el tamaño no depende de la ventana).
+    /// cámara principal en una textura (así el tamaño no depende de la ventana) y la interfaz encima sin el posproceso del mundo.
     /// Comando: -executeMethod TheLastBeat.DebugTools.CapturasProbe.Run (sin -quit, con pantalla). Solo existe en el editor.
     /// </summary>
     public class CapturasProbe : MonoBehaviour
@@ -137,46 +137,90 @@ namespace TheLastBeat.DebugTools
             }
         }
 
-        // La cámara principal en una textura de 1920 × 1080, con los Canvas de pantalla pasados a esa cámara mientras dura.
         private IEnumerator Capture(string name)
         {
             yield return null;
-            Camera cam = Camera.main;
-            if (cam == null)
-            {
-                report.AppendLine($"FALLA {name}: no hay cámara principal");
-                yield break;
-            }
+            report.AppendLine(Save(Folder + name + ".jpg") ? $"OK    {name}.jpg" : $"FALLA {name}: no hay cámara principal");
+        }
 
-            var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+        /// <summary>La cámara principal en una textura de 1920 × 1080 (con los Canvas de pantalla pasados a esa cámara mientras dura), a un JPG.</summary>
+        public static bool Save(string path)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+
+            // 1) El mundo, con su posproceso (el gris del pueblo en silencio). Los Canvas de pantalla no salen en esta pasada.
+            Color32[] world = RenderPixels(cam);
+
+            // 2) Solo la interfaz, con una cámara sin posproceso (en el juego el filtro del pueblo no la toca), dos veces: sobre
+            //    negro y sobre blanco. La diferencia da cuánto cubre cada píxel, así se pone encima del mundo sin aproximar.
+            int uiLayer = LayerMask.NameToLayer("UI");
+            var uiCam = new GameObject("Capturas_UI").AddComponent<Camera>();
+            uiCam.CopyFrom(cam);
+            uiCam.clearFlags = CameraClearFlags.SolidColor;
+            uiCam.cullingMask = 1 << uiLayer;
+            UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(uiCam).renderPostProcessing = false;
             Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
             var modes = new RenderMode[canvases.Length];
+            var layers = new int[canvases.Length];
             for (int i = 0; i < canvases.Length; i++)
             {
                 modes[i] = canvases[i].renderMode;
+                layers[i] = canvases[i].gameObject.layer;
                 if (!canvases[i].isRootCanvas || modes[i] != RenderMode.ScreenSpaceOverlay) continue;
                 canvases[i].renderMode = RenderMode.ScreenSpaceCamera;
-                canvases[i].worldCamera = cam;
-                canvases[i].planeDistance = cam.nearClipPlane + 0.1f; // mismo plano: los ordena su sortingOrder
+                canvases[i].worldCamera = uiCam;
+                canvases[i].planeDistance = uiCam.nearClipPlane + 0.1f; // mismo plano: los ordena su sortingOrder
+                canvases[i].gameObject.layer = uiLayer;
             }
 
-            RenderTexture previous = cam.targetTexture;
-            cam.targetTexture = rt;
             Canvas.ForceUpdateCanvases();
-            cam.Render();
+            uiCam.backgroundColor = Color.black;
+            Color32[] overBlack = RenderPixels(uiCam);
+            uiCam.backgroundColor = Color.white;
+            Color32[] overWhite = RenderPixels(uiCam);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                if (canvases[i] == null) continue;
+                canvases[i].renderMode = modes[i];
+                canvases[i].gameObject.layer = layers[i];
+            }
+
+            Destroy(uiCam.gameObject);
+
+            var result = new Color32[world.Length];
+            for (int i = 0; i < world.Length; i++)
+            {
+                Color32 b = overBlack[i], w = overWhite[i], m = world[i];
+                float cover = 1f - Mathf.Clamp01((w.r - b.r + w.g - b.g + w.b - b.b) / (3f * 255f));
+                result[i] = new Color32((byte)Mathf.Min(255f, b.r + m.r * (1f - cover)), (byte)Mathf.Min(255f, b.g + m.g * (1f - cover)),
+                    (byte)Mathf.Min(255f, b.b + m.b * (1f - cover)), 255);
+            }
+
+            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            tex.SetPixels32(result);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(path, tex.EncodeToJPG(88));
+            Destroy(tex);
+            return true;
+        }
+
+        private static Color32[] RenderPixels(Camera camera)
+        {
+            var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            RenderTexture previous = camera.targetTexture;
+            camera.targetTexture = rt;
+            camera.Render();
+            camera.targetTexture = previous;
             RenderTexture.active = rt;
             var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             tex.Apply();
             RenderTexture.active = null;
-            cam.targetTexture = previous;
-            for (int i = 0; i < canvases.Length; i++)
-                if (canvases[i] != null && canvases[i].renderMode != modes[i]) canvases[i].renderMode = modes[i];
-
-            System.IO.File.WriteAllBytes(Folder + name + ".jpg", tex.EncodeToJPG(88));
-            report.AppendLine($"OK    {name}.jpg");
+            Color32[] px = tex.GetPixels32();
             Destroy(tex);
             rt.Release();
+            return px;
         }
 
         private void Done(string problem)

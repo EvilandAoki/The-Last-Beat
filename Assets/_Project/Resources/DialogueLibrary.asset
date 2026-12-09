@@ -14,53 +14,53 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Dialogue.DialogueLibrary
   speakers:
   - name: Aldren
-    portrait: {fileID: 2800000, guid: 5747b692d6a4184a28e1fdc77cec790e, type: 3}
+    portrait: {fileID: 2800000, guid: 050ca769f53a44a3ab8ada078262029e, type: 3}
     portraitUv:
       serializedVersion: 2
-      x: 0.08008713
-      y: 0.64369696
-      width: 0.8376471
-      height: 0.38836366
+      x: 0.24335551
+      y: 0.6109672
+      width: 0.5119574
+      height: 0.2999064
   - name: Lira
-    portrait: {fileID: 2800000, guid: ec8f68df9b4a83a9ea8c1a44a74b3e33, type: 3}
+    portrait: {fileID: 2800000, guid: 2c6d6b657d827467da6199305b8da63f, type: 3}
     portraitUv:
       serializedVersion: 2
-      x: 0.13749999
-      y: 0.66553783
-      width: 0.75789475
-      height: 0.3442231
+      x: 0.28018618
+      y: 0.6278461
+      width: 0.4595745
+      height: 0.26584616
   - name: Brasa
-    portrait: {fileID: 2800000, guid: 208b6e0727ce69e8b8bb638616b1b61d, type: 3}
+    portrait: {fileID: 2800000, guid: afae11cb1594c458b80e244f24c5ad01, type: 3}
     portraitUv:
       serializedVersion: 2
-      x: 0.046106186
-      y: 0.6332068
-      width: 0.9055752
-      height: 0.4089111
+      x: 0.22572193
+      y: 0.60280645
+      width: 0.5472193
+      height: 0.31558982
   - name: Gromm
-    portrait: {fileID: 2800000, guid: 65acc6ceb07bbeabf9f6dd73af9a3354, type: 3}
+    portrait: {fileID: 2800000, guid: 03c0fde0a24164e89a23906e1b5057a4, type: 3}
     portraitUv:
       serializedVersion: 2
-      x: 0.06102188
-      y: 0.5430678
-      width: 0.87503654
-      height: 0.58938056
+      x: 0.1947208
+      y: 0.53325737
+      width: 0.60852796
+      height: 0.4551253
   - name: Varkas
-    portrait: {fileID: 0}
+    portrait: {fileID: 2800000, guid: 6f2f9459dee21484fa28ed1b51432c00, type: 3}
     portraitUv:
       serializedVersion: 2
-      x: 0
-      y: 0
-      width: 1
-      height: 1
+      x: 0.26381963
+      y: 0.623969
+      width: 0.46838197
+      height: 0.27376744
   - name: Aldeana
-    portrait: {fileID: 0}
+    portrait: {fileID: 2800000, guid: 25c5408a1394f4e70ad936f513632166, type: 3}
     portraitUv:
       serializedVersion: 2
-      x: 0
-      y: 0
-      width: 1
-      height: 1
+      x: 0.2728496
+      y: 0.62815505
+      width: 0.4516623
+      height: 0.26539537
   scenes:
   - id: prologo_1
     title: El mundo sonaba

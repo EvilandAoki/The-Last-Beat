@@ -43,7 +43,7 @@ La canción se corta si un demonio golpea a la bardo y toda la música se frena.
 | ![Menú principal](docs/capturas/menu.jpg) | ![Prólogo en historieta](docs/capturas/prologo.jpg) |
 | Menú principal. | El prólogo en historieta, narrado por Lira. |
 | ![Llegada a Retumbar](docs/capturas/llegada.jpg) | ![Combate en el mercado](docs/capturas/combate.jpg) |
-| La llegada: los estandartes del rey sobre la puerta de Retumbar. | Combate en el mercado con Lira y Brasa. |
+| La llegada: los estandartes del rey sobre la puerta de Retumbar. | Combate en el mercado contra los soldados del rey. |
 | ![Varkas](docs/capturas/varkas.jpg) | ![El pueblo vuelve a sonar](docs/capturas/final.jpg) |
 | Varkas sale del ayuntamiento y manda a sus soldados contra Lira. | El final: Retumbar recupera el color y las aldeanas celebran. |
 

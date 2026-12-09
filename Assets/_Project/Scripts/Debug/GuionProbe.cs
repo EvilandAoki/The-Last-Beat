@@ -82,6 +82,30 @@ namespace TheLastBeat.DebugTools
         {
             scenes.Add($"{id}@{Time.realtimeSinceStartup - started:0}s");
             if (id == "llegada" || id == "teniente") cameraOnAtScene[id] = CameraOn(id == "llegada" ? "camaraLlegada" : "camaraTeniente");
+            if (id == "teniente")
+            {
+                varkasInShot = VarkasInView();
+                if (camino == "directo") StartCoroutine(SnapTeniente());
+            }
+        }
+
+        private bool varkasInShot;
+
+        // Varkas ya salió y está dentro de lo que muestra la cámara (Kevin, 9/12: en la toma del ayuntamiento no se le veía).
+        private static bool VarkasInView()
+        {
+            Camera cam = Camera.main;
+            if (cam == null || Enemies.Boss.Varkas.Active.Count == 0) return false;
+            Plane[] planes = GeometryUtility.CalculateFrustumPlanes(cam);
+            foreach (Renderer r in Enemies.Boss.Varkas.Active[0].GetComponentsInChildren<Renderer>())
+                if (r.enabled && GeometryUtility.TestPlanesAABB(planes, r.bounds)) return true;
+            return false;
+        }
+
+        private static IEnumerator SnapTeniente()
+        {
+            yield return null;
+            CapturasProbe.Save("Logs/toma_teniente.jpg");
         }
 
         // Tarea 125: la toma del director (campo privado) está encendida.
@@ -220,6 +244,7 @@ namespace TheLastBeat.DebugTools
             Check(Played("union_tanque") && Played("teniente"), "union_tanque y teniente suenan tras el rescate");
             yield return WaitDialogues();
             Check(ShotOk("teniente", "camaraTeniente"), "la toma del ayuntamiento está puesta al abrir teniente; al terminar vuelven la cámara y el control");
+            Check(varkasInShot, "Varkas ya salió y se le ve en la toma del ayuntamiento al abrir teniente");
 
             // Gromm ya está unido: se le pide un Temblor para oír su aviso y su golpe (en una pelea tan corta su IA puede no usarlo).
             CompanionSounds grommSounds = null;
