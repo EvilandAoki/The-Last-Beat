@@ -534,6 +534,10 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **`Salida_Granero` está en la calle, no en el granero:** `Escombros_3` (collider de 0,8 m en la capa Ground) tapa la boca del desvío y lo
   deja aislado en el NavMesh. El caballero llega rodeándolo por el pasto, pero los agentes (aldeanas, compañeros) no. El validador comprueba
   que las aldeanas puedan caminar de la salida a sus puestos.
+- **Tomas de cámara (#125):** `CamaraLlegada` (los estandartes de las torres de la puerta) y `CamaraTeniente` (el portón del ayuntamiento),
+  apagadas como `CamaraFinal`. El director quita el control, enciende la toma `tomaSeconds` (3 s; Espacio, Enter o el botón sur del mando
+  la saltan), abre `llegada` o `teniente` con la cámara ya puesta (el diálogo pausa el juego) y al terminar la apaga y devuelve el control.
+  Las crea el mismo menú *Guion: puerta, puente y granero*.
 - **Barricadas del puente (aviso de Sebastián):** el menú *Muros invisibles en los bordes* suma 4 tramos a los lados de `Barricada_Patio_N`
   (z 16) y `Barricada_Puente` (z 29), hasta la muralla, con `NavMeshObstacle` para que tampoco las rodeen los enemigos ni los compañeros.
 - **Pruebas:** `GuionProbe` (con pantalla, `-executeMethod TheLastBeat.DebugTools.GuionProbe.Run`, variable `GUION_CAMINO` = `directo`,
