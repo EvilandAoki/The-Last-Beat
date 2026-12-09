@@ -40,10 +40,14 @@ La canción se corta si un demonio golpea a la bardo y toda la música se frena.
 
 | | |
 |---|---|
-| ![Menú principal](docs/capturas/menu.jpg) | ![El pueblo en silencio](docs/capturas/pueblo.jpg) |
-| Menú principal. | El pueblo en silencio, antes de entrar a la plaza. |
-| ![Combate](docs/capturas/combate.jpg) | ![Victoria](docs/capturas/victoria.jpg) |
-| Una horda en la plaza con la canción sonando. | Pantalla de victoria. |
+| ![Menú principal](docs/capturas/menu.jpg) | ![Prólogo en historieta](docs/capturas/prologo.jpg) |
+| Menú principal. | El prólogo en historieta, narrado por Lira. |
+| ![Llegada a Retumbar](docs/capturas/llegada.jpg) | ![Combate en el mercado](docs/capturas/combate.jpg) |
+| La llegada: los estandartes del rey sobre la puerta de Retumbar. | Combate en el mercado con Lira y Brasa. |
+| ![Varkas](docs/capturas/varkas.jpg) | ![El pueblo vuelve a sonar](docs/capturas/final.jpg) |
+| Varkas sale del ayuntamiento y manda a sus soldados contra Lira. | El final: Retumbar recupera el color y las aldeanas celebran. |
+
+Las capturas se sacan solas jugando el juego: `-executeMethod TheLastBeat.DebugTools.CapturasProbe.Run` (con pantalla, 1920 × 1080).
 
 ## Jugar sin Unity
 
