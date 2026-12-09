@@ -6,28 +6,35 @@ Desarrollo de Videojuegos de la Universidad del Valle.
 
 ![Combate en la plaza de Pueblo](docs/capturas/combate.jpg)
 
+## Entrega final (v1.0)
+
+**Capítulo 1 · El silencio de Retumbar.** Aldren, el caballero que controlas, protege a Lira, la bardo cuya canción
+por capas es el corazón del combate. Los acompañan Brasa (bruja de fuego) y Gromm (demonio tanque, se une en la
+plaza). Al final espera Varkas, el teniente corrupto.
+
+Flujo: menú principal → prólogo (historieta de 6 viñetas) → nivel `Nivel1_v2` → victoria → epílogo.
+
+- **Nivel:** llegada a la puerta, mercado (soldados y luego arqueros solos), desvío opcional al granero, patio del
+  pozo (soldados y luego brutos solos), puente, y la plaza con el rescate de Gromm y el jefe.
+- **Granero opcional, 3 caminos:** sin granero todo sigue normal; con granero las aldeanas trancan la puerta de
+  los brutos y el puente se abre antes. Puedes cruzar o acercarte a ayudarlas (salen los brutos).
+- **Enemigos:** soldado, arquero (dispara y huye; lluvia de flechas), bruto (embestida y mazazo) y Varkas
+  (2 fases: silencio en anillo, barrido, lanzada y salto). Todos los ataques avisan en el suelo.
+- **Compañeros con IA:** Lira canta y potencia; Brasa lanza fuego; Gromm golpea la tierra.
+- **Diálogos** en el nivel (llegada, descubrimiento, puente) y música que cambia según lo que pase.
+- **Audio:** música por capas que crece con el combate y se frena si golpean a la bardo; música del jefe; tema del
+  pueblo liberado al final; sonido de aviso y de golpe para las habilidades de Brasa y Gromm.
+- **Saltos de prueba** (solo en el editor o en una development build): `F1` inicio, `F2` mercado, `F3` patio,
+  `F4` rescate de Gromm, `F5` Varkas.
+
+Guías de la entrega (pruebas con personas, video y sustentación): [docs/entrega/](docs/entrega/).
+
 ## Primera entrega (v0.1)
 
-En este mundo la magia nace del ritmo, y el Rey Demonio quiere silenciarlo. En esta entrega se juega el tramo del
-pueblo de principio a fin:
-
-1. **Menú principal** con Jugar y Salir.
-2. **El pueblo en silencio:** el caballero entra con la bardo detrás. Solo se oye el viento.
-3. **La plaza:** al entrar, la bardo empieza a cantar (dembow en 8 bits) y salen **tres hordas** de soldados demonio.
-   Mientras la canción suena, el caballero está potenciado: más daño, más área en las habilidades y a veces esquiva solo.
-4. **La canción se corta** si un demonio golpea a la bardo: el grupo pierde la potenciación y toda la música se frena
-   como una cinta y queda en silencio hasta que ella vuelve a cantar. Hay que mantener a los demonios lejos de ella.
-5. **Final:** victoria al superar la última horda; derrota si cae el caballero o la bardo. Las dos pantallas tienen
-   Reintentar y Menú.
-
-| Parte | Qué hay |
-|---|---|
-| Caballero | Combo débil y fuerte, Embestida (Q) y Giro con explosión (E). Héroe provisional hecho en Blender. |
-| Bardo | IA de compañera: sigue al caballero, huye de los demonios, canta y potencia. Cápsula provisional. |
-| Soldado demonio | IA con estados (perseguir, atacar con aviso en el suelo, aturdido, muerto), prioriza a la bardo si la tiene cerca. Sale de un pool. Cápsula provisional. |
-| Nivel | Pueblo con entrada, calle y plaza; tres hordas configurables en `ScriptableObjects/Waves/Hordas_Pueblo.asset`. |
-| Interfaz | HUD con vidas, recargas y estado de la canción; mensajes del nivel, contador de hordas y pantallas de fin. |
-| Audio | Canción de la bardo y música de combate por capas, ambiente del pueblo y efectos con variantes, todo original. |
+En esta entrega se jugó el tramo del pueblo (escena `Pueblo`): menú principal, caballero con combo y habilidades,
+bardo que canta y potencia, tres hordas de soldados en la plaza, y victoria o derrota con Reintentar y Menú.
+La canción se corta si un demonio golpea a la bardo y toda la música se frena. Sigue disponible en la escena
+`Assets/_Project/Scenes/Pueblo.unity` y en la etiqueta `v0.1`.
 
 ## Capturas
 
@@ -40,13 +47,15 @@ pueblo de principio a fin:
 
 ## Jugar sin Unity
 
-1. Descarga `TheLastBeat-v0.1-windows.zip` de la sección [Releases](../../releases) del repositorio.
+1. Descarga `TheLastBeat-v1.0-windows.zip` de la sección [Releases](../../releases) del repositorio.
 2. Descomprime la carpeta completa y abre `The Last Beat.exe` (Windows 10 u 11, 64 bits).
 
 Como el ejecutable no está firmado, Windows puede mostrar un aviso azul la primera vez:
 `Más información` y luego `Ejecutar de todas formas`.
 
 ## Controles
+
+Verificados contra `Assets/_Project/Input/GameControls.inputactions`.
 
 | Acción | Teclado y ratón | Mando |
 |---|---|---|
@@ -55,9 +64,12 @@ Como el ejecutable no está firmado, Windows puede mostrar un aviso azul la prim
 | Ataque fuerte (combo) | `K` | Botón sur (A en Xbox) |
 | Embestida | `Q` o clic derecho | Botón norte (Y en Xbox) |
 | Giro con explosión | `E` | Botón este (B en Xbox) |
+| Pausa (reanudar, opciones, menú) | `Esc` | Start |
+| Avanzar un diálogo | `Espacio` o `Enter` | Botón sur (A en Xbox) |
+| Saltar la historieta del prólogo | `Esc` | Start |
 
-La bardo no se controla: se mueve, huye y canta sola. La acción Pausa (`Esc` o Start) existe en
-`Assets/_Project/Input/GameControls.inputactions`, pero en esta entrega todavía no abre ningún menú.
+Lira (la bardo), Brasa y Gromm no se controlan: se mueven, esquivan y usan sus habilidades solos.
+En la historieta, `Espacio` o `Enter` pasa a la siguiente viñeta.
 
 ## Requisitos
 
@@ -77,8 +89,9 @@ git lfs pull
 Abre la carpeta con Unity Hub (**Add → Add project from disk**). Debe detectar la versión `6000.3.28f1` sola.
 Si ves errores como `could not be imported because the format is unsupported`, falta `git lfs pull`.
 
-Para jugar desde el editor abre `Assets/_Project/Scenes/MainMenu.unity` y dale Play. La escena del nivel es
-`Assets/_Project/Scenes/Pueblo.unity`.
+Para jugar desde el editor abre `Assets/_Project/Scenes/MainMenu.unity` (primera escena de *Build Settings*) y dale
+Play. El orden de escenas es `MainMenu`, `Prologo`, `Nivel1_v2`, `Epilogo` y `Pueblo` (el nivel de la v0.1).
+Para probar el nivel por partes abre `Nivel1_v2.unity` y usa `F1` a `F5`.
 
 ## Estructura
 
@@ -98,7 +111,7 @@ Assets/_Project/
     VFX/         Vfx (pool de partículas) y VfxLibrary
     Debug/       herramientas de prueba (TheLastBeat.DebugTools)
     Editor/      menús de configuración (The Last Beat > ...)
-  Scenes/        MainMenu.unity, Pueblo.unity (el nivel) y Test_Combo.unity (pruebas); cada nivel con su NavMesh
+  Scenes/        MainMenu, Prologo, Nivel1_v2 (el nivel), Epilogo, Pueblo (nivel de la v0.1) y escenas Test_*; cada nivel con su NavMesh
   Prefabs/       Heroes/ (Knight, Bardo)  Enemies/ (Soldado)  UI/ (Hud)
   ScriptableObjects/  Abilities/  Buffs/  Waves/ (Hordas_Pueblo)
   Art/{Models,ConceptArt}   Audio/{Music,SFX} y MainMixer   Input/
@@ -133,15 +146,14 @@ Se resuelven por nombre desde `Assets/_Project/Scripts/Core/GameLayers.cs`. Debe
 
 ## Equipo y tablero
 
-Las 71 tareas están como issues en GitHub, agrupadas en dos hitos (**Entrega 1** y **Entrega final**) y en el
-tablero **El Último Compás** (pestaña *Projects* del repositorio). Cada persona tiene una línea de trabajo
-con pocas dependencias entre sí.
+Las tareas están como issues en GitHub, agrupadas en dos hitos (**Entrega 1** y **Entrega final**) y en el
+tablero **El Último Compás** (pestaña *Projects* del repositorio). Reparto de la fase 2:
 
 | Línea | Persona | Alcance |
 |---|---|---|
-| A | `EvilandAoki` | Héroes y combate: caballero, habilidades, bardo, canción, VFX de habilidades, HUD y diálogos |
-| B | `kev405` | Enemigos, nivel e integración: IA de demonios, hordas, flujo del nivel, escena principal, builds |
-| C | `alejandro9481` | Arte, animación, audio y narrativa: Tripo3D, Mixamo, música y efectos, guion |
+| A | Sebastián (`EvilandAoki`) | Héroes, IA de los compañeros (Brasa, Gromm, Lira), jefe Varkas e integración |
+| B | Alejandro (`alejandro9481`) | Enemigos (arquero, bruto, avisos de ataque), nivel `Nivel1_v2` y guion del capítulo, hordas mixtas y audio |
+| C | Kevin (`kev405`) | Modelos 3D, animaciones, efectos visuales, interfaz (HUD, menú, minimapa), historieta del prólogo y epílogo |
 
 Filtra los issues por etiqueta `linea-A`, `linea-B` o `linea-C`. El flujo de trabajo está en
 [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -152,10 +164,13 @@ Filtra los issues por etiqueta `linea-A`, `linea-B` o `linea-C`. El flujo de tra
 - **Música, ambiente y efectos de sonido:** originales del equipo, sintetizados por código con `Tools/Audio/`. Detalle y
   licencias en [CREDITS.md](CREDITS.md).
 - **Concept art:** imágenes generadas con IA a partir de los diseños del equipo, en `Art/ConceptArt`.
-- **Héroe provisional:** generado con Blender por `Tools/Blender/build_hero.py`. La bardo y el soldado son cápsulas
-  provisionales hasta que lleguen los modelos de Tripo3D y Mixamo (tareas 22 a 28).
+- **Modelos y animaciones:** generados con Tripo3D y Mixamo, y ajustados o animados en Blender por el equipo.
+  Autoría y licencias archivo por archivo en [CREDITS.md](CREDITS.md). `Tools/Blender/build_hero.py` genera el héroe
+  provisional de la escena de pruebas.
+- **Historieta del prólogo y epílogo, logo del menú:** imágenes generadas con IA a partir del concept art del equipo.
+- **Tipografías:** Anton, Fira Sans y Gupter, con licencia SIL OFL 1.1.
 - **Herramientas:** Unity 6 (URP, Input System, Cinemachine, AI Navigation, ProBuilder), Blender y Claude (Anthropic)
-  como asistente de programación en la línea B.
+  como asistente de programación.
 
 ## Regenerar la planeación
 
