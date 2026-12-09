@@ -17,7 +17,8 @@ namespace TheLastBeat.EditorTools
     {
         private const string Source = "docs/DIALOGOS.md";
         private const string AssetPath = "Assets/_Project/Resources/DialogueLibrary.asset";
-        private static readonly string[] PortraitFolders = { "Assets/_Project/Art/UI/Personajes", "Assets/_Project/Art/ConceptArt" };
+        // Art/UI/Retratos va primero: copias limpias para el cuadro de diálogo (Tools/Art/retratos_dialogo.py), sin el halo blanco.
+        private static readonly string[] PortraitFolders = { "Assets/_Project/Art/UI/Retratos", "Assets/_Project/Art/UI/Personajes", "Assets/_Project/Art/ConceptArt" };
 
         [MenuItem("The Last Beat/Diálogos/Importar docs/DIALOGOS.md")]
         public static void Import()

@@ -82,6 +82,32 @@ namespace TheLastBeat.DebugTools
         {
             scenes.Add($"{id}@{Time.realtimeSinceStartup - started:0}s");
             if (id == "llegada" || id == "teniente") cameraOnAtScene[id] = CameraOn(id == "llegada" ? "camaraLlegada" : "camaraTeniente");
+            if (id == "teniente")
+            {
+                varkasInShot = VarkasInView();
+                if (camino == "directo") StartCoroutine(SnapTeniente());
+            }
+        }
+
+        private bool varkasInShot;
+
+        // Varkas ya salió y está dentro de lo que muestra la cámara (Kevin, 9/12: en la toma del ayuntamiento no se le veía).
+        private static bool VarkasInView()
+        {
+            Camera cam = Camera.main;
+            if (cam == null || Enemies.Boss.Varkas.Active.Count == 0) return false;
+            // Su centro tiene que caer dentro de la imagen y por encima del cuadro de diálogo (ocupa el 30 % de abajo).
+            Vector3 v = cam.WorldToViewportPoint(Enemies.Boss.Varkas.Active[0].transform.position + Vector3.up);
+            return v.z > 0f && v.x > 0.05f && v.x < 0.95f && v.y > 0.32f && v.y < 0.95f;
+        }
+
+        // La primera línea se escribe letra a letra: se deja quieta 2 s (sin pasarla) para que la captura muestre el texto.
+        private static IEnumerator SnapTeniente()
+        {
+            DialogueRunner.AutoAdvance = false;
+            yield return new WaitForSecondsRealtime(2f);
+            CapturasProbe.Save("Logs/toma_teniente.jpg");
+            DialogueRunner.AutoAdvance = true;
         }
 
         // Tarea 125: la toma del director (campo privado) está encendida.
@@ -220,6 +246,7 @@ namespace TheLastBeat.DebugTools
             Check(Played("union_tanque") && Played("teniente"), "union_tanque y teniente suenan tras el rescate");
             yield return WaitDialogues();
             Check(ShotOk("teniente", "camaraTeniente"), "la toma del ayuntamiento está puesta al abrir teniente; al terminar vuelven la cámara y el control");
+            Check(varkasInShot, "Varkas ya salió y se le ve en la toma del ayuntamiento al abrir teniente, por encima del cuadro de diálogo");
 
             // Gromm ya está unido: se le pide un Temblor para oír su aviso y su golpe (en una pelea tan corta su IA puede no usarlo).
             CompanionSounds grommSounds = null;

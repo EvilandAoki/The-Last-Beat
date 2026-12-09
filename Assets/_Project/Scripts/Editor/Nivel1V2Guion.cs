@@ -36,7 +36,9 @@ namespace TheLastBeat.EditorTools
         private static readonly (string name, Vector3 pos, Vector3 look)[] Tomas =
         {
             ("CamaraLlegada", new Vector3(0f, 8f, -58f), new Vector3(0f, 4f, -47f)),
-            ("CamaraTeniente", new Vector3(0f, 5f, 53f), new Vector3(0f, 3f, 63f)), // el portón del ayuntamiento, en z 63
+            // Desde la plaza, alta: el portón del ayuntamiento (z 63) y el camino por el que Varkas (sale en x -6) baja hacia el grupo.
+            // (mira un poco por delante del portón: Varkas camina hacia el grupo y así queda en el centro, por encima del diálogo)
+            ("CamaraTeniente", new Vector3(0f, 10f, 42f), new Vector3(-3.5f, 1f, 56.5f)),
         };
 
         private static readonly Vector3 SalidaGranero = new Vector3(-0.5f, 0f, -10.5f); // calle mayor, al este de Escombros_3

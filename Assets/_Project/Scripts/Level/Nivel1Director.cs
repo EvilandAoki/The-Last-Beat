@@ -444,10 +444,10 @@ namespace TheLastBeat.Level
         private IEnumerator StartLieutenant()
         {
             yield return new WaitForSeconds(lieutenantDelay);
+            // Varkas sale del ayuntamiento al empezar la toma, así ya se le ve en el portón cuando se abre teniente (Kevin, 9/12).
+            if (arenaTeniente != null) arenaTeniente.Begin();
             yield return Toma(camaraTeniente, "teniente");
             if (!HayDialogo("teniente")) Say(lieutenantText);
-            // TODO el teniente camina primero a (-9, 41) antes de atacar: hace falta un destino inicial en EnemySoldier.
-            if (arenaTeniente != null) arenaTeniente.Begin();
         }
 
         private void OnTenienteCleared()

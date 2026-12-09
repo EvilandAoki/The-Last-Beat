@@ -518,6 +518,10 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **Menú *Diálogos > Letreros del guion en Nivel1_v2*** (`Editor/GuionSetup.cs`): importa las escenas y pone cada letrero donde dice su fila: `LevelFlow.campo`,
   `Nivel1Director.campo` o `Ola_X`, horda N (el nombre de la horda, que sale al empezar). Solo cambia textos y es repetible.
 - **Después de *Nivel v2 > 1. Construir*** (que vuelve a poner los nombres provisionales de las hordas) hay que correrlo otra vez.
+- **Retratos del diálogo:** salen de `Art/UI/Retratos` (antes que `Art/UI/Personajes`), copias limpias que hace
+  `Tools/Art/retratos_dialogo.py`: sin el halo blanco del recorte, sin los huecos blancos encerrados y con aire alrededor para que el
+  recorte de la cabeza no se salga. Varkas (`Teniente`) y la aldeana (`Habitante`) salen del arte de Kevin en `Art/ConceptArt`.
+  Si cambia un dibujo: correr el script y *Diálogos > Importar docs/DIALOGOS.md*.
 - **Escenas del nivel:** `mercado_fin`, `puente`, `revelacion` y `teniente_cae` las engancha #60 y `aldeanos_despedida`, #124 (sección 21). El letrero
   del cambio de fase de Varkas es `phase2Text` en `Teniente.prefab` y ya coincide con el guion.
 
@@ -541,7 +545,8 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
 - **Tomas de cámara (#125):** `CamaraLlegada` (los estandartes de las torres de la puerta) y `CamaraTeniente` (el portón del ayuntamiento),
   apagadas como `CamaraFinal`. El director quita el control, enciende la toma `tomaSeconds` (3 s; Espacio, Enter o el botón sur del mando
   la saltan), abre `llegada` o `teniente` con la cámara ya puesta (el diálogo pausa el juego) y al terminar la apaga y devuelve el control.
-  Las crea el mismo menú *Guion: puerta, puente y granero*.
+  Las crea el mismo menú *Guion: puerta, puente y granero*. Varkas sale del ayuntamiento al empezar su toma (la arena F2 empieza ahí, no
+  después del diálogo), así ya se le ve en el portón cuando se abre `teniente`.
 - **Barricadas del puente (aviso de Sebastián):** el menú *Muros invisibles en los bordes* suma 4 tramos a los lados de `Barricada_Patio_N`
   (z 16) y `Barricada_Puente` (z 29), hasta la muralla, con `NavMeshObstacle` para que tampoco las rodeen los enemigos ni los compañeros.
 - **Pruebas:** `GuionProbe` (con pantalla, `-executeMethod TheLastBeat.DebugTools.GuionProbe.Run`, variable `GUION_CAMINO` = `directo`,
