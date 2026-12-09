@@ -9,8 +9,8 @@ Formato que lee el importador: cada escena es un título `## id · Título`, una
 
 ## Personajes
 
-**Propuesta de nombres (#39): falta que el equipo la confirme.** Si se cambia un nombre, basta con reemplazarlo en
-este archivo y volver a importar.
+Nombres confirmados por el equipo el 5 de diciembre de 2026 (#39). El pueblo se llama **Retumbar**. Si algún día se
+cambia un nombre, basta con reemplazarlo en este archivo y volver a importar.
 
 | Personaje | Nombre | Por qué | Retrato |
 |---|---|---|---|
