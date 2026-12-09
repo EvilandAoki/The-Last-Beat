@@ -1134,8 +1134,8 @@ namespace TheLastBeat.EditorTools
             ArenaEncounter d = Arena(g, "Arena_D", false, new[] { patioN }, new[] { patioN }, new Barricade[] { null, brutos },
                 new[]
                 {
-                    Spawner(g, "D_Soldados", waves[1], soldiers, SpawnsDSoldados, new Vector2(0f, 5f), 8f),
-                    Spawner(g, "D_Brutos", waves[2], brutes, SpawnsDBrutos, new Vector2(19f, 6f), 8f, archers),
+                    Spawner(g, "D_Soldados", waves[1], soldiers, SpawnsDSoldados, new Vector2(0f, 5f), 8f, archers),
+                    Spawner(g, "D_Brutos", waves[2], brutes, SpawnsDBrutos, new Vector2(19f, 6f), 8f),
                 });
 
             // F1 · Rescate del tanque. El primer spawner usa minDistanceFromHeroes = 0: con el tanque como aliado, si no,
@@ -1229,10 +1229,12 @@ namespace TheLastBeat.EditorTools
             SetupUtils.EnsureFolder(WavesFolder);
             return new[]
             {
+                // Cada tipo se presenta solo antes de mezclarlo (tarea 58): los arqueros solos en el mercado y los brutos solos en el patio.
                 Waves("Ola_Mercado", new Wave { name = "Primera horda", count = 6, spawnInterval = 0.8f, maxAlive = 4, delayBefore = 0.5f },
-                    new Wave { name = "¡Vienen más!", count = 8, spawnInterval = 0.8f, maxAlive = 5, delayBefore = 2f, extraCount = ArchersPerWave }),
-                Waves("Ola_Patio_Soldados", new Wave { name = "Segunda horda", count = 8, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 0.5f }),
-                Waves("Ola_Patio_Brutos", new Wave { name = "Brutos del ejército", count = 2, spawnInterval = 1f, maxAlive = 2 + ArchersPerWave, delayBefore = 0.5f, extraCount = ArchersPerWave }),
+                    ArcherIntroWave(),
+                    new Wave { name = "¡Vienen más!", count = 8, spawnInterval = 0.8f, maxAlive = 5, delayBefore = 2f }),
+                Waves("Ola_Patio_Soldados", new Wave { name = "Segunda horda", count = 8, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 0.5f, extraCount = ArchersPerWave }),
+                Waves("Ola_Patio_Brutos", new Wave { name = "Brutos del ejército", count = 2, spawnInterval = 1f, maxAlive = 2, delayBefore = 0.5f }),
                 Waves("Ola_Rescate_Tanque", new Wave { name = "¡Defiendan al demonio de la plaza!", count = 6, spawnInterval = 0.3f, maxAlive = 6, delayBefore = 0.5f }),
                 Waves("Ola_Rescate_Refuerzos", new Wave { name = "Refuerzos del ejército", count = 6, spawnInterval = 0.7f, maxAlive = 5, delayBefore = 2f, extraCount = ArchersPerWave, heavyCount = BrutesPerWave }),
                 Waves("Ola_Teniente", new Wave { name = "", count = 1, spawnInterval = 0f, maxAlive = 1, delayBefore = 0f }),

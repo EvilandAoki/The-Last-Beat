@@ -18,5 +18,5 @@ MonoBehaviour:
     spawnInterval: 0.7
     maxAlive: 5
     delayBefore: 0.5
-    extraCount: 0
+    extraCount: 2
     heavyCount: 0

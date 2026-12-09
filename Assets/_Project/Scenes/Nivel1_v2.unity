@@ -70068,7 +70068,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveSpawner
   data: {fileID: 11400000, guid: 635f68ba4f527843d90f2d9632395c0b, type: 2}
   pool: {fileID: 110465641}
-  extraPool: {fileID: 0}
+  extraPool: {fileID: 2136510551}
   heavyPool: {fileID: 0}
   spawnPointsRoot: {fileID: 607020331}
   autoStart: 0

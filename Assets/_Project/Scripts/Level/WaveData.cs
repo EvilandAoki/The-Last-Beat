@@ -9,8 +9,8 @@ namespace TheLastBeat.Level
     {
         [Tooltip("Lo que se muestra en pantalla al empezar.")]
         public string name = "Horda";
-        [Tooltip("Enemigos en total en esta horda.")]
-        [Min(1)] public int count = 5;
+        [Tooltip("Enemigos del pool principal del spawner en esta horda. Con 0 la horda solo trae los extras o los pesados: así se presenta un tipo de enemigo solo, antes de mezclarlo (tarea 58).")]
+        [Min(0)] public int count = 5;
         [Tooltip("Segundos entre una aparición y la siguiente.")]
         [Min(0f)] public float spawnInterval = 0.6f;
         [Tooltip("Máximo de enemigos vivos a la vez. Si se llega, espera a que caiga alguno.")]

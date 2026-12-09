@@ -9,10 +9,12 @@ namespace TheLastBeat.EditorTools
 {
     /// <summary>
     /// Mezcla a los arqueros (Prefabs/Enemies/Arquero.prefab, con el modelo de Kevin) en las hordas de Nivel1_v2 SIN regenerar la
-    /// escena. Las hordas siguen siendo las mismas: a la 2.ª etapa de cada arena se le suman ArchersPerWave arqueros, repartidos entre
-    /// los demás enemigos (Wave.extraCount + WaveSpawner.extraPool):
-    ///  · mercado: «¡Vienen más!» · patio: los brutos · rescate: los refuerzos del ejército · teniente: la 2.ª horda de los adds.
-    /// Es repetible. También limpia la primera versión, que ponía un spawner de arqueros al final de las arenas D y F1.
+    /// escena (Wave.extraCount + WaveSpawner.extraPool). Cada tipo se presenta solo antes de mezclarlo (tarea 58):
+    ///  · mercado: una horda corta solo de arqueros (Count 0) entre «Primera horda» y «¡Vienen más!»
+    ///  · patio: mezclados con los soldados; los brutos que entran después por la puerta lateral llegan solos
+    ///  · rescate: los refuerzos del ejército · teniente: la 2.ª horda de los adds.
+    /// Es repetible: deja los arqueros solo donde dice ArcherMix. También limpia la primera versión, que ponía un spawner de
+    /// arqueros al final de las arenas D y F1.
     /// "1. Construir" ya genera lo mismo para una escena nueva.
     /// </summary>
     public static partial class Nivel1V2Builder
@@ -20,7 +22,13 @@ namespace TheLastBeat.EditorTools
         // Spawner, índice de la horda dentro de su WaveData.
         private static readonly (string spawner, int wave)[] ArcherMix =
         {
-            ("B_Soldados", 1), ("D_Brutos", 0), ("F1_Callejones", 0), ("F2_Adds", 1),
+            ("B_Soldados", 1), ("D_Soldados", 0), ("F1_Callejones", 0), ("F2_Adds", 1),
+        };
+
+        /// <summary>La horda que presenta a los arqueros solos en el mercado: sin soldados (Count 0), solo los extras.</summary>
+        private static Wave ArcherIntroWave() => new Wave
+        {
+            name = "¡Arqueros!", count = 0, spawnInterval = 1.2f, maxAlive = ArchersPerWave, delayBefore = 1.5f, extraCount = ArchersPerWave,
         };
 
         // Lo que puso la primera versión y ya no se usa.
@@ -70,7 +78,32 @@ namespace TheLastBeat.EditorTools
                 if (pool == null) return;
             }
 
-            // 3. Cada spawner recibe el pool extra y su horda los arqueros.
+            // 3. Hordas sin arqueros salvo las de ArcherMix (el patio los llevaba antes en la horda de los brutos), y la horda de
+            //    presentación del mercado si todavía no está.
+            foreach (WaveSpawner s in spawners.Values)
+            {
+                var waves = new SerializedObject(s).FindProperty("data").objectReferenceValue as WaveData;
+                if (waves == null || waves.waves == null) continue;
+                foreach (Wave w in waves.waves)
+                {
+                    if (w.extraCount == 0) continue;
+                    if (w.count > 0 && w.count <= 2) w.maxAlive = w.count; // el que se les subió para que los arqueros no esperaran
+                    w.extraCount = 0;
+                }
+
+                EditorUtility.SetDirty(waves);
+            }
+
+            var mercado = new SerializedObject(spawners["Spawner_B_Soldados"]).FindProperty("data").objectReferenceValue as WaveData;
+            if (mercado != null && mercado.waves.Length == 2)
+            {
+                var list = new List<Wave>(mercado.waves);
+                list.Insert(1, ArcherIntroWave());
+                mercado.waves = list.ToArray();
+                EditorUtility.SetDirty(mercado);
+            }
+
+            // 4. Cada spawner recibe el pool extra y su horda los arqueros.
             int mixed = 0;
             foreach ((string spawner, int wave) in ArcherMix)
             {
@@ -93,8 +126,8 @@ namespace TheLastBeat.EditorTools
 
             AssetDatabase.SaveAssets();
             SetupUtils.SaveScene();
-            Debug.Log($"[{Tag}] Arqueros: {ArchersPerWave} más en {mixed} hordas (2.ª etapa de cada arena); {removed} spawners de la primera versión quitados. " +
-                      "Siguiente: The Last Beat > Nivel v2 > 3. Validar nivel.");
+            Debug.Log($"[{Tag}] Arqueros: {ArchersPerWave} en {mixed} hordas (solos en el mercado, mezclados después); {removed} spawners de la primera versión quitados. " +
+                      "Siguiente: Diálogos > Letreros del guion en Nivel1_v2 (nombre de la horda nueva) y Nivel v2 > 3. Validar nivel.");
         }
 
         // Spawner, índice de la horda: reciben además BrutesPerWave brutos (heavyCount + heavyPool).

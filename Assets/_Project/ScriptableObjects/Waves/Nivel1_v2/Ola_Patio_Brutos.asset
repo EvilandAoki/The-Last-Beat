@@ -16,7 +16,7 @@ MonoBehaviour:
   - name: "\xA1Brutos! Que no lleguen a Lira"
     count: 2
     spawnInterval: 1
-    maxAlive: 4
+    maxAlive: 2
     delayBefore: 0.5
-    extraCount: 2
+    extraCount: 0
     heavyCount: 0
