@@ -293,6 +293,7 @@ namespace TheLastBeat.EditorTools
             SetupUtils.Set(jump, "bard", bard);
 
             BuildTriggers(gen, director);
+            BuildGuion(gen, director); // T_Puerta, T_Puente y el granero (Nivel1V2Guion.cs, tareas 60 y 124)
 
             // Héroes, flujo y escena base.
             SetupUtils.SetBool(flow, "useEncounters", true);

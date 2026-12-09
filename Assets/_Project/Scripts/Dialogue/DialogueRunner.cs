@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TheLastBeat.Player;
 using TheLastBeat.UI;
@@ -30,6 +31,19 @@ namespace TheLastBeat.Dialogue
 
         public static bool IsPlaying { get; private set; }
 
+        /// <summary>Empieza una escena (su id de docs/DIALOGOS.md): para el audio y las pruebas del guion.</summary>
+        public static event Action<string> SceneStarted;
+
+        /// <summary>Solo para las pruebas del editor (GuionProbe): cada línea pasa sola, como si se pulsara Espacio.</summary>
+        internal static bool AutoAdvance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            SceneStarted = null;
+            AutoAdvance = false;
+        }
+
         /// <summary>¿Existe la escena en la biblioteca? Si no, quien la pide sigue con su texto de respaldo.</summary>
         public static bool Has(string id)
         {
@@ -52,6 +66,7 @@ namespace TheLastBeat.Dialogue
         private IEnumerator Run(DialogueLibrary.Scene scene, bool restoreInput)
         {
             IsPlaying = true;
+            SceneStarted?.Invoke(scene.id);
             HitStopDriver.Cancel(); // un hit stop a medias no se guarda como el timeScale "normal"
             float timeScale = Time.timeScale >= 0.5f ? Time.timeScale : 1f;
             Time.timeScale = 0f;
@@ -96,6 +111,7 @@ namespace TheLastBeat.Dialogue
 
         private static bool Advance()
         {
+            if (AutoAdvance) return true;
             Keyboard k = Keyboard.current;
             Gamepad g = Gamepad.current;
             return (k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame))

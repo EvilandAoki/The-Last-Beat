@@ -41,6 +41,7 @@ namespace TheLastBeat.EditorTools
 
             CheckCounts();
             CheckSemantics();
+            CheckGuion();
             NavMeshSurface main = SetupUtils.FindInScene<NavMeshSurface>();
             if (main == null || main.navMeshData == null)
             {
@@ -89,7 +90,7 @@ namespace TheLastBeat.EditorTools
             Check(SetupUtils.FindAllInScene<Nivel1Director>().Count == 1, "1 Nivel1Director");
             Check(SetupUtils.FindAllInScene<ArenaEncounter>().Count == 4, $"4 arenas (hay {SetupUtils.FindAllInScene<ArenaEncounter>().Count})");
             Check(SetupUtils.FindAllInScene<Barricade>().Count == 4, $"4 barricadas (hay {SetupUtils.FindAllInScene<Barricade>().Count})");
-            Check(SetupUtils.FindAllInScene<ZoneTrigger>().Count == 4, $"4 triggers (hay {SetupUtils.FindAllInScene<ZoneTrigger>().Count})");
+            Check(SetupUtils.FindAllInScene<ZoneTrigger>().Count == 6, $"6 triggers (hay {SetupUtils.FindAllInScene<ZoneTrigger>().Count})");
             Check(SetupUtils.FindAllInScene<GrommCompanion>().Count == 1, "1 Gromm (el demonio tanque)");
             Check(SetupUtils.FindAllInScene<TankPlaceholder>().Count == 0, "ya no queda el tanque provisional");
             Check(SetupUtils.FindAllInScene<BrasaCompanion>().Count == 1, "1 Brasa desde el inicio");
@@ -98,8 +99,9 @@ namespace TheLastBeat.EditorTools
             Check(SetupUtils.FindAllInScene<WaveSpawner>().Count == 7, $"7 spawners (hay {SetupUtils.FindAllInScene<WaveSpawner>().Count})");
             Check(SetupUtils.FindAllInScene<VillagerPlaceholder>().Count == 8, "8 aldeanos");
             Transform limits = Find("Limites");
-            Check(limits != null && limits.GetComponentsInChildren<BoxCollider>().Length == 3,
-                "3 muros invisibles en los bordes del camino de entrada (Nivel v2 > Muros invisibles en los bordes)");
+            Check(limits != null && limits.GetComponentsInChildren<BoxCollider>().Length == 7
+                                 && limits.GetComponentsInChildren<UnityEngine.AI.NavMeshObstacle>().Length == 4,
+                "7 muros invisibles: los 3 del camino de entrada y 4 a los lados de las barricadas del puente (Nivel v2 > Muros invisibles en los bordes)");
             Transform oldRoad = Find("A_Camino_1");
             bool oldHidden = oldRoad != null && oldRoad.TryGetComponent(out MeshRenderer oldRenderer) && !oldRenderer.enabled;
             Check(Find("Camino_Cinta") != null && Find("Bordes_Pasto") != null && oldHidden,
@@ -230,6 +232,72 @@ namespace TheLastBeat.EditorTools
             if (prefab.GetComponent<Varkas>() != null) return "Teniente";
             return "Soldado";
         }
+
+        // Tareas 60 y 124: cada escena del guion tiene su disparador y el granero tiene sus puntos sobre el NavMesh.
+        private static void CheckGuion()
+        {
+            Nivel1Director director = SetupUtils.FindInScene<Nivel1Director>();
+            if (director == null) return;
+            bool triggersOk = true;
+            foreach ((string name, string method, bool once) in new[]
+                     {
+                         ("T_Puerta", nameof(Nivel1Director.OnPuertaEntered), true), ("T_Mercado", nameof(Nivel1Director.OnMercadoEntered), true),
+                         ("T_Refugio", nameof(Nivel1Director.OnRefugioEntered), true), ("T_Patio", nameof(Nivel1Director.OnPatioEntered), true),
+                         ("T_Puente", nameof(Nivel1Director.OnPuenteEntered), false), ("T_Plaza", nameof(Nivel1Director.OnPlazaEntered), true),
+                     })
+            {
+                Transform t = Find(name);
+                ZoneTrigger zone = t != null ? t.GetComponent<ZoneTrigger>() : null;
+                bool ok = zone != null && zone.OnPlayerEnter.GetPersistentEventCount() == 1
+                                       && zone.OnPlayerEnter.GetPersistentTarget(0) == director
+                                       && zone.OnPlayerEnter.GetPersistentMethodName(0) == method
+                                       && new SerializedObject(zone).FindProperty("once").boolValue == once;
+                if (!ok) Report.AppendLine($"   {name} no llama a Nivel1Director.{method}");
+                triggersOk &= ok;
+            }
+
+            Check(triggersOk, "Cada paso del guion tiene su disparador: T_Puerta (llegada), mercado, granero, patio, T_Puente (puente) y plaza " +
+                              "(Nivel v2 > Guion: puerta, puente y granero)");
+
+            var so = new SerializedObject(director);
+            SerializedProperty spots = so.FindProperty("puestosPuerta");
+            var exit = so.FindProperty("salidaGranero").objectReferenceValue as Transform;
+            bool pointsOk = spots.arraySize == 4 && exit != null && OnNavMesh(exit.position);
+            var path = new UnityEngine.AI.NavMeshPath();
+            for (int i = 0; i < spots.arraySize; i++)
+            {
+                var spot = spots.GetArrayElementAtIndex(i).objectReferenceValue as Transform;
+                pointsOk &= spot != null && spot.position.x < 12f && OnNavMesh(spot.position);
+                // Los aldeanos tienen que poder caminar de la salida a su puesto (el desvío del granero es una isla del NavMesh).
+                bool walk = exit != null && spot != null && Snap(exit.position, out Vector3 from) && Snap(spot.position, out Vector3 to)
+                            && UnityEngine.AI.NavMesh.CalculatePath(from, to, UnityEngine.AI.NavMesh.AllAreas, path)
+                            && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete;
+                if (!walk && spot != null)
+                    Report.AppendLine($"   {spot.name}: camino {path.status}, llega a {(path.corners.Length > 0 ? path.corners[path.corners.Length - 1].ToString("F1") : "nada")}" +
+                                      $" · salida {Where(exit)} · puesto {Where(spot)}");
+                pointsOk &= walk;
+            }
+
+            Check(pointsOk && so.FindProperty("aldeanos").arraySize >= spots.arraySize,
+                "Granero: los aldeanos caminan de la salida del granero a sus 4 puestos, del lado del patio de la puerta de los brutos");
+        }
+
+        private static string Where(Transform t)
+        {
+            if (t == null) return "sin punto";
+            return NavMesh.SamplePosition(t.position, out NavMeshHit hit, 6f, NavMesh.AllAreas)
+                ? $"{t.position:F1} → malla a {Vector3.Distance(t.position, hit.position):0.0} m en {hit.position:F1}"
+                : $"{t.position:F1} sin malla a 6 m";
+        }
+
+        private static bool Snap(Vector3 p, out Vector3 onMesh)
+        {
+            bool ok = UnityEngine.AI.NavMesh.SamplePosition(p, out UnityEngine.AI.NavMeshHit hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
+            onMesh = ok ? hit.position : p;
+            return ok;
+        }
+
+        private static bool OnNavMesh(Vector3 p) => UnityEngine.AI.NavMesh.SamplePosition(p, out _, 1.5f, UnityEngine.AI.NavMesh.AllAreas);
 
         private static Vector3 P(string name)
         {
