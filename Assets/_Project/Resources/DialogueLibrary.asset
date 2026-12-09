@@ -62,82 +62,6 @@ MonoBehaviour:
       width: 1
       height: 1
   scenes:
-  - id: llegada
-    title: Llegada al pueblo
-    lines:
-    - speaker: Lira
-      text: "Escuchen\u2026 \xBFnada? Ni un p\xE1jaro, ni una puerta."
-    - speaker: Aldren
-      text: "Las chimeneas est\xE1n fr\xEDas. Esto pas\xF3 hace poco."
-    - speaker: Brasa
-      text: Huele a ceniza vieja. No me gusta.
-    - speaker: Lira
-      text: "Un pueblo sin m\xFAsica es un pueblo sin magia. Alguien le apag\xF3
-        el comp\xE1s."
-    - speaker: Aldren
-      text: "Entonces se lo devolvemos. Qu\xE9date detr\xE1s de m\xED."
-    - speaker: Lira
-      text: "Mientras yo cante, ustedes pegan m\xE1s fuerte. \xA1Que no me toquen!"
-  - id: descubrimiento
-    title: Los escondidos
-    lines:
-    - speaker: Brasa
-      text: "Hay alguien en el granero. Muchos\u2026 escondidos."
-    - speaker: Aldren
-      text: "Salgan. No vamos a hacerles da\xF1o."
-    - speaker: Aldeana
-      text: "\xBFUstedes no vienen con el ej\xE9rcito?"
-    - speaker: Lira
-      text: "Son demonios\u2026 y los soldados que nos atacan llevan la corona del
-        rey."
-    - speaker: Aldren
-      text: "El ej\xE9rcito del rey est\xE1 atacando a su propia gente."
-    - speaker: Aldeana
-      text: "Se llevaron nuestra m\xFAsica. El teniente quiere nuestras tierras."
-    - speaker: Brasa
-      text: "Entonces aqu\xED los monstruos son otros."
-  - id: union_tanque
-    title: Se une el tanque
-    lines:
-    - speaker: Gromm
-      text: "\xBFUstedes\u2026 pelearon por nosotros? \xBFPor demonios?"
-    - speaker: Lira
-      text: "Peleamos por quien se queda sin canci\xF3n."
-    - speaker: Gromm
-      text: "El rey prometi\xF3 un mundo en orden. Esto no es orden."
-    - speaker: Aldren
-      text: "Puedes seguir defendiendo la plaza solo\u2026 o con nosotros."
-    - speaker: Gromm
-      text: "Mis pu\xF1os son suyos. Yo cubro a la cantante y a la del fuego."
-    - speaker: Brasa
-      text: "Me llamo Brasa. No necesito que me cubran\u2026 pero gracias."
-  - id: teniente
-    title: Sale el teniente
-    lines:
-    - speaker: Varkas
-      text: "\xBFUn caballero sin reino, una bruja asustada y una cantante? \xBFEso
-        viene a quitarme este pueblo?"
-    - speaker: Aldren
-      text: Venimos a quitarte la excusa.
-    - speaker: Varkas
-      text: "El Silencio es la ley del rey. Y la ley dice que estas tierras son m\xEDas."
-    - speaker: Gromm
-      text: "Estas tierras tienen due\xF1os. Y te est\xE1n mirando."
-  - id: cierre
-    title: "Vuelve la m\xFAsica"
-    lines:
-    - speaker: Lira
-      text: "\xBFLo oyen? \xA1El pueblo vuelve a sonar!"
-    - speaker: Aldeana
-      text: "Nuestra m\xFAsica\u2026 volvi\xF3."
-    - speaker: Gromm
-      text: "Le debo la vida a mi pueblo\u2026 y a ustedes."
-    - speaker: Gromm
-      text: Desde hoy, mi deuda camina a su lado. Adonde vayan, voy.
-    - speaker: Aldren
-      text: "Bienvenido, Gromm. Hay m\xE1s pueblos en silencio."
-    - speaker: Lira
-      text: "Y cada uno va a sonar m\xE1s fuerte que el anterior."
   - id: prologo_1
     title: El mundo sonaba
     lines:
@@ -190,6 +114,169 @@ MonoBehaviour:
         un pueblo con mercado."
     - speaker: Lira
       text: Los mercados se oyen desde lejos. Este no.
+  - id: llegada
+    title: Llegada al pueblo
+    lines:
+    - speaker: Lira
+      text: "Escuchen\u2026 \xBFnada? Ni un p\xE1jaro, ni una puerta."
+    - speaker: Aldren
+      text: "Estandartes con la corona en las torres. El ej\xE9rcito del rey lleg\xF3
+        antes que nosotros."
+    - speaker: Brasa
+      text: Huele a ceniza vieja. No me gusta.
+    - speaker: Lira
+      text: "Un pueblo sin m\xFAsica es un pueblo sin magia. Alguien le apag\xF3
+        el comp\xE1s."
+    - speaker: Aldren
+      text: "No podemos contra un ej\xE9rcito. Entramos, miramos y salimos."
+    - speaker: Lira
+      text: "Si adentro queda alguien, queda una canci\xF3n. Yo entro."
+    - speaker: Aldren
+      text: "\u2026Detr\xE1s de m\xED, entonces."
+    - speaker: Lira
+      text: "Mientras yo cante, ustedes pegan m\xE1s fuerte. \xA1Que no me toquen,
+        o se corta la canci\xF3n!"
+  - id: mercado_fin
+    title: "Despu\xE9s del mercado"
+    lines:
+    - speaker: Aldren
+      text: "Soldados rasos, y peleaban por un mercado vac\xEDo. \xBFD\xF3nde est\xE1
+        la gente?"
+    - speaker: Lira
+      text: "\xBFLos oyeron? Gritaban: \xA1a la cantante! Ven\xEDan todos por m\xED."
+    - speaker: Aldren
+      text: "Tienen orden de callarte. Por eso no te separas de m\xED."
+    - speaker: Brasa
+      text: "Encantador. Vine por la m\xFAsica y termin\xE9 de escolta."
+    - speaker: Lira
+      text: "La calle sube hacia la plaza. Si alguien se qued\xF3 en el pueblo, est\xE1
+        por all\xE1."
+  - id: descubrimiento
+    title: Los escondidos
+    lines:
+    - speaker: Aldren
+      text: "Salgan. No vamos a hacerles da\xF1o."
+    - speaker: Aldeana
+      text: "\xBFUstedes no vienen con el ej\xE9rcito?"
+    - speaker: Lira
+      text: "Son demonios\u2026 y los soldados que nos atacan llevan la corona del
+        rey."
+    - speaker: Aldren
+      text: "El ej\xE9rcito del rey est\xE1 atacando a su propia gente."
+    - speaker: Aldeana
+      text: "El teniente Varkas quiere estas tierras. Nos quit\xF3 la m\xFAsica y,
+        sin ella, las fuerzas."
+    - speaker: Brasa
+      text: "Entonces aqu\xED los monstruos son otros."
+    - speaker: Aldeana
+      text: Solo Gromm sigue de pie, en la plaza. Si van a ayudarlo, entretenemos
+        a los soldados del patio.
+    - speaker: Aldren
+      text: "H\xE1ganlo. Ya miramos suficiente."
+  - id: aldeanos_despedida
+    title: Sin fuerzas
+    lines:
+    - speaker: Aldeana
+      text: "Gracias por quedarse. Solos no aguant\xE1bamos ni un golpe m\xE1s."
+    - speaker: Lira
+      text: Ustedes nos abrieron el paso. Era lo justo.
+    - speaker: Aldeana
+      text: No nos quedan fuerzas para seguirlos. Volvemos al granero a esperar.
+    - speaker: Aldeana
+      text: "Pero Gromm sigue solo en la plaza. Por favor, ay\xFAdenlo."
+    - speaker: Aldren
+      text: Lo haremos. Cierren bien las puertas.
+  - id: puente
+    title: Golpes al otro lado
+    lines:
+    - speaker: Lira
+      text: "Shh. \xBFLo oyen? Pum\u2026 pum\u2026 pum. \xA1Alguien lleva el comp\xE1s!"
+    - speaker: Aldren
+      text: 'No es un tambor. Son golpes: alguien pelea al otro lado del puente.'
+    - speaker: Brasa
+      text: "Uno solo contra todos esos. O es muy valiente o est\xE1 loco."
+    - speaker: Lira
+      text: "Es lo primero que suena en este pueblo. \xA1Corran, antes de que se
+        apague!"
+  - id: revelacion
+    title: El demonio de la plaza
+    lines:
+    - speaker: Lira
+      text: "Es un demonio\u2026 y los soldados que lo atacaban llevan la corona
+        del rey."
+    - speaker: Aldren
+      text: "El ej\xE9rcito del rey est\xE1 atacando a su propia gente."
+    - speaker: Gromm
+      text: "Su gente somos nosotros. Retumbar siempre fue del rey\u2026 hasta que
+        lleg\xF3 el teniente Varkas."
+    - speaker: Gromm
+      text: "Quiere estas tierras. Nos quit\xF3 la m\xFAsica y, sin ella, las fuerzas.
+        Los dem\xE1s se esconden en el granero."
+    - speaker: Brasa
+      text: "Entonces aqu\xED los monstruos son otros."
+  - id: union_tanque
+    title: Se une Gromm
+    lines:
+    - speaker: Gromm
+      text: "\xBFUstedes\u2026 pelearon por nosotros? \xBFPor demonios?"
+    - speaker: Lira
+      text: "Peleamos por quien se queda sin canci\xF3n. Y tus golpes eran lo \xFAnico
+        que sonaba aqu\xED."
+    - speaker: Gromm
+      text: "No era m\xFAsica. Era terquedad."
+    - speaker: Lira
+      text: Casi lo mismo.
+    - speaker: Gromm
+      text: "El rey prometi\xF3 un mundo en orden, y yo le cre\xED. Esto no es orden."
+    - speaker: Aldren
+      text: "Puedes seguir defendiendo la plaza solo\u2026 o con nosotros."
+    - speaker: Gromm
+      text: "Mis pu\xF1os son suyos. Yo cubro a la cantante y a la del fuego."
+    - speaker: Brasa
+      text: "Me llamo Brasa. No necesito que me cubran\u2026 pero gracias."
+  - id: teniente
+    title: Sale Varkas
+    lines:
+    - speaker: Varkas
+      text: "\xBFUn caballero sin reino, una bruja asustada y una cantante? \xBFEso
+        viene a quitarme este pueblo?"
+    - speaker: Aldren
+      text: Venimos a quitarte la excusa.
+    - speaker: Varkas
+      text: "El Silencio es la ley del rey. Y la ley dice que estas tierras son m\xEDas."
+    - speaker: Gromm
+      text: "Estas tierras tienen due\xF1os. Y te est\xE1n mirando."
+    - speaker: Varkas
+      text: "Y por la cantante que busca el rey, a m\xED me van a hacer general."
+    - speaker: Lira
+      text: "Esta cantante no se calla. \xA1Gromm, m\xE1rcame el comp\xE1s!"
+  - id: teniente_cae
+    title: Cae Varkas
+    lines:
+    - speaker: Varkas
+      text: "\xBFCreen que al rey le importa este pueblo? Ni sabe que existe\u2026"
+    - speaker: Gromm
+      text: "Entonces va a o\xEDrnos."
+  - id: cierre
+    title: "Vuelve la m\xFAsica"
+    lines:
+    - speaker: Lira
+      text: "\xBFLo oyen? \xA1El pueblo vuelve a sonar!"
+    - speaker: Aldeana
+      text: "Nuestra m\xFAsica\u2026 volvi\xF3."
+    - speaker: Gromm
+      text: "Le debo la vida a mi pueblo\u2026 y a ustedes. Desde hoy, mi deuda camina
+        a su lado."
+    - speaker: Gromm
+      text: Y cuando lleguemos al rey, va a saber lo que hacen en su nombre.
+    - speaker: Aldren
+      text: "\xBFY si ya lo sabe?"
+    - speaker: Gromm
+      text: Entonces que me lo diga a la cara.
+    - speaker: Aldren
+      text: "Bienvenido, Gromm. Hay m\xE1s pueblos en silencio."
+    - speaker: Lira
+      text: "Y cada uno va a sonar m\xE1s fuerte que el anterior."
   - id: epilogo
     title: Un pueblo ya suena
     lines:

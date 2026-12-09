@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: Ola_Teniente_Adds
   m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Level.WaveData
   waves:
-  - name: 
+  - name: "Varkas: \xA1Soldados, a la cantante!"
     count: 4
     spawnInterval: 0.8
     maxAlive: 4
     delayBefore: 6
     extraCount: 0
     heavyCount: 0
-  - name: 
+  - name: "Varkas: \xA1Todos sobre ella!"
     count: 4
     spawnInterval: 0.8
     maxAlive: 4

@@ -15332,11 +15332,11 @@ MonoBehaviour:
   introDelay: 0.75
   victoryDelay: 1.5
   defeatDelay: 1.5
-  introMessage: "El pueblo est\xE1 en silencio..."
-  combatMessage: "\xA1Defiende la canci\xF3n!"
+  introMessage: "Cap\xEDtulo 1 \xB7 El silencio de Retumbar"
+  combatMessage: "\xA1Defiende la canci\xF3n de Lira!"
   waveClearedMessage: "\xA1Horda superada!"
-  knightDownMessage: "El caballero cay\xF3"
-  bardDownMessage: "La bardo cay\xF3: la m\xFAsica se apag\xF3"
+  knightDownMessage: "Aldren cay\xF3"
+  bardDownMessage: "Lira cay\xF3: la m\xFAsica se apag\xF3"
   menuSceneName: MainMenu
 --- !u!4 &409733404
 Transform:
@@ -34308,19 +34308,19 @@ MonoBehaviour:
   villagerStagger: 0.3
   finaleHold: 6
   lieutenantDelay: 3
-  mercadoClearedText: "\xA1Horda superada! Sigue la calle"
+  mercadoClearedText: Sigue la calle hacia la plaza
   refugioText1: Hay gente escondida en el granero...
   refugioText2: "\xA1Son demonios! El ej\xE9rcito del rey est\xE1 atacando a su propio
     pueblo."
-  brutosText: "\xA1Brutos!"
-  rescateText: "\xA1Un demonio del pueblo defiende la plaza solo! \xA1Ay\xFAdenlo!"
+  brutosText: "\xA1Rompen la puerta del patio lateral!"
+  rescateText: "\xA1Un demonio pelea solo contra el ej\xE9rcito!"
   tankJoinsText: "\xBFUstedes\u2026 pelean por nosotros? Entonces mis pu\xF1os son
     suyos."
   lieutenantText: "\xA1El teniente corrupto sale del ayuntamiento!"
-  finaleText: "\xA1El pueblo vuelve a sonar!"
+  finaleText: Retumbar vuelve a sonar
   debtText: "Le debo la vida a mi pueblo\u2026 y a ustedes. Desde hoy, peleo a su
     lado."
-  tankFellText: "El demonio tanque cay\xF3"
+  tankFellText: "Gromm cay\xF3, pero sigue respirando"
   messageGap: 3.5
   dialogos: 1
 --- !u!1 &948766120
