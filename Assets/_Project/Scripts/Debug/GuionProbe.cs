@@ -3,8 +3,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using TheLastBeat.Audio;
 using TheLastBeat.Combat;
 using TheLastBeat.Companions;
+using TheLastBeat.Companions.Abilities;
 using TheLastBeat.Dialogue;
 using TheLastBeat.Enemies;
 using TheLastBeat.Level;
@@ -133,6 +135,9 @@ namespace TheLastBeat.DebugTools
             yield return GoTo("T_Patio");
             yield return Fight(() => director.ArenaPatio.IsCleared, granero ? IsBrute : null);
             Check(director.ArenaPatio.IsCleared, "se limpia el patio" + (granero ? " (sin esperar a los brutos trancados)" : ""));
+            DistantHits gromHits = FindFirstObjectByType<DistantHits>();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Check(gromHits != null && gromHits.IsPlaying, "con el puente abierto suenan los golpes de Gromm desde PuntoTanque");
             Barricade bridgeGate = FindBarricade("Barricada_Patio_N");
             Barricade bruteGate = FindBarricade("Barricada_Brutos");
             if (granero)
@@ -184,17 +189,45 @@ namespace TheLastBeat.DebugTools
             yield return GoTo("T_Plaza");
             yield return Fight(() => director.ArenaRescate.IsCleared, camino == "cruzar" ? IsBrute : null);
             Check(director.ArenaRescate.IsCleared, "se limpia el rescate");
+            Check(gromHits != null && !gromHits.IsPlaying, "los golpes lejanos callan al empezar el rescate");
             yield return WaitScene("teniente", 30f);
             Check(Played("revelacion") == !granero, granero ? "con granero no suena revelacion" : "sin granero suena revelacion");
             Check(Played("union_tanque") && Played("teniente"), "union_tanque y teniente suenan tras el rescate");
             yield return WaitDialogues();
 
-            // 6. Varkas y 7. final.
-            yield return Fight(() => flow.State == GameState.Victory || director.ArenaTeniente.IsCleared, camino == "cruzar" ? IsBrute : null);
+            // Gromm ya está unido: se le pide un Temblor para oír su aviso y su golpe (en una pelea tan corta su IA puede no usarlo).
+            CompanionSounds grommSounds = null;
+            foreach (CompanionSounds cs in FindObjectsByType<CompanionSounds>(FindObjectsSortMode.None))
+                if (cs.GetComponentInChildren<Companions.Brasa.FireballAbility>(true) == null) grommSounds = cs;
+            CompanionAbilityCaster grommCaster = grommSounds != null ? grommSounds.GetComponentInChildren<CompanionAbilityCaster>(true) : null;
+            int before = grommSounds != null ? grommSounds.PlayedCount : 0;
+            bool quake = false;
+            if (grommCaster != null)
+            {
+                grommCaster.ResetCooldowns();
+                quake = grommCaster.TryUse(0, grommCaster.transform.position + grommCaster.transform.forward * 2f);
+            }
+
+            yield return new WaitForSecondsRealtime(2.5f);
+            Check(quake && grommSounds.PlayedCount >= before + 2,
+                $"la habilidad de Gromm suena al cargarla y al soltarla ({(grommSounds != null ? grommSounds.PlayedCount - before : 0)} sonidos)");
+
+            // 6. Varkas y 7. final. Antes de matar se deja pelear 15 s, para que Gromm (ya unido) use sus habilidades.
+            yield return Fight(() => flow.State == GameState.Victory || director.ArenaTeniente.IsCleared, camino == "cruzar" ? IsBrute : null, 15f);
             float end = Time.realtimeSinceStartup + 90f;
             while (flow.State != GameState.Victory && Time.realtimeSinceStartup < end) yield return null;
             Check(Played("teniente_cae") && Played("cierre"), "teniente_cae al caer Varkas y cierre en el final");
             Check(flow.State == GameState.Victory, $"el nivel termina en victoria (estado {flow.State})");
+
+            var sounds = new List<string>();
+            int brasaSounds = 0;
+            foreach (CompanionSounds cs in FindObjectsByType<CompanionSounds>(FindObjectsSortMode.None))
+            {
+                sounds.Add($"{cs.name} {cs.PlayedCount}");
+                if (cs.GetComponentInChildren<Companions.Brasa.FireballAbility>(true) != null) brasaSounds += cs.PlayedCount;
+            }
+
+            Check(brasaSounds > 0, $"las habilidades de Brasa suenan en la pelea ({string.Join(", ", sounds)})");
 
             var expected = new List<string> { "llegada", "mercado_fin" };
             if (granero) expected.Add("descubrimiento");
@@ -301,9 +334,9 @@ namespace TheLastBeat.DebugTools
             yield return new WaitForSecondsRealtime(0.5f);
         }
 
-        private IEnumerator Fight(Func<bool> done, Func<EnemySoldier, bool> spare)
+        private IEnumerator Fight(Func<bool> done, Func<EnemySoldier, bool> spare, float firstKill = KillEvery)
         {
-            float end = Time.realtimeSinceStartup + 240f, nextKill = Time.time + KillEvery;
+            float end = Time.realtimeSinceStartup + 240f, nextKill = Time.time + firstKill;
             while (!done() && Time.realtimeSinceStartup < end)
             {
                 if (Time.time >= nextKill)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TheLastBeat.Combat;
 using TheLastBeat.Core;
@@ -24,11 +25,15 @@ namespace TheLastBeat.Companions.Brasa
         private PooledEffect flight;
         private MeshRenderer meshRenderer;
 
+        /// <summary>Estalla una bola de fuego, en su punto de impacto (para el sonido, tarea 65).</summary>
+        public static event Action<Vector3> AnyExploded;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             pool.Clear();
             sphere = null;
+            AnyExploded = null;
         }
 
         public static FireballProjectile Throw(Vector3 from, Vector3 to, GameObject source, float damage, float radius, float speed,
@@ -103,6 +108,7 @@ namespace TheLastBeat.Companions.Brasa
 
         private void Explode()
         {
+            AnyExploded?.Invoke(target);
             if (meshRenderer == null || meshRenderer.enabled) Vfx.Play(VfxKind.FireballExplosion, target + Vector3.up * 0.05f, radius);
             int count = Physics.OverlapSphereNonAlloc(target, radius, hits, GameLayers.EnemyMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)

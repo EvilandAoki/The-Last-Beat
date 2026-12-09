@@ -85,6 +85,7 @@ GameObject:
   - component: {fileID: 480928854377209470}
   - component: {fileID: 5299417415530066126}
   - component: {fileID: 4300722949739300313}
+  - component: {fileID: 8590429620674444958}
   m_Layer: 7
   m_Name: Gromm
   m_TagString: Untagged
@@ -348,6 +349,54 @@ MonoBehaviour:
   wallDistance: 3
   wallReach: 12
   threatLifetime: 1.5
+--- !u!114 &8590429620674444958
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7412274335811706530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 065bf552fd394439f9fcb727d3446366, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TheLastBeat.Audio.CompanionSounds
+  abilities:
+  - ability: QuakeAbility
+    windup:
+      clips:
+      - {fileID: 8300000, guid: ab542ddec500f4af9b69fe8870f053fa, type: 3}
+      - {fileID: 8300000, guid: 76fe6f29d86d44103825d08567e1b712, type: 3}
+      volume: 0.9
+      pitchVariation: 0.06
+      minInterval: 0.2
+    release:
+      clips:
+      - {fileID: 8300000, guid: 489e83597983c483883d3b3a47ab2cec, type: 3}
+      - {fileID: 8300000, guid: 76c37d278b3cc4c2a985293fd8a386ed, type: 3}
+      volume: 1
+      pitchVariation: 0.06
+      minInterval: 0.1
+  - ability: RockWallAbility
+    windup:
+      clips:
+      - {fileID: 8300000, guid: ab542ddec500f4af9b69fe8870f053fa, type: 3}
+      - {fileID: 8300000, guid: 76fe6f29d86d44103825d08567e1b712, type: 3}
+      volume: 0.7
+      pitchVariation: 0.06
+      minInterval: 0.2
+    release:
+      clips:
+      - {fileID: 8300000, guid: 489e83597983c483883d3b3a47ab2cec, type: 3}
+      - {fileID: 8300000, guid: 76c37d278b3cc4c2a985293fd8a386ed, type: 3}
+      volume: 0.8
+      pitchVariation: 0.06
+      minInterval: 0.1
+  fireballImpact:
+    clips: []
+    volume: 1
+    pitchVariation: 0.05
+    minInterval: 0.05
 --- !u!1 &7542608830507145284
 GameObject:
   m_ObjectHideFlags: 0

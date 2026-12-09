@@ -545,3 +545,20 @@ revisar los colliders alrededor de la barricada de `Nivel1_v2`.
   granero, los brutos trancados y las aldeanas en la puerta (`Logs/guion_probe_{camino}.txt`). Usa `DialogueRunner.SceneStarted` y
   `DialogueRunner.AutoAdvance` (solo pruebas: pasa las líneas sin teclado). `Editor/BatchmodeMute.cs` deja sin sonido cualquier prueba en
   batchmode (`AudioListener.volume = 0` al entrar en Play; no cambia nada al abrir Unity normal).
+
+## 22. Audio que cuenta la historia (tarea #65, línea B)
+
+- **Habilidades de Brasa y Gromm:** `Audio/CompanionSounds.cs` en `Prefabs/Heroes/Brasa` y `Gromm` escucha a su `CompanionAbilityCaster`
+  (`CastStarted` = aviso, `Released` = golpe) sin tocar las habilidades. Brasa: Bola de fuego (`Fuego_Aviso` y `Fuego_Bola`, y
+  `Fuego_Impacto` al estallar, con `FireballProjectile.AnyExploded`), Chispa (`Fuego_Bola` bajo, sale cada 1,2 s) y Cortina de fuego
+  (`Fuego_Aviso` y `Fuego_Impacto`). Gromm: Temblor y Muro de roca (`Tierra_Aviso` y `Tierra_Golpe`). Las flechas, el bruto y Varkas ya
+  sonaban con `EnemySounds` (tarea 62).
+- **Golpes de Gromm a lo lejos:** `Audio/DistantHits.cs` en `Audio/GolpesDeGromm` (en `PuntoTanque`, sonido 3D por el grupo Efectos):
+  tandas de 2 a 4 `Tierra_Golpe` y algún gruñido, desde que termina el patio (se abre el puente) hasta que empieza el rescate. Van a
+  destiempo («No es un tambor. Son golpes») y en tiempo real, así que se oyen durante el diálogo `puente`.
+- **Menú:** *Audio > Sonidos de Brasa y Gromm (tarea 65)*, repetible: arma los dos prefabs y `GolpesDeGromm`. Los volúmenes salen de ahí
+  (o se ajustan en el inspector); la mezcla final la revisa Alejandro con audífonos y con parlantes.
+- **Ya estaba:** el prólogo de Kevin (#123) baja de 4 capas a 1 y queda en silencio en la última viñeta, el nivel empieza solo con el
+  ambiente, `Jefe.ogg` entra con Varkas y `Pueblo_Liberado.ogg` con `FinaleStarted`.
+- **Pruebas:** `GuionProbe` comprueba que los golpes suenen con el puente abierto y callen con el rescate, que Brasa suene en la pelea y,
+  con Gromm ya unido, le pide un Temblor (`CompanionAbilityCaster.TryUse`) para oír su aviso y su golpe.
